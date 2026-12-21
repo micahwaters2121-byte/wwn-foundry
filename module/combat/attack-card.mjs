@@ -24,10 +24,13 @@ export const TOTAL_DEFENSE = "wwn-total-defense";
  */
 export async function rollAttack({
   actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true,
-  shockAnyAC = false, note = ""
+  shockAnyAC = false, note = "", noDamage = false, damageCap = null
 }) {
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
-  const dmgRoll = await new Roll(damageFormula).evaluate();
+  // Shatter a Shield does no damage; Swarm Attack can't push damage past the blow's usual maximum.
+  const dmgRoll = await new Roll(noDamage ? "0" : damageFormula).evaluate();
+  const damageTotal = damageCap === null ? dmgRoll.total : Math.min(dmgRoll.total, damageCap);
+  if (noDamage) shock = null;
   const natural = hitRoll.dice[0]?.total ?? null;
   if (shock && shockAnyAC) shock = { ...shock, ac: null };
   const targets = [...game.user.targets].map(token => {
@@ -35,7 +38,7 @@ export async function rollAttack({
     // Total Defense makes the target immune to Shock for the round.
     const immune = token.actor?.statuses?.has(TOTAL_DEFENSE);
     const result = resolveAttack({
-      hitTotal: hitRoll.total, targetAC: ac, damageTotal: dmgRoll.total, shock: immune ? null : shock, shockBonus, melee, natural
+      hitTotal: hitRoll.total, targetAC: ac, damageTotal, shock: immune ? null : shock, shockBonus, melee, natural
     });
     return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, applied: null };
   });
@@ -45,7 +48,7 @@ export async function rollAttack({
     itemId: item?.id ?? null,
     label,
     hit: { total: hitRoll.total, formula: hitRoll.formula, natural },
-    damage: { total: dmgRoll.total, formula: dmgRoll.formula },
+    damage: { total: damageTotal, formula: damageCap !== null && damageTotal < dmgRoll.total ? `${dmgRoll.formula} (max ${damageCap})` : dmgRoll.formula },
     shock, shockBonus, melee, note,
     targets
   };

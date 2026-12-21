@@ -494,5 +494,12 @@
   "WWN.Origins.title": "Origin Foci",
   "WWN.Origins.button": "Choose ancestries",
   "WWN.Origins.hint": "Origin foci let players be elves, dwarves and other demihumans. They are optional: tick each ancestry your campaign allows. Unticked ones are hidden from the builder and from advancement.",
-  "WWN.Origins.none": "No origin foci found. They come with the Deluxe content module."
+  "WWN.Origins.none": "No origin foci found. They come with the Deluxe content module.",
+  "WWN.Advance.newSpellsLine": "Learn {n} new spell(s).",
+  "WWN.Advance.newArtsLine": "Pick {n} new art(s).",
+  "WWN.Advance.newSpells": "New spells",
+  "WWN.Advance.spellPicks": "Spells to learn",
+  "WWN.Advance.newArts": "New arts: {list}",
+  "WWN.Advance.artPicks": "Arts to pick",
+  "WWN.Spell.levelN": "Level {level}"
 }

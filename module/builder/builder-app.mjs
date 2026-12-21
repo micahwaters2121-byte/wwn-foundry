@@ -27,14 +27,14 @@ const INDEX_FIELDS = [
 /** Every Item of a type in the world and in Item compendiums the user can see. */
 export async function gatherItems(type) {
   const found = game.items.filter(i => i.type === type).map(i => ({
-    uuid: i.uuid, name: i.name, img: i.img, system: i.system, source: game.i18n.localize("WWN.Builder.world")
+    uuid: i.uuid, name: i.name, img: i.img, type: i.type, system: i.system, source: game.i18n.localize("WWN.Builder.world")
   }));
   for (const pack of game.packs) {
     if (pack.documentName !== "Item" || !pack.visible) continue;
     const index = await pack.getIndex({ fields: ["type", ...INDEX_FIELDS] });
     for (const entry of index) {
       if (entry.type !== type) continue;
-      found.push({ uuid: entry.uuid, name: entry.name, img: entry.img, system: entry.system ?? {}, source: pack.title });
+      found.push({ uuid: entry.uuid, name: entry.name, img: entry.img, type: entry.type, system: entry.system ?? {}, source: pack.title });
     }
   }
   return found.sort((a, b) => a.name.localeCompare(b.name));

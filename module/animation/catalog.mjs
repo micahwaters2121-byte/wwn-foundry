@@ -43,8 +43,9 @@ export const ANIMATIONS = {
 
 /** Which melee/ranged effect a weapon name suggests. Longer names are checked first. */
 const WEAPON_WORDS = [
-  ["greatsword", /great ?sword|two-handed sword|claymore|zweihander/],
-  ["greataxe", /great ?axe|battle ?axe|poleaxe|halberd|glaive|bardiche/],
+  // Deluxe names put the size last: "Sword, Great", "Hammer, Great".
+  ["greatsword", /great ?sword|sword, great|two-handed sword|claymore|zweihander/],
+  ["greataxe", /great ?axe|axe, great|battle ?axe|poleaxe|halberd|glaive|bardiche/],
   ["crossbow", /crossbow|arbalest/],
   ["bow", /bow/],
   ["sling", /sling/],
@@ -53,7 +54,7 @@ const WEAPON_WORDS = [
   ["scimitar", /scimitar|sabre|saber|falchion|tulwar/],
   ["dagger", /dagger|knife|stiletto|dirk|kris/],
   ["sword", /sword|blade|cutlass/],
-  ["maul", /maul/],
+  ["maul", /maul|great ?hammer|hammer, great/],
   ["hammer", /hammer/],
   ["axe", /axe|hatchet/],
   ["mace", /mace|morning ?star/],
@@ -78,6 +79,7 @@ export function weaponCategory(weapon, melee = true) {
   return "melee";
 }
 
+// Each pattern must start a word, so "Mob Justice" isn't cold and "The Inward Eye" isn't a ward.
 const SPELL_WORDS = [
   ["heal", /heal|mend|cure|restor|vitality|life/],
   ["fire", /fire|flame|burn|blaze|inferno|ember|scorch|pyre/],
@@ -97,7 +99,9 @@ const SPELL_WORDS = [
  */
 export function spellCategory(name, hasTargets, kind = "spell") {
   const lower = (name ?? "").toLowerCase();
-  for (const [category, pattern] of SPELL_WORDS) if (pattern.test(lower)) return category;
+  for (const [category, pattern] of SPELL_WORDS) {
+    if (new RegExp(`\\b(?:${pattern.source})`).test(lower)) return category;
+  }
   if (kind === "art") return "artSelf";
   return hasTargets ? "spellTarget" : "spellSelf";
 }

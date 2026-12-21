@@ -109,16 +109,26 @@ export class WwnActor extends Actor {
    * @param {string} itemId
    * @param {object} [mods]  from combat actions: hit and damage modifiers, Shock that ignores AC, a note for the card
    */
-  async rollAttack(itemId, { hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "" } = {}) {
+  /**
+   * @param {string} itemId
+   * @param {object} [opts]
+   * @param {boolean} [opts.ranged]     a ranged attack; a melee weapon used this way is thrown and does no Shock
+   * @param {boolean} [opts.noDamage]   e.g. Shatter a Shield
+   * @param {boolean} [opts.capDamage]  bonus damage can't exceed the weapon's normal maximum (Swarm Attack)
+   */
+  async rollAttack(itemId, { hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "", ranged = false, noDamage = false, capDamage = false } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
     const { hit, damage, attrMod } = this.attackParts(weapon);
-    const shock = weaponItemShock(weapon.system.shock);
+    const thrown = ranged && weapon.system.skill !== "shoot";
+    const shock = thrown ? null : weaponItemShock(weapon.system.shock);
+    const damageCap = capDamage && damageBonus
+      ? (await new Roll(damage).evaluate({ maximize: true })).total : null;
     return rollAttack({
       actor: this, item: weapon, label: weapon.name,
       hitBonus: hit + hitMod, damageFormula: damageBonus ? `${damage} + ${damageBonus}` : damage,
-      shock, shockBonus: attrMod, shockAnyAC, note,
-      melee: weapon.system.skill !== "shoot"
+      shock, shockBonus: attrMod, shockAnyAC, note, noDamage, damageCap,
+      melee: weapon.system.skill !== "shoot" && !thrown
     });
   }
 

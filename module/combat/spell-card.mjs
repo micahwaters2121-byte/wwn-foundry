@@ -91,6 +91,12 @@ async function rollTargetSave(message, index) {
     d.targets[index].saved = !!check.success;
     d.targets[index].saveTotal = check.total;
   });
+  // With automatic damage on, a target's damage lands once its save is known.
+  if (autoApply() && data.damage?.total) await applyDamage(message, index);
+}
+
+function autoApply() {
+  return game.settings.get(SYSTEM, "autoApplyDamage");
 }
 
 async function applyDamage(message, index, undo = false) {
@@ -130,6 +136,12 @@ async function applyEffects(message, index) {
 }
 
 export function registerSpellCards() {
+  // Spells without a save apply their damage at once when automatic damage is on.
+  Hooks.on("createChatMessage", async message => {
+    const data = message.getFlag(SYSTEM, "spell");
+    if (!data?.damage?.total || data.save || !autoApply() || !game.users.activeGM?.isSelf) return;
+    for (let i = 0; i < data.targets.length; i++) await applyDamage(message, i);
+  });
   Hooks.on("renderChatMessageHTML", (message, html) => {
     if (!message.getFlag(SYSTEM, "spell")) return;
     if (!game.user.isGM) html.querySelectorAll(".gm-only").forEach(el => el.remove());

@@ -108,6 +108,9 @@ export class ClassData extends BaseItemData {
       artTradition: str(),
       grantedArts: str(),
       artPicks: int(0, { min: 0 }),
+      // On level-up: new spells learned (casters), and the levels that grant an art pick ("2, 4, 6").
+      spellsPerLevel: int(0, { min: 0 }),
+      artLevels: str(),
       hitDie: str("1d6"),
       progression: new ArrayField(new SchemaField({
         level: int(1, { min: 1, max: 10 }),

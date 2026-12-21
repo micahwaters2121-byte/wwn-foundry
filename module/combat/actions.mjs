@@ -22,7 +22,7 @@ export const COMBAT_ACTIONS = [
   { id: "swarm", type: "main", run: "swarm" },
   { id: "charge", type: "special", run: "charge" },
   { id: "execution", type: "main", run: "execution" },
-  { id: "shatter", type: "main", run: "attack", hitMod: 0, note: "WWN.Combat.shatter.note" },
+  { id: "shatter", type: "main", run: "attack", hitMod: 0, noDamage: true, note: "WWN.Combat.shatter.note" },
   { id: "castSpell", type: "main", run: "magic" },
   { id: "totalDefense", type: "instant", run: "totalDefense" },
   { id: "screen", type: "move", run: "notice" },
@@ -64,7 +64,15 @@ export function registerCombatActionExpiry() {
         else if (when === "nextTurn" && c.id === combat.combatant?.id) expired.push(effect);
       }
     }
-    for (const effect of expired) await effect.delete();
+    // Core may already have expired an effect with a one-round duration; skip any that are gone.
+    for (const effect of expired) {
+      if (!effect.parent?.effects.has(effect.id)) continue;
+      try {
+        await effect.delete();
+      } catch (err) {
+        if (effect.parent?.effects.has(effect.id)) console.warn("wwn-auto | could not expire effect", err);
+      }
+    }
   });
 }
 
@@ -121,7 +129,10 @@ export async function runCombatAction(actor, id, { weapon = null, inMelee = fals
         notes.push(game.i18n.localize("WWN.Combat.inMeleePenalty"));
       }
       if (action.note) notes.push(game.i18n.localize(action.note));
-      return actor.rollAttack(weapon.id, { hitMod, note: notes.join(" · ") });
+      return actor.rollAttack(weapon.id, {
+        hitMod, note: notes.join(" · "), ranged: !!action.ranged,
+        noDamage: !!action.noDamage
+      });
     }
     case "swarm": {
       if (!needWeapon()) return null;
@@ -129,7 +140,7 @@ export async function runCombatAction(actor, id, { weapon = null, inMelee = fals
       if (others === null || others === undefined) return null;
       const bonus = swarmBonus(others);
       return actor.rollAttack(weapon.id, {
-        hitMod: bonus.hit, damageBonus: bonus.damage, shockAnyAC: true,
+        hitMod: bonus.hit, damageBonus: bonus.damage, shockAnyAC: true, capDamage: true,
         note: game.i18n.format("WWN.Combat.swarm.note", { hit: bonus.hit, damage: bonus.damage })
       });
     }

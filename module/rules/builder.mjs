@@ -246,3 +246,21 @@ export function silverAfterShopping(silver, cart = []) {
   const left = Math.round(((Number(silver) || 0) - cartTotal(cart)) * 100) / 100;
   return { total: cartTotal(cart), left, affordable: left >= 0 };
 }
+
+/**
+ * New spells and arts on reaching a level. Spells: the best spellsPerLevel of
+ * the caster classes (two partial mages pick one class to learn from). Arts:
+ * one pick from each class whose artLevels lists this level.
+ * @returns {{spells:number, arts:Object<string, number>}}  arts keyed by art list
+ */
+export function levelUpMagic(classes, level) {
+  const spells = Math.max(0, ...classes.filter(c => c.spellcaster).map(c => Number(c.spellsPerLevel) || 0));
+  const arts = {};
+  for (const c of classes) {
+    const levels = splitList(c.artLevels).map(Number);
+    if (!levels.includes(level)) continue;
+    const list = artList(c);
+    arts[list] = (arts[list] ?? 0) + 1;
+  }
+  return { spells, arts };
+}

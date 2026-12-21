@@ -6,7 +6,8 @@ import {
   attributeBoostCost, canLevelUp, focusSkillGrant, gainsFocus, payFor, skillPointsGained,
   skillRaiseCost, xpForLevel
 } from "../rules/advancement.mjs";
-import { bonusSkillOptions, classSummary, hitPointFormula, levelUpHp, skillKey } from "../rules/builder.mjs";
+import { artList, bonusSkillOptions, classSummary, hitPointFormula, levelUpHp, levelUpMagic, skillKey } from "../rules/builder.mjs";
+import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import { gatherItems } from "./builder-app.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -40,7 +41,9 @@ export function xpTrack() {
 /** Class info used by the rules helpers, read from the actor's class items. */
 function actorClasses(actor) {
   return actor.items.filter(i => i.type === "class").map(c => ({
-    uuid: c.uuid, archetype: c.system.archetype, partial: c.system.partial, spellcaster: c.system.spellcaster
+    uuid: c.uuid, name: c.name, archetype: c.system.archetype, partial: c.system.partial, spellcaster: c.system.spellcaster,
+    tradition: c.system.tradition, artTradition: c.system.artTradition,
+    spellsPerLevel: c.system.spellsPerLevel, artLevels: c.system.artLevels
   }));
 }
 
@@ -62,6 +65,8 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       newSkill: WwnAdvancement.#onNewSkill,
       boostAttribute: WwnAdvancement.#onBoostAttribute,
       takeFocus: WwnAdvancement.#onTakeFocus,
+      takeSpell: WwnAdvancement.#onTakeSpell,
+      takeArt: WwnAdvancement.#onTakeArt,
       finish: WwnAdvancement.#onFinish
     }
   };
@@ -82,6 +87,9 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     const track = xpTrack();
     const pools = { level: sys.level, general: adv.skillPoints, expert: adv.expertPoints };
     this.foci ??= await gatherItems("focus");
+    this.spells ??= await gatherItems("spell");
+    this.arts ??= await gatherItems("art");
+    const magic = this.#magicChoices();
 
     const skills = actor.items.filter(i => i.type === "skill").sort((a, b) => a.name.localeCompare(b.name)).map(s => {
       const step = skillRaiseCost(s.system.level);
@@ -108,8 +116,10 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       focusPicks: adv.focusPicks,
       fociToRaise: ownedFoci.filter(f => f.system.level < 2).map(f => ({ uuid: f.uuid, id: f.id, name: f.name, owned: true })),
       fociNew: allowedFoci(this.foci, enabledOrigins()).filter(f => !ownedFoci.some(o => o.name === f.name)),
-      // Nothing left to spend: no focus picks, and no skill or attribute purchase is affordable.
+      ...magic,
+      // Nothing left to spend: no focus, spell or art picks, and no skill or attribute purchase is affordable.
       allDone: !canLevelUp(sys.level, sys.xp, track) && adv.focusPicks === 0
+        && !magic.spellPicks && !magic.artGroups.length
         && !skills.some(k => k.can) && !payFor(skillRaiseCost(-1), pools).ok
         && !(boostPay?.ok)
     });
@@ -126,13 +136,18 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     const hp = levelUpHp(sys.hp.max, roll.total);
     const gained = skillPointsGained(classSummary(classes).expert);
     const focus = gainsFocus(level) ? 1 : 0;
+    const magic = levelUpMagic(classes, level);
+    const artPicks = { ...(sys.advancement.artPicks ?? {}) };
+    for (const [list, n] of Object.entries(magic.arts)) artPicks[list] = (artPicks[list] ?? 0) + n;
     await actor.update({
       "system.level": level,
       "system.hp.max": hp,
       "system.hp.value": sys.hp.value + (hp - sys.hp.max),
       "system.advancement.skillPoints": sys.advancement.skillPoints + gained.general,
       "system.advancement.expertPoints": sys.advancement.expertPoints + gained.expert,
-      "system.advancement.focusPicks": sys.advancement.focusPicks + focus
+      "system.advancement.focusPicks": sys.advancement.focusPicks + focus,
+      "system.advancement.spellPicks": (sys.advancement.spellPicks ?? 0) + magic.spells,
+      "system.advancement.artPicks": artPicks
     });
     const lines = [
       game.i18n.format("WWN.Advance.hpLine", { roll: roll.total, hp }),
@@ -140,7 +155,9 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       game.i18n.localize("WWN.Advance.savesLine")
     ];
     if (focus) lines.push(game.i18n.localize("WWN.Advance.focusLine"));
-    if (classSummary(classes).startingSpells) lines.push(game.i18n.localize("WWN.Advance.spellsLine"));
+    if (magic.spells) lines.push(game.i18n.format("WWN.Advance.newSpellsLine", { n: magic.spells }));
+    const artCount = Object.values(magic.arts).reduce((a, b) => a + b, 0);
+    if (artCount) lines.push(game.i18n.format("WWN.Advance.newArtsLine", { n: artCount }));
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor: `<strong>${game.i18n.format("WWN.Advance.reached", { name: actor.name, level })}</strong><br>${lines.join("<br>")}`
@@ -213,6 +230,55 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Spend a Focus pick: raise an owned Focus to level 2, or add a new one. */
   static #onFinish() {
     return this.close();
+  }
+
+  /** Spells and arts owed from levelling, with what can be picked for each. */
+  #magicChoices() {
+    const actor = this.actor;
+    const adv = actor.system.advancement;
+    const classes = actorClasses(actor);
+    const ownedNames = new Set(actor.items.filter(i => ["spell", "art"].includes(i.type)).map(i => i.name.toLowerCase()));
+    const limits = castingLimits(castingTable(classes), actor.system.level);
+    const traditions = new Set(classes.filter(c => c.spellcaster)
+      .flatMap(c => String(c.tradition ?? "").split(",")).map(t => t.trim().toLowerCase()).filter(Boolean));
+    const spellPicks = adv.spellPicks ?? 0;
+    const spellChoices = spellPicks && limits ? (this.spells ?? []).filter(s => {
+      const t = String(s.system.tradition ?? "").toLowerCase();
+      return Number(s.system.level ?? 1) <= limits.maxLevel && (!traditions.size || !t || traditions.has(t))
+        && !ownedNames.has(s.name.toLowerCase());
+    }).sort((a, b) => (a.system.level - b.system.level) || a.name.localeCompare(b.name))
+      .map(s => ({ uuid: s.uuid, name: s.name, img: s.img, level: s.system.level, source: s.source })) : [];
+    const artGroups = Object.entries(adv.artPicks ?? {}).filter(([, n]) => n > 0).map(([list, count]) => ({
+      list, count,
+      label: classes.find(c => artList(c) === list)?.name ?? list,
+      arts: (this.arts ?? []).filter(a => String(a.system.tradition ?? "").toLowerCase() === list
+        && !ownedNames.has(a.name.toLowerCase())).map(a => ({ uuid: a.uuid, name: a.name, img: a.img }))
+    })).filter(g => g.arts.length);
+    return { spellPicks: spellChoices.length ? spellPicks : 0, spellChoices, artGroups };
+  }
+
+  static async #onTakeSpell(event, target) {
+    const adv = this.actor.system.advancement;
+    if (!adv.spellPicks) return;
+    const data = (await fromUuid(target.closest("[data-uuid]").dataset.uuid))?.toObject();
+    if (!data) return;
+    delete data._id;
+    await this.actor.createEmbeddedDocuments("Item", [data]);
+    await this.actor.update({ "system.advancement.spellPicks": adv.spellPicks - 1 });
+    this.render();
+  }
+
+  static async #onTakeArt(event, target) {
+    const { uuid, list } = target.closest("[data-uuid]").dataset;
+    const picks = { ...(this.actor.system.advancement.artPicks ?? {}) };
+    if (!picks[list]) return;
+    const data = (await fromUuid(uuid))?.toObject();
+    if (!data) return;
+    delete data._id;
+    await this.actor.createEmbeddedDocuments("Item", [data]);
+    picks[list] -= 1;
+    await this.actor.update({ "system.advancement.artPicks": picks });
+    this.render();
   }
 
   static async #onTakeFocus(event, target) {

@@ -6,7 +6,7 @@ import {
   encumbrance, itemEncumbrance, savingThrows, systemStrainMax
 } from "../rules/derived.mjs";
 
-const { BooleanField, SchemaField, HTMLField } = foundry.data.fields;
+const { BooleanField, SchemaField, HTMLField, ObjectField } = foundry.data.fields;
 
 const attribute = () => new SchemaField({ value: int(10, { min: 3, max: 18 }) });
 const saveBonus = () => int(0);
@@ -33,7 +33,10 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         skillPoints: int(0, { min: 0 }),
         expertPoints: int(0, { min: 0 }),
         attributeBoosts: int(0, { min: 0, max: 5 }),
-        focusPicks: int(0, { min: 0 })
+        focusPicks: int(0, { min: 0 }),
+        spellPicks: int(0, { min: 0 }),
+        // Art picks owed, per art list.
+        artPicks: new ObjectField()
       }),
       bonuses: new SchemaField({
         ac: int(0),

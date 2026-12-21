@@ -14,3 +14,22 @@ describe("animation picker filter", () => {
     expect(packNames(paths)).toEqual(["blfx", "jb2a", "psfx"]);
   });
 });
+
+import { spellCategory, weaponCategory } from "../module/animation/catalog.mjs";
+import { MAGIC_WORDS, SOUND_EXCLUDE, bestMatch } from "../module/animation/discovery.mjs";
+describe("animation matching fixes", () => {
+  it("matches spell words only at word starts", () => {
+    expect(spellCategory("Mob Justice", true)).toBe("spellTarget");
+    expect(spellCategory("The Inward Eye", false)).toBe("spellSelf");
+    expect(spellCategory("Frost Lance", true)).toBe("cold");
+  });
+  it("reads Deluxe 'Sword, Great' names", () => {
+    expect(weaponCategory({ name: "Sword, Great" })).toBe("greatsword");
+    expect(weaponCategory({ name: "Hammer, Great" })).toBe("maul");
+  });
+  it("skips kitchen, workshop and spell sounds for weapons", () => {
+    const paths = ["psfx.ambient.tools.hammer", "psfx.food.bite", "psfx.magic.fire-bolt", "psfx.weapons.crossbow.bolt"];
+    expect(bestMatch(paths, ["hammer", "blunt"], [], SOUND_EXCLUDE)).toBeNull();
+    expect(bestMatch(paths, ["crossbow", "bolt"], [], [...SOUND_EXCLUDE, ...MAGIC_WORDS])).toBe("psfx.weapons.crossbow.bolt");
+  });
+});

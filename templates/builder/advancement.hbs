@@ -55,6 +55,24 @@
         {{/each}}
       </ul>
     {{/if}}
+    {{#if spellPicks}}
+    <h2>{{localize "WWN.Advance.newSpells"}}</h2>
+    <p><span class="pill">{{localize "WWN.Advance.spellPicks"}} {{spellPicks}}</span></p>
+    <ul class="pick-list">
+      {{#each spellChoices}}
+      <li data-uuid="{{uuid}}" data-action="takeSpell"><img src="{{img}}" alt=""><span class="name">{{name}}</span><span class="source">{{localize "WWN.Spell.levelN" level=level}}</span></li>
+      {{/each}}
+    </ul>
+    {{/if}}
+    {{#each artGroups}}
+    <h2>{{localize "WWN.Advance.newArts" list=label}}</h2>
+    <p><span class="pill">{{localize "WWN.Advance.artPicks"}} {{count}}</span></p>
+    <ul class="pick-list">
+      {{#each arts}}
+      <li data-uuid="{{uuid}}" data-list="{{../list}}" data-action="takeArt"><img src="{{img}}" alt=""><span class="name">{{name}}</span></li>
+      {{/each}}
+    </ul>
+    {{/each}}
   </section>
   {{#if allDone}}
   <footer class="advance-done">
