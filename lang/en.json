@@ -19,5 +19,19 @@
   "TYPES.Item.class": "Class",
   "TYPES.Item.spell": "Spell",
   "TYPES.Item.art": "Art",
-  "TYPES.Item.feature": "Feature"
+  "TYPES.Item.feature": "Feature",
+  "WWN.Location.readied": "Readied",
+  "WWN.Location.stowed": "Stowed",
+  "WWN.Location.other": "Elsewhere",
+  "WWN.Skill.punch": "Punch",
+  "WWN.Skill.stab": "Stab",
+  "WWN.Skill.shoot": "Shoot",
+  "WWN.Armor.light": "Light",
+  "WWN.Armor.medium": "Medium",
+  "WWN.Armor.heavy": "Heavy",
+  "WWN.Armor.shield": "Shield",
+  "WWN.Effort.none": "No Effort",
+  "WWN.Effort.instant": "Instant",
+  "WWN.Effort.scene": "Commit for the scene",
+  "WWN.Effort.day": "Commit for the day"
 }
