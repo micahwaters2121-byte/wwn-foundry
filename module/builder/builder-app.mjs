@@ -13,6 +13,7 @@ import {
   activeSteps, baseAttributes, finalAttributes, initialState, resolveSkills, statResults, stepErrors
 } from "./state.mjs";
 import { itemInfo } from "./info.mjs";
+import { gatherNameTables, rollName } from "./names.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
@@ -69,6 +70,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       maxHp: WwnCharacterBuilder.#onMaxHp,
       showInfo: WwnCharacterBuilder.#onShowInfo,
       rollSilver: WwnCharacterBuilder.#onRollSilver,
+      rollName: WwnCharacterBuilder.#onRollName,
       finish: WwnCharacterBuilder.#onFinish
     }
   };
@@ -86,7 +88,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const [backgrounds, classes, foci, spells, arts, skills] = await Promise.all(
       ["background", "class", "focus", "spell", "art", "skill"].map(t => gatherItems(t))
     );
-    this.content = { backgrounds, classes, foci, spells, arts, skills };
+    const nameTables = await gatherNameTables();
+    this.content = { backgrounds, classes, foci, spells, arts, skills, nameTables };
     return this.content;
   }
 
@@ -145,7 +148,11 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const resolved = resolveSkills(s, this.#allSkills, COMBAT_SKILLS);
     const stepIndex = steps.indexOf(s.step);
 
+    this.nameCulture ??= content.nameTables[0]?.culture ?? "";
+    this.nameKind ??= "any";
     Object.assign(context, {
+      nameCultures: content.nameTables.map(c => ({ value: c.culture, label: c.culture, selected: c.culture === this.nameCulture })),
+      nameKinds: ["any", "male", "female"].map(k => ({ value: k, label: game.i18n.localize(`WWN.Builder.nameKind.${k}`), selected: k === this.nameKind })),
       state: s,
       step: Object.fromEntries(steps.map(k => [k, k === s.step])),
       steps: steps.map((k, i) => ({
@@ -252,6 +259,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     }
     if (data.skill) Object.assign(s.skillChoices, data.skill);
     if (data.name !== undefined) s.name = data.name;
+    if (data.nameCulture !== undefined) this.nameCulture = data.nameCulture;
+    if (data.nameKind !== undefined) this.nameKind = data.nameKind;
     if (data.goal !== undefined) s.goal = data.goal;
     this.render();
   }
@@ -277,6 +286,16 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const i = steps.indexOf(this.build.step) + delta;
     if (i >= 0 && i < steps.length) this.build.step = steps[i];
     this.render();
+  }
+
+  static async #onRollName() {
+    const culture = this.content?.nameTables.find(c => c.culture === this.nameCulture);
+    if (!culture) return;
+    const name = await rollName(culture, this.nameKind);
+    if (name) {
+      this.build.name = name;
+      this.render();
+    }
   }
 
   static #onNext() {

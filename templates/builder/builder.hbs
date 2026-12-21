@@ -206,6 +206,13 @@
     {{#if step.finish}}
       <h2>{{localize "WWN.Builder.step.finish"}}</h2>
       <label class="wide">{{localize "Name"}} <input type="text" name="name" value="{{state.name}}"></label>
+      {{#if nameCultures.length}}
+      <div class="choice-row name-roller">
+        <select name="nameCulture">{{#each nameCultures}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        <select name="nameKind">{{#each nameKinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        <button type="button" data-action="rollName"><i class="fa-solid fa-dice"></i> {{localize "WWN.Builder.rollName"}}</button>
+      </div>
+      {{/if}}
       <label class="wide">{{localize "WWN.Goal"}} <input type="text" name="goal" value="{{state.goal}}"></label>
       <div class="choice-row">
         <button type="button" data-action="rollHp"><i class="fa-solid fa-heart"></i> {{localize "WWN.Builder.rollHp"}} ({{hpFormula}})</button>

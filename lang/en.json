@@ -475,5 +475,9 @@
   "WWN.NPC.creatureType": "Type",
   "WWN.NPC.creatureTypeHint": "e.g. undead",
   "WWN.Settings.splatter.name": "Set up Splatter for this system",
-  "WWN.Settings.splatter.hint": "When Ripper's Splatter module is on, point its hit point and creature type settings at this system's fields. Turn off to set them yourself."
+  "WWN.Settings.splatter.hint": "When Ripper's Splatter module is on, point its hit point and creature type settings at this system's fields. Turn off to set them yourself.",
+  "WWN.Builder.rollName": "Roll a name",
+  "WWN.Builder.nameKind.any": "Any",
+  "WWN.Builder.nameKind.male": "Male",
+  "WWN.Builder.nameKind.female": "Female"
 }
