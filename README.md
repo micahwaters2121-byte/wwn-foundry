@@ -34,7 +34,7 @@ To test locally, symlink `dist/wwn-auto` (or the repository itself) into your Fo
 
 ## Releasing
 
-Push a tag such as `v0.1.0`. The Release workflow lints, tests, builds, zips the system and publishes a GitHub release with `system.json` and `system.zip`. The released manifest's download URL points at that tag, and the `latest` manifest URL above always resolves to the newest release.
+Either open **Actions → Release → Run workflow** on GitHub and enter a version such as `0.1.0`, or push a tag such as `v0.1.0`. The Release workflow lints, tests, builds, zips the system and publishes a GitHub release with `system.json` and `system.zip`. The released manifest's download URL points at that tag, and the `latest` manifest URL above always resolves to the newest release.
 
 ## Legal
 
