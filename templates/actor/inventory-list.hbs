@@ -1,0 +1,21 @@
+<div class="item-section">
+  <h3 class="section-title">{{localize title}}
+    <span class="adders">
+      <a class="add" data-action="itemCreate" data-type="weapon" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.weapon'}}"><i class="fa-solid fa-khanda"></i></a>
+      <a class="add" data-action="itemCreate" data-type="armor" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.armor'}}"><i class="fa-solid fa-shield-halved"></i></a>
+      <a class="add" data-action="itemCreate" data-type="gear" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.gear'}}"><i class="fa-solid fa-plus"></i></a>
+    </span></h3>
+  <ol class="item-list">
+    {{#each items}}
+    <li class="item-row" data-item-id="{{id}}">
+      <img class="item-img" src="{{img}}" alt="">
+      <a class="item-name" data-action="itemEdit">{{name}}{{#if (gt system.quantity 1)}} <span class="qty">×{{system.quantity}}</span>{{/if}}</a>
+      <span class="item-detail"><span class="tag">{{localize "WWN.Enc"}} {{system.encumbrance}}</span></span>
+      <span class="item-controls">
+        <a data-action="toggleLocation" data-tooltip="{{localize 'WWN.Item.toggleLocation'}}"><i class="fa-solid fa-arrows-rotate"></i></a>
+        <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
+      </span>
+    </li>
+    {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+  </ol>
+</div>

@@ -1,0 +1,47 @@
+<div class="npc-sheet">
+  <header class="wwn-header">
+    <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+    <div class="header-main">
+      <input class="actor-name" type="text" name="name" value="{{actor.name}}">
+      <div class="vitals">
+        <div class="vital hp"><span class="vital-label">{{localize "WWN.HP"}}</span>
+          <span class="vital-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}"> / <input type="number" name="system.hp.max" value="{{system.hp.max}}"></span></div>
+        <div class="vital"><span class="vital-label">{{localize "WWN.AC"}}</span><span class="vital-value"><input type="number" name="system.ac" value="{{system.ac}}"></span></div>
+        <div class="vital"><span class="vital-label">{{localize "WWN.NPC.hd"}}</span><span class="vital-value"><input type="number" name="system.hd" value="{{system.hd}}"></span></div>
+        <div class="vital"><span class="vital-label">{{localize "WWN.Move"}}</span><span class="vital-value"><input type="text" name="system.move" value="{{system.move}}"></span></div>
+      </div>
+    </div>
+  </header>
+  <div class="npc-body">
+    <div class="statline">
+      <label>{{localize "WWN.AttackBonus"}} <input type="number" name="system.attackBonus" value="{{system.attackBonus}}"></label>
+      <label>{{localize "WWN.NPC.attacks"}} <input type="number" name="system.attacks" value="{{system.attacks}}"></label>
+      <label>{{localize "WWN.NPC.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
+      <label>{{localize "WWN.Shock"}} <input type="text" name="system.shock" value="{{system.shock}}"></label>
+      <label>{{localize "WWN.NPC.morale"}} <input type="number" name="system.morale" value="{{system.morale}}"></label>
+      <label>{{localize "WWN.NPC.instinct"}} <input type="number" name="system.instinct" value="{{system.instinct}}"></label>
+      <label>{{localize "WWN.NPC.skill"}} <input type="number" name="system.skill" value="{{system.skill}}"></label>
+      <label>{{localize "WWN.Save.label"}} <input type="number" name="system.save" value="{{system.save}}"></label>
+      <label>{{localize "WWN.Effort.label"}} <input type="number" name="system.effort" value="{{system.effort}}"></label>
+    </div>
+    <div class="npc-actions">
+      <button type="button" data-action="rollNpcAttack"><i class="fa-solid fa-dice-d20"></i> {{localize "WWN.NPC.attack"}}</button>
+      <button type="button" data-action="rollSave" data-save="save"><i class="fa-solid fa-shield"></i> {{localize "WWN.Save.label"}} {{system.save}}+</button>
+      <button type="button" data-action="rollMorale"><i class="fa-solid fa-flag"></i> {{localize "WWN.NPC.morale"}} {{system.morale}}</button>
+    </div>
+    <div class="item-section">
+      <h3 class="section-title">{{localize "WWN.Section.abilities"}}
+        <a class="add" data-action="itemCreate" data-type="feature"><i class="fa-solid fa-plus"></i></a></h3>
+      <ol class="item-list">
+        {{#each items}}
+        <li class="item-row" data-item-id="{{id}}">
+          <img class="item-img" src="{{img}}" alt="">
+          <a class="item-name" data-action="itemEdit">{{name}}</a>
+          <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        </li>
+        {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+      </ol>
+    </div>
+    <prose-mirror name="system.notes" value="{{system.notes}}" toggled>{{{enrichedNotes}}}</prose-mirror>
+  </div>
+</div>

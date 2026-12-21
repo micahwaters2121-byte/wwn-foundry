@@ -1,0 +1,16 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="inventory">
+  <div class="enc-bars">
+    <div class="enc-bar"><span>{{localize "WWN.Location.readied"}} {{system.encumbrance.readied.value}} / {{system.encumbrance.readied.max}}</span>
+      <div class="bar"><div class="fill" style="width: {{encPct.readied}}%"></div></div></div>
+    <div class="enc-bar"><span>{{localize "WWN.Location.stowed"}} {{system.encumbrance.stowed.value}} / {{system.encumbrance.stowed.max}}</span>
+      <div class="bar"><div class="fill" style="width: {{encPct.stowed}}%"></div></div></div>
+    <div class="coins">
+      <label>{{localize "WWN.Currency.gp"}} <input type="number" name="system.currency.gp" value="{{system.currency.gp}}"></label>
+      <label>{{localize "WWN.Currency.sp"}} <input type="number" name="system.currency.sp" value="{{system.currency.sp}}"></label>
+      <label>{{localize "WWN.Currency.cp"}} <input type="number" name="system.currency.cp" value="{{system.currency.cp}}"></label>
+    </div>
+  </div>
+  {{> "systems/wwn-auto/templates/actor/inventory-list.hbs" title="WWN.Location.readied" location="readied" items=readied}}
+  {{> "systems/wwn-auto/templates/actor/inventory-list.hbs" title="WWN.Location.stowed" location="stowed" items=stowed}}
+  {{> "systems/wwn-auto/templates/actor/inventory-list.hbs" title="WWN.Location.other" location="other" items=elsewhere}}
+</section>

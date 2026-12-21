@@ -1,7 +1,7 @@
 {
   "id": "wwn-auto",
-  "title": "Worlds Without Number (Automated, unofficial)",
-  "description": "An unofficial, fan-made, automation-first system for playing Worlds Without Number in Foundry VTT. Rules content lives in separate modules.",
+  "title": "Worlds Without Number (Automated) - Unofficial Fan System",
+  "description": "An unofficial, fan-made system for playing Worlds Without Number in Foundry VTT, for private use only. Not affiliated with or endorsed by Sine Nomine Publishing. Implements the free-edition game mechanics as code; contains no book text, art or Deluxe content. Content is supplied by separate modules.",
   "version": "0.0.0",
   "compatibility": {
     "minimum": "14",
