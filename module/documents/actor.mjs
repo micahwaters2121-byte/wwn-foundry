@@ -1,6 +1,7 @@
 import { rollAttack } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { isSecretCreature } from "../secrecy.mjs";
+import { castBlocker } from "../rules/spellcasting.mjs";
 import { parseShock, resolveWeaponShock } from "../rules/attack.mjs";
 import {
   commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, reclaimEffort,
@@ -217,6 +218,31 @@ export class WwnActor extends Actor {
     return postNotice({ actor: this, label: art.name, lines, hook: "wwn.art", data: { item: art, duration } });
   }
 
+  /** Cast a prepared spell: use one of today's casts and post the spell to chat. */
+  async castSpell(itemId) {
+    const spell = this.items.get(itemId);
+    if (spell?.type !== "spell") return null;
+    const blocker = castBlocker(spell.system, this.system.casting);
+    if (blocker) {
+      ui.notifications.warn(game.i18n.format(blocker, { name: spell.name, level: this.system.casting?.maxLevel ?? 0 }));
+      return null;
+    }
+    await this.update({ "system.spellsCast": this.system.spellsCast + 1 });
+    const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(spell.system.description ?? "", {
+      relativeTo: spell, rollData: this.getRollData()
+    });
+    const targets = [...game.user.targets].map(t => t.name);
+    const lines = [
+      game.i18n.format("WWN.Spell.castLine", { level: spell.system.level }),
+      game.i18n.format("WWN.Spell.castsLeft", { value: this.system.casting.left, max: this.system.casting.max })
+    ];
+    if (targets.length) lines.push(game.i18n.format("WWN.Spell.targets", { names: targets.join(", ") }));
+    return postNotice({
+      actor: this, label: spell.name, lines, body: description,
+      hook: "wwn.spell", data: { item: spell, targets: [...game.user.targets] }
+    });
+  }
+
   /** Reclaim one point of indefinitely Committed Effort. */
   async reclaimEffort() {
     if (!this.system.effort.indefinite) return null;
@@ -236,13 +262,16 @@ export class WwnActor extends Actor {
       effort: this.system.effort, strain: this.system.strain.value,
       hp: this.system.hp, level: this.system.level, frail: this.system.frail
     });
-    await this.update({ "system.effort": result.effort, "system.strain.value": result.strain, "system.hp.value": result.hp });
+    const update = { "system.effort": result.effort, "system.strain.value": result.strain, "system.hp.value": result.hp };
+    if (this.type === "character") update["system.spellsCast"] = result.spellsCast;
+    await this.update(update);
     return postNotice({
       actor: this, label: game.i18n.localize("WWN.Rest.night"),
       lines: [
         game.i18n.format("WWN.Rest.hp", { from: before.hp, to: result.hp }),
         game.i18n.format("WWN.Rest.strain", { from: before.strain, to: result.strain }),
-        game.i18n.localize("WWN.Rest.effort")
+        game.i18n.localize("WWN.Rest.effort"),
+        ...(this.system.casting ? [game.i18n.localize("WWN.Rest.spells")] : [])
       ],
       hook: "wwn.rest"
     });

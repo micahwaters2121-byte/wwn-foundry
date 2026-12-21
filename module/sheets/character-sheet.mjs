@@ -15,6 +15,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
       rollAttack: WwnCharacterSheet.#onRollAttack,
       toggleLocation: WwnCharacterSheet.#onToggleLocation,
       useArt: WwnCharacterSheet.#onUseArt,
+      castSpell: WwnCharacterSheet.#onCastSpell,
+      togglePrepared: WwnCharacterSheet.#onTogglePrepared,
       reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
       endScene: WwnCharacterSheet.#onEndScene,
       rest: WwnCharacterSheet.#onRest,
@@ -92,6 +94,15 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   static #onUseArt(event, target) {
     return this.document.useArt(this._itemFromEvent(target)?.id);
+  }
+
+  static #onCastSpell(event, target) {
+    return this.document.castSpell(this._itemFromEvent(target)?.id);
+  }
+
+  static #onTogglePrepared(event, target) {
+    const spell = this._itemFromEvent(target);
+    return spell?.update({ "system.prepared": !spell.system.prepared });
   }
 
   static #onReclaimEffort() {

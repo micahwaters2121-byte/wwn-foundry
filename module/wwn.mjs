@@ -11,6 +11,7 @@ import { registerNoticeSetting, showFanNotice } from "./notice.mjs";
 import { registerAttackCards } from "./combat/attack-card.mjs";
 import { registerCombat } from "./combat/combat.mjs";
 import { registerSecrecySetting } from "./secrecy.mjs";
+import { registerAnimationBridge } from "./animation/bridge.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 
 const PARTIALS = [
@@ -25,6 +26,7 @@ Hooks.once("init", async () => {
   registerAttackCards();
   registerCombat();
   registerSecrecySetting();
+  registerAnimationBridge();
   registerAdvancementSettings();
   CONFIG.Actor.documentClass = WwnActor;
 

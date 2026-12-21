@@ -38,9 +38,10 @@ export async function postCheck({ actor, roll, label, target = "", success = nul
 }
 
 /** Post a plain notice card (Effort spent, rest taken, and so on). */
-export async function postNotice({ actor, label, lines = [], hook = null, data = {} }) {
+export async function postNotice({ actor, label, lines = [], body = "", hook = null, data = {} }) {
   const content = `<div class="wwn-auto wwn-card notice-card"><header class="card-header"><h3>${label}</h3></header>`
     + (lines.length ? `<ul class="notice-lines">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : "")
+    + (body ? `<details class="card-body"><summary>${game.i18n.localize("WWN.Card.details")}</summary>${body}</details>` : "")
     + "</div>";
   const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
   if (hook) Hooks.callAll(hook, { message, actor, ...data });

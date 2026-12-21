@@ -31,6 +31,8 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       isType: Object.fromEntries(Object.keys(CONFIG.Item.dataModels).map(t => [t, t === item.type])),
       isPhysical: item.system.isPhysical,
       typeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
+      animatable: ["weapon", "spell", "art"].includes(item.type),
+      animation: item.flags?.["wwn-auto"]?.animation ?? {},
       enrichedDescription: await enrich(item.system.description),
       attributeChoices: Object.entries(CONFIG.WWN.attributes).map(([key, label]) => ({
         key, label, checked: item.system.attributes?.has?.(key) ?? false
