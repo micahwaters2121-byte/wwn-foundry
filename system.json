@@ -1,0 +1,41 @@
+{
+  "id": "wwn-auto",
+  "title": "Worlds Without Number (Automated, unofficial)",
+  "description": "An unofficial, fan-made, automation-first system for playing Worlds Without Number in Foundry VTT. Rules content lives in separate modules.",
+  "version": "0.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "authors": [
+    { "name": "Micah", "url": "https://github.com/micahwaters2121-byte" }
+  ],
+  "esmodules": ["module/wwn.mjs"],
+  "styles": ["styles/wwn.css"],
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  ],
+  "documentTypes": {
+    "Actor": {
+      "character": {},
+      "npc": {}
+    },
+    "Item": {
+      "weapon": {},
+      "armor": {},
+      "gear": {},
+      "skill": {},
+      "focus": {},
+      "class": {},
+      "spell": {},
+      "art": {},
+      "feature": {}
+    }
+  },
+  "grid": { "distance": 5, "units": "ft" },
+  "primaryTokenAttribute": "hp",
+  "url": "https://github.com/micahwaters2121-byte/wwn-foundry",
+  "manifest": "https://github.com/micahwaters2121-byte/wwn-foundry/releases/latest/download/system.json",
+  "download": "https://github.com/micahwaters2121-byte/wwn-foundry/releases/latest/download/system.zip",
+  "license": "LICENSE"
+}
