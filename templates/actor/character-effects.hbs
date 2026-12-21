@@ -1,0 +1,31 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="effects">
+  <p class="hint effect-hint"><i class="fa-solid fa-circle-info"></i> {{localize "WWN.Effect.hint"}}</p>
+  {{#each effectGroups}}
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize label}} <span class="count">{{effects.length}}</span></span>
+      <span class="col wide">{{localize "WWN.Effect.source"}}</span><span class="col wide">{{localize "WWN.Effect.duration"}}</span>
+      <span class="col controls"><a class="add" data-action="effectCreate" data-kind="{{kind}}" data-tooltip="{{localize 'WWN.Effect.create'}}"><i class="fa-solid fa-plus"></i></a></span></h3>
+    <ol class="item-list">
+      {{#each effects}}
+      <li class="item-row effect-row" data-effect-uuid="{{uuid}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="effectEdit">{{name}}</a>
+        <span class="col wide">{{sourceName}}</span>
+        <span class="col wide">{{duration}}</span>
+        <span class="item-controls">
+          <a data-action="effectToggle" data-tooltip="{{#if disabled}}{{localize 'WWN.Effect.enable'}}{{else}}{{localize 'WWN.Effect.disable'}}{{/if}}"><i class="fa-solid {{#if disabled}}fa-toggle-off{{else}}fa-toggle-on gold{{/if}}"></i></a>
+          <a data-action="effectEdit" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
+          <a data-action="effectDelete"><i class="fa-solid fa-trash"></i></a>
+        </span>
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+    </ol>
+  </div>
+  {{/each}}
+  <details class="effect-keys">
+    <summary>{{localize "WWN.Effect.keysTitle"}}</summary>
+    <table>
+      {{#each effectKeys}}<tr><td><code>{{key}}</code></td><td>{{localize label}}</td></tr>{{/each}}
+    </table>
+  </details>
+</section>

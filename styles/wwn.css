@@ -550,3 +550,9 @@ body.system-wwn-auto .chat-message a.inline-roll { background: rgba(201, 163, 74
 /* Advancement finish */
 .wwn-advancement .advance-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px;
   background: var(--wwn-black); border-top: 1px solid var(--wwn-gold-deep); }
+
+/* Effects tab */
+.wwn-auto .effect-hint { margin: 0 0 10px; }
+.wwn-auto .effect-keys { margin-top: 8px; color: var(--wwn-muted); }
+.wwn-auto .effect-keys summary { cursor: pointer; color: var(--wwn-gold); }
+.wwn-auto .effect-keys code { color: var(--wwn-gold-bright); background: rgba(0,0,0,.35); padding: 0 4px; border-radius: 3px; }

@@ -70,6 +70,22 @@
         {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
       </ol>
     </div>
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.Tab.effects"}}</span>
+        <span class="col controls"><a class="add" data-action="effectCreate" data-kind="temporary"><i class="fa-solid fa-plus"></i></a></span></h3>
+      <ol class="item-list">
+        {{#each effectGroups}}{{#each effects}}
+        <li class="item-row effect-row" data-effect-uuid="{{uuid}}">
+          <img class="item-img" src="{{img}}" alt="">
+          <a class="item-name" data-action="effectEdit">{{name}}</a>
+          <span class="item-controls">
+            <a data-action="effectToggle"><i class="fa-solid {{#if disabled}}fa-toggle-off{{else}}fa-toggle-on gold{{/if}}"></i></a>
+            <a data-action="effectDelete"><i class="fa-solid fa-trash"></i></a>
+          </span>
+        </li>
+        {{/each}}{{/each}}
+      </ol>
+    </div>
     <prose-mirror name="system.notes" value="{{system.notes}}" toggled>{{{enrichedNotes}}}</prose-mirror>
   </div>
 </div>

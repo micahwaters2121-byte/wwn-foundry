@@ -1,4 +1,4 @@
-import { WwnActorSheet } from "./base-actor-sheet.mjs";
+import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 
 /** NPC sheet built around the WWN stat line. */
 export class WwnNpcSheet extends WwnActorSheet {
@@ -23,6 +23,7 @@ export class WwnNpcSheet extends WwnActorSheet {
     const hp = context.system.hp;
     context.hpPct = Math.max(0, Math.min(100, Math.round((Number(hp.value) || 0) / Math.max(1, Number(hp.max) || 0) * 100)));
     context.enrichedNotes = await this._enrich(context.system.notes);
+    Object.assign(context, effectContext(this.document));
     return context;
   }
 

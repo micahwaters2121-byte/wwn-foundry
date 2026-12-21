@@ -1,4 +1,4 @@
-import { WwnActorSheet } from "./base-actor-sheet.mjs";
+import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 import { WwnCharacterBuilder } from "../builder/builder-app.mjs";
 import { WwnAdvancement, xpTrack } from "../builder/advancement-app.mjs";
 import { canLevelUp } from "../rules/advancement.mjs";
@@ -32,6 +32,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     main: { template: `${T}/character-main.hbs`, scrollable: [""] },
     inventory: { template: `${T}/character-inventory.hbs`, scrollable: [""] },
     magic: { template: `${T}/character-magic.hbs`, scrollable: [""] },
+    effects: { template: `${T}/character-effects.hbs`, scrollable: [""] },
     biography: { template: `${T}/character-biography.hbs`, scrollable: [""] }
   };
 
@@ -41,6 +42,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
         { id: "main", icon: "fa-solid fa-dice-d20" },
         { id: "inventory", icon: "fa-solid fa-sack" },
         { id: "magic", icon: "fa-solid fa-wand-sparkles" },
+        { id: "effects", icon: "fa-solid fa-bolt" },
         { id: "biography", icon: "fa-solid fa-feather" }
       ],
       initial: "main",
@@ -102,6 +104,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.canLevelUp = canLevelUp(context.system.level, context.system.xp, xpTrack());
     context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;
     context.enrichedBiography = await this._enrich(context.system.details.biography);
+    Object.assign(context, effectContext(this.document));
     // Descriptions shown when a spell, art, focus or feature name is clicked.
     context.summaries = {};
     for (const item of [...context.spells, ...context.arts, ...context.foci, ...context.features]) {
