@@ -1,0 +1,28 @@
+import { int, pool, str } from "./fields.mjs";
+
+const { HTMLField } = foundry.data.fields;
+
+/**
+ * Data model for creatures and NPCs, matching the WWN stat line:
+ * HD, AC, Atk, Dmg, Shock, Move, ML, Inst, Skill, Save.
+ */
+export class NpcData extends foundry.abstract.TypeDataModel {
+  static defineSchema() {
+    return {
+      hd: int(1, { min: 0 }),
+      hp: pool(4, 4),
+      ac: int(10),
+      attackBonus: int(1),
+      attacks: int(1, { min: 0 }),
+      damage: str("1d6"),
+      shock: str(""),
+      move: str("30'"),
+      morale: int(7, { min: 2, max: 12 }),
+      instinct: int(5, { min: 0, max: 10 }),
+      skill: int(1),
+      save: int(15),
+      effort: int(0, { min: 0 }),
+      notes: new HTMLField({ required: true, blank: true })
+    };
+  }
+}

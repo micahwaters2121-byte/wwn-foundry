@@ -8,31 +8,91 @@
     "verified": "14.371"
   },
   "authors": [
-    { "name": "Micah", "url": "https://github.com/micahwaters2121-byte" }
+    {
+      "name": "Micah",
+      "url": "https://github.com/micahwaters2121-byte"
+    }
   ],
-  "esmodules": ["module/wwn.mjs"],
-  "styles": ["styles/wwn.css"],
+  "esmodules": [
+    "module/wwn.mjs"
+  ],
+  "styles": [
+    "styles/wwn.css"
+  ],
   "languages": [
-    { "lang": "en", "name": "English", "path": "lang/en.json" }
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
   ],
   "documentTypes": {
     "Actor": {
-      "character": {},
-      "npc": {}
+      "character": {
+        "htmlFields": [
+          "details.biography"
+        ]
+      },
+      "npc": {
+        "htmlFields": [
+          "notes"
+        ]
+      }
     },
     "Item": {
-      "weapon": {},
-      "armor": {},
-      "gear": {},
-      "skill": {},
-      "focus": {},
-      "class": {},
-      "spell": {},
-      "art": {},
-      "feature": {}
+      "weapon": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "armor": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "gear": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "skill": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "focus": {
+        "htmlFields": [
+          "description",
+          "levels.one",
+          "levels.two"
+        ]
+      },
+      "class": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "spell": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "art": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "feature": {
+        "htmlFields": [
+          "description"
+        ]
+      }
     }
   },
-  "grid": { "distance": 5, "units": "ft" },
+  "grid": {
+    "distance": 5,
+    "units": "ft"
+  },
   "primaryTokenAttribute": "hp",
   "url": "https://github.com/micahwaters2121-byte/wwn-foundry",
   "manifest": "https://github.com/micahwaters2121-byte/wwn-foundry/releases/latest/download/system.json",
