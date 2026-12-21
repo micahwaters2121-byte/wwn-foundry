@@ -8,6 +8,7 @@ import { WwnCharacterSheet } from "./sheets/character-sheet.mjs";
 import { WwnNpcSheet } from "./sheets/npc-sheet.mjs";
 import { WwnItemSheet } from "./sheets/item-sheet.mjs";
 import { registerNoticeSetting, showFanNotice } from "./notice.mjs";
+import { registerAttackCards } from "./combat/attack-card.mjs";
 
 const PARTIALS = ["systems/wwn-auto/templates/actor/inventory-list.hbs"];
 
@@ -15,6 +16,7 @@ Hooks.once("init", async () => {
   console.log("wwn-auto | Initializing Worlds Without Number (Automated)");
   CONFIG.WWN = WWN;
   registerNoticeSetting();
+  registerAttackCards();
   CONFIG.Actor.documentClass = WwnActor;
 
   Object.assign(CONFIG.Actor.dataModels, {

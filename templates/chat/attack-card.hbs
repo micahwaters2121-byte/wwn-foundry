@@ -1,0 +1,43 @@
+<div class="wwn-auto wwn-card attack-card">
+  <header class="card-header">
+    <h3>{{label}}</h3>
+  </header>
+  <div class="card-rolls">
+    <div class="card-roll" data-tooltip="{{hit.formula}}">
+      <span class="roll-label">{{localize "WWN.Attack.hitRoll"}}</span>
+      <span class="roll-total{{#if (eq hit.natural 20)}} crit{{/if}}{{#if (eq hit.natural 1)}} fumble{{/if}}">{{hit.total}}</span>
+    </div>
+    <div class="card-roll" data-tooltip="{{damage.formula}}">
+      <span class="roll-label">{{localize "WWN.Attack.damage"}}</span>
+      <span class="roll-total">{{damage.total}}</span>
+    </div>
+    {{#if shock}}
+    <div class="card-roll">
+      <span class="roll-label">{{localize "WWN.Shock"}}</span>
+      <span class="roll-total small">{{shock.value}}{{#if shockBonus}}{{numberFormat shockBonus sign=true}}{{/if}} / AC {{shock.ac}}</span>
+    </div>
+    {{/if}}
+  </div>
+  {{#if hasTargets}}
+  <ol class="card-targets">
+    {{#each rows}}
+    <li class="card-target outcome-{{outcome}}">
+      <span class="target-name">{{name}} <span class="target-ac">AC {{ac}}</span></span>
+      <span class="target-outcome">{{outcomeLabel}}{{#if damage}} · {{damage}}{{/if}}</span>
+      <span class="target-buttons gm-only">
+        {{#if applied}}
+          <span class="applied">{{localize "WWN.Attack.applied" amount=applied.amount}}</span>
+          <button type="button" data-wwn-action="undo" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.undo'}}"><i class="fa-solid fa-rotate-left"></i></button>
+        {{else if damage}}
+          <button type="button" data-wwn-action="apply" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.apply'}}"><i class="fa-solid fa-heart-crack"></i></button>
+          <button type="button" data-wwn-action="half" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.half'}}">½</button>
+          <button type="button" data-wwn-action="double" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.double'}}">×2</button>
+        {{/if}}
+      </span>
+    </li>
+    {{/each}}
+  </ol>
+  {{else}}
+  <p class="card-hint">{{localize "WWN.Attack.noTargets"}}</p>
+  {{/if}}
+</div>

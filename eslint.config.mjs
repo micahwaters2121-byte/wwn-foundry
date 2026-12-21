@@ -4,7 +4,7 @@ import globals from "globals";
 const foundryGlobals = {
   Hooks: "readonly", CONFIG: "readonly", game: "readonly", foundry: "readonly",
   ui: "readonly", canvas: "readonly", Roll: "readonly", ChatMessage: "readonly",
-  Actor: "readonly", Item: "readonly", Sequencer: "readonly", Sequence: "readonly"
+  Actor: "readonly", Item: "readonly", fromUuid: "readonly", Sequencer: "readonly", Sequence: "readonly"
 };
 
 export default [
