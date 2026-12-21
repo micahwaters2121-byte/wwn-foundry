@@ -51,7 +51,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     const ofType = (...types) => items.filter(i => types.includes(i.type));
 
     context.attributes = Object.entries(CONFIG.WWN.attributes).map(([key, label]) => ({
-      key, label, value: context.system.attributes[key].value, mod: context.system.attributes[key].mod
+      key, label, abbr: `WWN.AttributeAbbr.${key}`, value: context.system.attributes[key].value, mod: context.system.attributes[key].mod
     }));
     context.saves = Object.entries(CONFIG.WWN.saves).map(([key, label]) => ({
       key, label, value: context.system.saves[key]
@@ -72,6 +72,9 @@ export class WwnCharacterSheet extends WwnActorSheet {
       readied: Math.min(100, Math.round((enc.readied.value / Math.max(1, enc.readied.max)) * 100)),
       stowed: Math.min(100, Math.round((enc.stowed.value / Math.max(1, enc.stowed.max)) * 100))
     };
+    const pct = (v, m) => Math.max(0, Math.min(100, Math.round((Number(v) || 0) / Math.max(1, Number(m) || 0) * 100)));
+    context.hpPct = pct(context.system.hp.value, context.system.hp.max);
+    context.strainPct = pct(context.system.strain.value, context.system.strain.max);
     const adv = context.system.advancement;
     context.canLevelUp = canLevelUp(context.system.level, context.system.xp, xpTrack());
     context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;

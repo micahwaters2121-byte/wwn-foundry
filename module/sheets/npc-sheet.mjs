@@ -4,7 +4,7 @@ import { WwnActorSheet } from "./base-actor-sheet.mjs";
 export class WwnNpcSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["npc"],
-    position: { width: 620, height: 640 },
+    position: { width: 680, height: 680 },
     actions: {
       rollNpcAttack: WwnNpcSheet.#onAttack,
       rollMorale: WwnNpcSheet.#onMorale,
@@ -20,6 +20,8 @@ export class WwnNpcSheet extends WwnActorSheet {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     context.items = [...this.document.items];
+    const hp = context.system.hp;
+    context.hpPct = Math.max(0, Math.min(100, Math.round((Number(hp.value) || 0) / Math.max(1, Number(hp.max) || 0) * 100)));
     context.enrichedNotes = await this._enrich(context.system.notes);
     return context;
   }

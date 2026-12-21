@@ -1,3 +1,4 @@
+import { gmOnly } from "../secrecy.mjs";
 /**
  * Chat cards for checks: skill checks, saves, Morale and Instinct.
  */
@@ -16,7 +17,7 @@ const TEMPLATE = "systems/wwn-auto/templates/chat/check-card.hbs";
  * @param {string} opts.hook         hook name fired after posting, e.g. "wwn.save"
  * @param {object} [opts.data]       extra data for the hook and message flags
  */
-export async function postCheck({ actor, roll, label, target = "", success = null, successLabel, failureLabel, hook, data = {} }) {
+export async function postCheck({ actor, roll, label, target = "", success = null, successLabel, failureLabel, hook, data = {}, secret = false }) {
   const outcome = success === null ? null : (success ? "success" : "failure");
   const outcomeLabel = outcome === null ? "" : game.i18n.localize(success
     ? (successLabel ?? "WWN.Roll.success")
@@ -29,7 +30,8 @@ export async function postCheck({ actor, roll, label, target = "", success = nul
     content,
     rolls: [roll],
     sound: CONFIG.sounds.dice,
-    flags: { "wwn-auto": { check: { kind: hook, label, total: roll.total, success, ...data } } }
+    flags: { "wwn-auto": { check: { kind: hook, label, total: roll.total, success, ...data } } },
+    ...(secret ? gmOnly() : {})
   });
   Hooks.callAll(hook, { message, actor, roll, success, ...data });
   return message;

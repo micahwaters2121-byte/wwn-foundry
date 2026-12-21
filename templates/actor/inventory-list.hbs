@@ -1,6 +1,7 @@
 <div class="item-section">
-  <h3 class="section-title">{{localize title}}
-    <span class="adders">
+  <h3 class="section-title"><span class="title">{{localize title}} <span class="count">{{items.length}}</span></span>
+    <span class="col">{{localize "WWN.Qty"}}</span><span class="col">{{localize "WWN.Enc"}}</span>
+    <span class="col controls adders">
       <a class="add" data-action="itemCreate" data-type="weapon" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.weapon'}}"><i class="fa-solid fa-khanda"></i></a>
       <a class="add" data-action="itemCreate" data-type="armor" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.armor'}}"><i class="fa-solid fa-shield-halved"></i></a>
       <a class="add" data-action="itemCreate" data-type="gear" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.gear'}}"><i class="fa-solid fa-plus"></i></a>
@@ -9,8 +10,9 @@
     {{#each items}}
     <li class="item-row" data-item-id="{{id}}">
       <img class="item-img" src="{{img}}" alt="">
-      <a class="item-name" data-action="itemEdit">{{name}}{{#if (gt system.quantity 1)}} <span class="qty">×{{system.quantity}}</span>{{/if}}</a>
-      <span class="item-detail"><span class="tag">{{localize "WWN.Enc"}} {{system.encumbrance}}</span></span>
+      <a class="item-name" data-action="itemEdit">{{name}}</a>
+      <span class="col">{{system.quantity}}</span>
+      <span class="col strong">{{system.encumbrance}}</span>
       <span class="item-controls">
         <a data-action="toggleLocation" data-tooltip="{{localize 'WWN.Item.toggleLocation'}}"><i class="fa-solid fa-arrows-rotate"></i></a>
         <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>

@@ -3,6 +3,7 @@
  * let the GM apply, halve, double or undo the damage from the card.
  */
 import { applyHp, resolveAttack, scaleDamage } from "../rules/attack.mjs";
+import { hideEnemyInfo } from "../secrecy.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
@@ -111,6 +112,7 @@ export function registerAttackCards() {
     if (!message.getFlag(SYSTEM, "attack")) return;
     if (!game.user.isGM) {
       html.querySelectorAll(".gm-only").forEach(el => el.remove());
+      if (hideEnemyInfo()) html.querySelectorAll(".target-ac").forEach(el => el.remove());
       return;
     }
     html.querySelectorAll("[data-wwn-action]").forEach(button => {

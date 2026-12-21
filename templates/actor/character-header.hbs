@@ -1,58 +1,68 @@
 <div class="sheet-top">
-<header class="wwn-header">
-  <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
-  <div class="header-main">
-    <input class="actor-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize 'Name'}}">
-    <div class="header-sub">
-      <label class="pill">{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="10"></label>
-      <label class="pill">{{localize "WWN.XP"}} <input type="number" name="system.xp" value="{{system.xp}}" min="0"></label>
-      {{#each classes}}<span class="pill class-pill" data-item-id="{{id}}" data-action="itemEdit">{{name}}</span>{{/each}}
-      <span class="pill quiet">{{system.details.background}}</span>
-      {{#if editable}}<button type="button" class="pill builder-button {{#if canLevelUp}}glow{{/if}}" data-action="openAdvancement" data-tooltip="{{#if canLevelUp}}{{localize 'WWN.Advance.ready'}}{{else}}{{localize 'WWN.Advance.title'}}{{/if}}"><i class="fa-solid fa-arrow-up-right-dots"></i> {{localize "WWN.Advance.open"}}{{#if hasPoints}} •{{/if}}</button>{{/if}}
-      {{#if editable}}<button type="button" class="pill builder-button" data-action="openBuilder" data-tooltip="{{localize 'WWN.Builder.title'}}"><i class="fa-solid fa-hat-wizard"></i> {{localize "WWN.Builder.open"}}</button>{{/if}}
+<header class="wwn-banner" style="--banner-img: url('{{actor.img}}')">
+  <div class="banner-left">
+    <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+    <div class="meter hp" data-tooltip="{{localize 'WWN.HP'}}">
+      <div class="meter-fill" style="width: {{hpPct}}%"></div>
+      <span class="meter-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}"><span class="sep">/</span><input type="number" name="system.hp.max" value="{{system.hp.max}}"></span>
+      <span class="meter-label">{{localize "WWN.HP"}}</span>
     </div>
-    <div class="vitals">
-      <div class="vital hp">
-        <span class="vital-label">{{localize "WWN.HP"}}</span>
-        <span class="vital-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}"> / <input type="number" name="system.hp.max" value="{{system.hp.max}}"></span>
+    <div class="meter strain" data-tooltip="{{localize 'WWN.Strain'}}">
+      <div class="meter-fill" style="width: {{strainPct}}%"></div>
+      <span class="meter-value"><input type="number" name="system.strain.value" value="{{system.strain.value}}"><span class="sep">/</span>{{system.strain.max}}</span>
+      <span class="meter-label">{{localize "WWN.Strain"}}</span>
+    </div>
+  </div>
+
+  <div class="banner-main">
+    <div class="name-row">
+      <input class="actor-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize 'Name'}}">
+      <div class="header-buttons">
+        {{#if editable}}<button type="button" class="icon-button builder-button {{#if canLevelUp}}glow{{/if}}" data-action="openAdvancement" data-tooltip="{{#if canLevelUp}}{{localize 'WWN.Advance.ready'}}{{else}}{{localize 'WWN.Advance.title'}}{{/if}}"><i class="fa-solid fa-arrow-up-right-dots"></i>{{#if hasPoints}}<span class="dot"></span>{{/if}}</button>
+        <button type="button" class="icon-button builder-button" data-action="openBuilder" data-tooltip="{{localize 'WWN.Builder.title'}}"><i class="fa-solid fa-hat-wizard"></i></button>{{/if}}
       </div>
-      <div class="vital">
-        <span class="vital-label">{{localize "WWN.AC"}}</span>
-        <span class="vital-value big">{{system.ac}}</span>
+      <div class="level-badge" data-tooltip="{{localize 'WWN.Level'}}">
+        <input class="level-value" type="number" name="system.level" value="{{system.level}}" min="1" max="10">
+        <label class="level-xp">{{localize "WWN.XP"}} <input type="number" name="system.xp" value="{{system.xp}}" min="0"></label>
       </div>
-      <div class="vital">
-        <span class="vital-label">{{localize "WWN.AttackBonus"}}</span>
-        <span class="vital-value big">{{numberFormat system.attackBonus sign=true}}</span>
+    </div>
+    <div class="subtitle">
+      {{#each classes}}<a class="sub-item class-link" data-item-id="{{id}}" data-action="itemEdit">{{name}}</a>{{/each}}
+      {{#if system.details.background}}<span class="sub-item">{{system.details.background}}</span>{{/if}}
+      <span class="sub-item">{{localize "WWN.Move"}} <strong>{{system.encumbrance.move}}'</strong></span>
+      <span class="sub-item">{{localize "WWN.Effort.label"}} <strong>{{system.effort.available}}</strong> / {{#if system.effort.auto}}<strong data-tooltip="{{localize 'WWN.Effort.autoHint'}}">{{system.effort.max}}</strong>{{else}}<input class="inline" type="number" name="system.effort.max" value="{{system.effort.max}}">{{/if}}</span>
+    </div>
+
+    <div class="stat-row">
+      <div class="ac-badge" data-tooltip="{{localize 'WWN.AC'}}">
+        <div class="shield"><span>{{system.ac}}</span></div>
+        <span class="badge-caption">{{localize "WWN.AC"}}</span>
       </div>
-      <div class="vital">
-        <span class="vital-label">{{localize "WWN.Strain"}}</span>
-        <span class="vital-value"><input type="number" name="system.strain.value" value="{{system.strain.value}}"> / {{system.strain.max}}</span>
+      {{#each attributes}}
+      <div class="attribute" data-tooltip="{{localize label}}">
+        <div class="hex">
+          <span class="attr-label">{{localize abbr}}</span>
+          <span class="attr-mod">{{numberFormat mod sign=true}}</span>
+        </div>
+        <input class="attr-score" type="number" name="system.attributes.{{key}}.value" value="{{value}}" min="3" max="18">
       </div>
-      <div class="vital">
-        <span class="vital-label">{{localize "WWN.Effort.label"}}</span>
-        <span class="vital-value">{{system.effort.available}} / {{#if system.effort.auto}}<span data-tooltip="{{localize 'WWN.Effort.autoHint'}}">{{system.effort.max}}</span>{{else}}<input type="number" name="system.effort.max" value="{{system.effort.max}}">{{/if}}</span>
+      {{/each}}
+      <div class="attribute attack">
+        <div class="hex">
+          <span class="attr-label">{{localize "WWN.Hit"}}</span>
+          <span class="attr-mod">{{numberFormat system.attackBonus sign=true}}</span>
+        </div>
+        <span class="badge-caption">{{localize "WWN.AttackBonus"}}</span>
       </div>
-      <div class="vital">
-        <span class="vital-label">{{localize "WWN.Move"}}</span>
-        <span class="vital-value big">{{system.encumbrance.move}}'</span>
-      </div>
+    </div>
+
+    <div class="saves">
+      {{#each saves}}
+      <button type="button" class="save" data-action="rollSave" data-save="{{key}}" data-tooltip="{{localize 'WWN.Roll.save'}}">
+        <i class="fa-solid fa-shield"></i><span>{{localize label}}</span><strong>{{value}}+</strong>
+      </button>
+      {{/each}}
     </div>
   </div>
 </header>
-<section class="attribute-row">
-  {{#each attributes}}
-  <div class="attribute">
-    <span class="attr-label">{{localize label}}</span>
-    <span class="attr-mod">{{numberFormat mod sign=true}}</span>
-    <input class="attr-score" type="number" name="system.attributes.{{key}}.value" value="{{value}}" min="3" max="18">
-  </div>
-  {{/each}}
-  <div class="saves">
-    {{#each saves}}
-    <button type="button" class="save" data-action="rollSave" data-save="{{key}}" data-tooltip="{{localize 'WWN.Roll.save'}}">
-      <span>{{localize label}}</span><strong>{{value}}+</strong>
-    </button>
-    {{/each}}
-  </div>
-</section>
 </div>

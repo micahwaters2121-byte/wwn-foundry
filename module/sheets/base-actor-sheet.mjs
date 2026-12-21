@@ -41,6 +41,23 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
   }
 
+  /** Keep each tab's search text across re-renders and hide rows that do not match. */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    this._filters ??= {};
+    for (const input of this.element.querySelectorAll("input.item-filter")) {
+      const tab = input.closest("[data-tab]")?.dataset.tab ?? "sheet";
+      input.value = this._filters[tab] ?? "";
+      const apply = () => {
+        this._filters[tab] = input.value;
+        filterRows(input.closest("[data-tab]") ?? this.element, input.value);
+      };
+      input.addEventListener("input", apply);
+      input.addEventListener("change", event => event.stopPropagation());
+      apply();
+    }
+  }
+
   _itemFromEvent(target) {
     const id = target.closest("[data-item-id]")?.dataset.itemId;
     return this.document.items.get(id);
@@ -70,5 +87,14 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static #onRollSave(event, target) {
     return this.document.rollSave(target.dataset.save);
+  }
+}
+
+/** Hide item rows whose name does not contain the search text. */
+export function filterRows(root, text) {
+  const needle = text.trim().toLowerCase();
+  for (const row of root.querySelectorAll(".item-row")) {
+    const name = row.querySelector(".item-name")?.textContent.toLowerCase() ?? "";
+    row.hidden = !!needle && !name.includes(needle);
   }
 }

@@ -1,4 +1,5 @@
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="inventory">
+  {{> "systems/wwn-auto/templates/actor/sheet-search.hbs"}}
   <div class="enc-bars">
     <div class="enc-bar"><span>{{localize "WWN.Location.readied"}} {{system.encumbrance.readied.value}} / {{system.encumbrance.readied.max}}</span>
       <div class="bar"><div class="fill" style="width: {{encPct.readied}}%"></div></div></div>

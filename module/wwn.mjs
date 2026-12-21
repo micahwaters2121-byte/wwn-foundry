@@ -10,9 +10,13 @@ import { WwnItemSheet } from "./sheets/item-sheet.mjs";
 import { registerNoticeSetting, showFanNotice } from "./notice.mjs";
 import { registerAttackCards } from "./combat/attack-card.mjs";
 import { registerCombat } from "./combat/combat.mjs";
+import { registerSecrecySetting } from "./secrecy.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 
-const PARTIALS = ["systems/wwn-auto/templates/actor/inventory-list.hbs"];
+const PARTIALS = [
+  "systems/wwn-auto/templates/actor/inventory-list.hbs",
+  "systems/wwn-auto/templates/actor/sheet-search.hbs"
+];
 
 Hooks.once("init", async () => {
   console.log("wwn-auto | Initializing Worlds Without Number (Automated)");
@@ -20,6 +24,7 @@ Hooks.once("init", async () => {
   registerNoticeSetting();
   registerAttackCards();
   registerCombat();
+  registerSecrecySetting();
   registerAdvancementSettings();
   CONFIG.Actor.documentClass = WwnActor;
 

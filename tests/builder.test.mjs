@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addSkillPick, artPicksByList, bonusSkillOptions, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
+  addSkillPick, allocationFromPicks, allocationPoints, artPicksByList, bonusSkillOptions, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
   parseTableEntry, startingFocusPicks, startingHp, validFocusPicks, validStatAllocation
 } from "../module/rules/builder.mjs";
 import {
@@ -248,5 +248,18 @@ describe("bonusSkillOptions", () => {
     expect(o).toContain("Notice");
     expect(o).not.toContain("Magic");
     expect(o).not.toContain("Shoot");
+  });
+});
+
+describe("stat bonus dropdowns", () => {
+  it("lists one entry per point", () => {
+    expect(allocationPoints(2, { str: 1, dex: 1 })).toEqual(["str", "dex"]);
+    expect(allocationPoints(2, { con: 2 })).toEqual(["con", "con"]);
+    expect(allocationPoints(2, {})).toEqual(["", ""]);
+  });
+  it("turns picks back into an allocation", () => {
+    expect(allocationFromPicks(["str", "str"])).toEqual({ str: 2 });
+    expect(allocationFromPicks(["str", ""])).toEqual({ str: 1 });
+    expect(validStatAllocation({ amount: 2, pool: "physical" }, allocationFromPicks(["str", "con"]))).toBe(true);
   });
 });

@@ -1,17 +1,19 @@
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="main">
+  {{> "systems/wwn-auto/templates/actor/sheet-search.hbs"}}
   <div class="item-section">
-    <h3 class="section-title">{{localize "WWN.Section.attacks"}}
-      <a class="add" data-action="itemCreate" data-type="weapon" data-location="readied"><i class="fa-solid fa-plus"></i></a></h3>
+    <h3 class="section-title"><span class="title">{{localize "WWN.Section.attacks"}} <span class="count">{{weapons.length}}</span></span>
+      <span class="col">{{localize "WWN.Hit"}}</span><span class="col wide">{{localize "WWN.Attack.damage"}}</span><span class="col">{{localize "WWN.Shock"}}</span>
+      <span class="col controls"><a class="add" data-action="itemCreate" data-type="weapon" data-location="readied" data-tooltip="{{localize 'TYPES.Item.weapon'}}"><i class="fa-solid fa-plus"></i></a></span></h3>
     <ol class="item-list">
       {{#each weapons}}
       <li class="item-row" data-item-id="{{item.id}}">
-        <img class="item-img" src="{{item.img}}" alt="">
-        <a class="item-name" data-action="rollAttack" data-tooltip="{{localize 'WWN.Roll.attack'}}"><i class="fa-solid fa-dice-d20"></i> {{item.name}}</a>
-        <span class="item-detail"><span class="tag">{{localize "WWN.Hit"}} {{numberFormat hit sign=true}}</span>
-          <span class="tag">{{item.system.damage}}{{#if attrMod}} {{numberFormat attrMod sign=true}}{{/if}}</span>
-          {{#if item.system.shock.value}}<span class="tag">{{localize "WWN.Shock"}} {{item.system.shock.value}}/AC {{item.system.shock.ac}}</span>{{/if}}</span>
+        <img class="item-img rollable" src="{{item.img}}" alt="" data-action="rollAttack" data-tooltip="{{localize 'WWN.Roll.attack'}}">
+        <a class="item-name" data-action="rollAttack" data-tooltip="{{localize 'WWN.Roll.attack'}}">{{item.name}}</a>
+        <span class="col strong">{{numberFormat hit sign=true}}</span>
+        <span class="col wide">{{item.system.damage}}{{#if attrMod}} {{numberFormat attrMod sign=true}}{{/if}}</span>
+        <span class="col">{{#if item.system.shock.value}}{{item.system.shock.value}}/{{item.system.shock.ac}}{{else}}&mdash;{{/if}}</span>
         <span class="item-controls">
-          <a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a>
+          <a data-action="itemEdit" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
           <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
         </span>
       </li>
@@ -21,13 +23,14 @@
 
   <div class="two-col">
     <div class="item-section">
-      <h3 class="section-title">{{localize "WWN.Section.skills"}}
-        <a class="add" data-action="itemCreate" data-type="skill"><i class="fa-solid fa-plus"></i></a></h3>
+      <h3 class="section-title"><span class="title">{{localize "WWN.Section.skills"}} <span class="count">{{skills.length}}</span></span>
+        <span class="col">{{localize "WWN.Level"}}</span>
+        <span class="col controls"><a class="add" data-action="itemCreate" data-type="skill"><i class="fa-solid fa-plus"></i></a></span></h3>
       <ol class="item-list">
         {{#each skills}}
         <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="rollSkill" data-tooltip="{{localize 'WWN.Roll.skill'}}"><i class="fa-solid fa-dice"></i> {{name}}</a>
-          <span class="item-detail"><span class="tag">{{numberFormat system.level sign=true}}</span></span>
+          <a class="item-name" data-action="rollSkill" data-tooltip="{{localize 'WWN.Roll.skill'}}"><i class="fa-solid fa-dice-d6"></i> {{name}}</a>
+          <span class="col strong">{{numberFormat system.level sign=true}}</span>
           <span class="item-controls">
             <a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a>
             <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
@@ -37,24 +40,25 @@
       </ol>
     </div>
     <div class="item-section">
-      <h3 class="section-title">{{localize "WWN.Section.foci"}}
-        <a class="add" data-action="itemCreate" data-type="focus"><i class="fa-solid fa-plus"></i></a></h3>
+      <h3 class="section-title"><span class="title">{{localize "WWN.Section.foci"}} <span class="count">{{foci.length}}</span></span>
+        <span class="col">{{localize "WWN.Level"}}</span>
+        <span class="col controls"><a class="add" data-action="itemCreate" data-type="focus"><i class="fa-solid fa-plus"></i></a></span></h3>
       <ol class="item-list">
         {{#each foci}}
         <li class="item-row" data-item-id="{{id}}">
           <a class="item-name" data-action="itemEdit">{{name}}</a>
-          <span class="item-detail"><span class="tag">{{localize "WWN.Level"}} {{system.level}}</span></span>
+          <span class="col strong">{{system.level}}</span>
           <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
         </li>
         {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
       </ol>
-      <h3 class="section-title">{{localize "WWN.Section.classes"}}
-        <a class="add" data-action="itemCreate" data-type="class"><i class="fa-solid fa-plus"></i></a></h3>
+      <h3 class="section-title"><span class="title">{{localize "WWN.Section.classes"}}</span>
+        <span class="col controls"><a class="add" data-action="itemCreate" data-type="class"><i class="fa-solid fa-plus"></i></a></span></h3>
       <ol class="item-list">
         {{#each classes}}
         <li class="item-row" data-item-id="{{id}}">
           <a class="item-name" data-action="itemEdit">{{name}}</a>
-          <span class="item-detail">{{#if system.partial}}<span class="tag">{{localize "WWN.Class.partial"}}</span>{{/if}}</span>
+          {{#if system.partial}}<span class="tag">{{localize "WWN.Class.partial"}}</span>{{/if}}
           <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
         </li>
         {{/each}}
