@@ -461,7 +461,7 @@
   "WWN.Spell.failed": "Failed",
   "WWN.Spell.rollSave": "Roll this target's save",
   "WWN.Spell.applyEffects": "Apply the spell's effects to this target",
-  "WWN.Spell.damageHint": "A dice formula such as 1d6 or @level d6 rolled when the spell is cast. Leave blank for spells that do no damage.",
+  "WWN.Spell.damageHint": "A dice formula such as 1d6 or (@level)d6 rolled when the spell is cast. Leave blank for spells that do no damage.",
   "WWN.Spell.noDamage": "No damage",
   "WWN.Spell.effectsHint": "Effects added to this spell (open it from the item's effects) can be applied to targets from the chat card."
 }
