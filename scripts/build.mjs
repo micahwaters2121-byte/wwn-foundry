@@ -3,8 +3,10 @@
  * Usage: node scripts/build.mjs [version]
  * With a version (e.g. 0.1.0 or v0.1.0) the manifest's version is set and its
  * download URL points at that tag's system.zip, so each release installs itself.
+ * Stylesheets are renamed with the version (styles/wwn-0.1.0.css) so browsers and
+ * the Cloudflare tunnel can't keep serving the previous release's CSS.
  */
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 
 const REPO = "micahwaters2121-byte/wwn-foundry";
 const INCLUDE = ["module", "templates", "styles", "lang", "packs", "LICENSE", "README.md"];
@@ -24,6 +26,15 @@ await rm("dist", { recursive: true, force: true });
 await mkdir("dist/wwn-auto", { recursive: true });
 for (const entry of INCLUDE) {
   await cp(entry, `dist/wwn-auto/${entry}`, { recursive: true });
+}
+if (version) {
+  const styles = [];
+  for (const path of manifest.styles ?? []) {
+    const versioned = path.replace(/\.css$/, `-${version}.css`);
+    await rename(`dist/wwn-auto/${path}`, `dist/wwn-auto/${versioned}`);
+    styles.push(versioned);
+  }
+  manifest.styles = styles;
 }
 const json = `${JSON.stringify(manifest, null, 2)}\n`;
 await writeFile("dist/wwn-auto/system.json", json);
