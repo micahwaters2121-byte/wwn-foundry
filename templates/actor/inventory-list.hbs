@@ -14,7 +14,11 @@
       <span class="col">{{system.quantity}}</span>
       <span class="col strong">{{system.encumbrance}}</span>
       <span class="item-controls">
-        <a data-action="toggleLocation" data-tooltip="{{localize 'WWN.Item.toggleLocation'}}"><i class="fa-solid fa-arrows-rotate"></i></a>
+        <span class="location-picker">
+          <a data-action="setLocation" data-location="readied" class="{{#if (eq system.location 'readied')}}active{{/if}}" data-tooltip="{{localize 'WWN.Location.readied'}}"><i class="fa-solid fa-hand-fist"></i></a>
+          <a data-action="setLocation" data-location="stowed" class="{{#if (eq system.location 'stowed')}}active{{/if}}" data-tooltip="{{localize 'WWN.Location.stowed'}}"><i class="fa-solid fa-sack-xmark"></i></a>
+          <a data-action="setLocation" data-location="other" class="{{#if (eq system.location 'other')}}active{{/if}}" data-tooltip="{{localize 'WWN.Location.other'}}"><i class="fa-solid fa-box-archive"></i></a>
+        </span>
         <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
       </span>
     </li>

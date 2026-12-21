@@ -6,6 +6,7 @@
     {{/each}}
   </nav>
 
+  <div class="builder-main">
   <section class="builder-step">
     {{#if noContent}}<p class="notice">{{localize "WWN.Builder.noContent"}}</p>{{/if}}
 
@@ -51,6 +52,7 @@
           {{#each backgrounds}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}} ({{source}})</option>{{/each}}
         </select>
       </label>
+      {{#if background}}<a class="info inline" data-action="showInfo" data-uuid="{{background.uuid}}"><i class="fa-solid fa-circle-info"></i> {{localize "WWN.Builder.readAbout" name=background.name}}</a>{{/if}}
       {{#if background}}
         <p><strong>{{localize "WWN.Background.freeSkill"}}:</strong> {{background.freeSkill}}-0</p>
         <div class="choice-row">
@@ -84,11 +86,12 @@
           </ol>
           {{#each statResults}}
           <fieldset class="stat-alloc"><legend>{{entry}}</legend>
+            <p class="hint current-scores">{{#each choices}}<span class="pill">{{localize label}} <strong>{{current}}</strong></span> {{/each}}</p>
             {{#each points}}
             <label>{{localize "WWN.Builder.point" n=number}}
               <select name="allocPick.{{../index}}.{{slot}}">
                 <option value="">&mdash;</option>
-                {{#each choices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
+                {{#each choices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{localize label}} ({{localize "WWN.Builder.now"}} {{current}})</option>{{/each}}
               </select></label>
             {{/each}}
           </fieldset>
@@ -113,6 +116,7 @@
           <span class="name">{{name}}</span>
           {{#if system.partial}}<span class="pill quiet">{{localize "WWN.Class.partial"}}</span>{{/if}}
           <span class="source">{{source}}</span>
+          <a class="info" data-action="showInfo" data-uuid="{{uuid}}" data-tooltip="{{localize 'WWN.Builder.info'}}"><i class="fa-solid fa-circle-info"></i></a>
         </li>
         {{/each}}
       </ul>
@@ -131,6 +135,7 @@
             <option value="1" {{#if (wwnEq levels 1)}}selected{{/if}}>{{localize "WWN.Focus.levelOne"}}</option>
             <option value="2" {{#if (wwnEq levels 2)}}selected{{/if}}>{{localize "WWN.Focus.levelTwo"}}</option>
           </select>
+          <a class="info" data-action="showInfo" data-uuid="{{uuid}}"><i class="fa-solid fa-circle-info"></i></a>
           <a data-action="removeFocus" data-index="{{index}}"><i class="fa-solid fa-xmark"></i></a>
         </li>
         {{/each}}
@@ -142,6 +147,7 @@
           <span class="name">{{name}}</span>
           {{#if system.combat}}<span class="pill quiet">{{localize "WWN.Focus.combat"}}</span>{{/if}}
           <span class="source">{{source}}</span>
+          <a class="info" data-action="showInfo" data-uuid="{{uuid}}" data-tooltip="{{localize 'WWN.Builder.info'}}"><i class="fa-solid fa-circle-info"></i></a>
         </li>
         {{/each}}
       </ul>
@@ -156,8 +162,9 @@
           {{#each options}}<option value="{{this}}" {{#if (wwnEq this ../chosen)}}selected{{/if}}>{{this}}</option>{{/each}}
         </select>
       </label>
+      {{#if chosenUuid}}<a class="info inline" data-action="showInfo" data-uuid="{{chosenUuid}}"><i class="fa-solid fa-circle-info"></i> {{localize "WWN.Builder.readAbout" name=chosen}}</a>{{/if}}
       {{/each}}
-      <p>{{#each skills}}<span class="pill">{{name}}-{{level}}</span> {{/each}}</p>
+      <p>{{#each skills}}<a class="pill" {{#if uuid}}data-action="showInfo" data-uuid="{{uuid}}"{{/if}}>{{name}}-{{level}}{{#if uuid}} <i class="fa-solid fa-circle-info"></i>{{/if}}</a> {{/each}}</p>
     {{/if}}
 
     {{#if step.magic}}
@@ -171,6 +178,7 @@
           <img src="{{img}}" alt="">
           <span class="name">{{name}}</span>
           <span class="source">{{system.tradition}} · {{source}}</span>
+          <a class="info" data-action="showInfo" data-uuid="{{uuid}}" data-tooltip="{{localize 'WWN.Builder.info'}}"><i class="fa-solid fa-circle-info"></i></a>
         </li>
         {{/each}}
       </ul>
@@ -188,6 +196,7 @@
           <img src="{{img}}" alt="">
           <span class="name">{{name}}</span>
           <span class="source">{{system.tradition}} · {{source}}</span>
+          <a class="info" data-action="showInfo" data-uuid="{{uuid}}" data-tooltip="{{localize 'WWN.Builder.info'}}"><i class="fa-solid fa-circle-info"></i></a>
         </li>
         {{/each}}
       </ul>
@@ -200,6 +209,7 @@
       <label class="wide">{{localize "WWN.Goal"}} <input type="text" name="goal" value="{{state.goal}}"></label>
       <div class="choice-row">
         <button type="button" data-action="rollHp"><i class="fa-solid fa-heart"></i> {{localize "WWN.Builder.rollHp"}} ({{hpFormula}})</button>
+        {{#if allowMaxHp}}<button type="button" data-action="maxHp"><i class="fa-solid fa-heart-circle-plus"></i> {{localize "WWN.Builder.maxHp"}}</button>{{/if}}
         <strong>{{#if state.hp}}{{state.hp}} {{localize "WWN.HP"}}{{/if}}</strong>
       </div>
       <div class="choice-row">
@@ -217,6 +227,16 @@
 
     {{#each errors}}<p class="builder-error"><i class="fa-solid fa-circle-exclamation"></i> {{this}}</p>{{/each}}
   </section>
+  <aside class="builder-info">
+    {{#if info}}
+      <header><img src="{{info.img}}" alt=""><div><h3>{{info.name}}</h3><span class="hint">{{info.type}}</span></div>
+        <a data-action="showInfo" data-uuid="" data-tooltip="{{localize 'Close'}}"><i class="fa-solid fa-xmark"></i></a></header>
+      <div class="info-body">{{{info.html}}}</div>
+    {{else}}
+      <p class="hint"><i class="fa-solid fa-circle-info"></i> {{localize "WWN.Builder.infoHint"}}</p>
+    {{/if}}
+  </aside>
+  </div>
 
   <footer class="builder-footer">
     <button type="button" data-action="back" {{#if isFirst}}disabled{{/if}}><i class="fa-solid fa-arrow-left"></i> {{localize "WWN.Builder.back"}}</button>

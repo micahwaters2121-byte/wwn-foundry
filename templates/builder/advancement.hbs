@@ -56,4 +56,10 @@
       </ul>
     {{/if}}
   </section>
+  {{#if allDone}}
+  <footer class="advance-done">
+    <span><i class="fa-solid fa-circle-check gold"></i> {{localize "WWN.Advance.allDone"}}</span>
+    <button type="button" class="primary" data-action="finish"><i class="fa-solid fa-check"></i> {{localize "WWN.Advance.finish"}}</button>
+  </footer>
+  {{/if}}
 </div>
