@@ -71,6 +71,15 @@
         <label>{{localize "WWN.Effort.label"}}
           <select name="system.effort">{{selectOptions config.effortCosts selected=system.effort localize=true}}</select></label>
       {{/if}}
+      {{#if animatable}}
+        <fieldset class="wide animation-fields"><legend><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "WWN.Animation.label"}}</legend>
+          <label class="wide" data-tooltip="{{localize 'WWN.Animation.fileHint'}}">{{localize "WWN.Animation.file"}}
+            <input type="text" name="flags.wwn-auto.animation.file" value="{{animation.file}}" placeholder="{{localize 'WWN.Animation.automatic'}}"></label>
+          <label class="wide" data-tooltip="{{localize 'WWN.Animation.soundHint'}}">{{localize "WWN.Animation.sound"}}
+            <input type="text" name="flags.wwn-auto.animation.sound" value="{{animation.sound}}"></label>
+          <label class="check"><input type="checkbox" name="flags.wwn-auto.animation.off" {{checked animation.off}}> {{localize "WWN.Animation.off"}}</label>
+        </fieldset>
+      {{/if}}
       {{#if isPhysical}}
         <label>{{localize "WWN.Quantity"}} <input type="number" name="system.quantity" value="{{system.quantity}}" min="0"></label>
         <label>{{localize "WWN.Enc"}} <input type="number" name="system.encumbrance" value="{{system.encumbrance}}" min="0" step="any"></label>

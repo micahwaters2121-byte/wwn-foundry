@@ -49,7 +49,7 @@ describe("Effort", () => {
 describe("nightsRest", () => {
   const base = { effort: { max: 3, scene: 1, day: 2, indefinite: 1 }, strain: 2, hp: { value: 3, max: 10 }, level: 2 };
   it("restores Effort, Strain and HP", () => {
-    expect(nightsRest(base)).toEqual({ effort: { max: 3, scene: 0, day: 0, indefinite: 1 }, strain: 1, hp: 5 });
+    expect(nightsRest(base)).toEqual({ effort: { max: 3, scene: 0, day: 0, indefinite: 1 }, spellsCast: 0, strain: 1, hp: 5 });
   });
   it("caps HP at max and Strain at 0", () => {
     expect(nightsRest({ ...base, strain: 0, hp: { value: 9, max: 10 } })).toMatchObject({ strain: 0, hp: 10 });

@@ -61,6 +61,7 @@ export function endScene(effort) {
 export function nightsRest({ effort, strain, hp, level, frail = false }) {
   return {
     effort: { ...effort, scene: 0, day: 0 },
+    spellsCast: 0,
     strain: Math.max(0, strain - 1),
     hp: frail ? hp.value : Math.min(hp.max, hp.value + level)
   };

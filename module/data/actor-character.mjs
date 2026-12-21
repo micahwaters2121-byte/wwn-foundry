@@ -1,5 +1,6 @@
 import { int, pool, str } from "./fields.mjs";
 import { classEffortMax, effortAvailable } from "../rules/checks.mjs";
+import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
   encumbrance, itemEncumbrance, savingThrows, systemStrainMax
@@ -26,6 +27,8 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         indefinite: int(0, { min: 0 })
       }),
       frail: new BooleanField({ initial: false }),
+      // Spells cast since the last night's rest.
+      spellsCast: int(0, { min: 0 }),
       advancement: new SchemaField({
         skillPoints: int(0, { min: 0 }),
         expertPoints: int(0, { min: 0 }),
@@ -74,6 +77,10 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this.effort.auto = pools.length > 0;
     if (pools.length) this.effort.max = Math.max(...pools);
     this.effort.available = effortAvailable(this.effort);
+
+    // Spell slots from the Mage spellcasting tables.
+    const casting = castingLimits(castingTable(ofType("class").map(c => c.system)), this.level, this.spellsCast);
+    this.casting = casting && { ...casting, preparedCount: ofType("spell").filter(s => s.system.prepared).length };
 
     // Armor Class from the best Readied armor and shield.
     const worn = ofType("armor").filter(i => i.system.location === "readied");

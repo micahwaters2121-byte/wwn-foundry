@@ -102,5 +102,19 @@
   "url": "https://github.com/micahwaters2121-byte/wwn-foundry",
   "manifest": "https://github.com/micahwaters2121-byte/wwn-foundry/releases/latest/download/system.json",
   "download": "https://github.com/micahwaters2121-byte/wwn-foundry/releases/latest/download/system.zip",
-  "license": "LICENSE"
+  "license": "LICENSE",
+  "relationships": {
+    "recommends": [
+      {
+        "id": "sequencer",
+        "type": "module",
+        "reason": "Plays attack, spell and art animations."
+      },
+      {
+        "id": "JB2A_DnD5e",
+        "type": "module",
+        "reason": "Free animation pack used by the animation bridge (or use the Patreon jb2a_patreon module)."
+      }
+    ]
+  }
 }

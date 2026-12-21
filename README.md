@@ -18,6 +18,15 @@ https://github.com/micahwaters2121-byte/wwn-foundry/releases/latest/download/sys
 
 Foundry will offer updates whenever a new release is published. The repository must be public for Foundry to reach this URL.
 
+## Animations
+
+With the Sequencer module and a JB2A module (free or Patreon) enabled, attacks,
+spells and arts play animations automatically. The effect is picked from the item's
+name (a crossbow fires a bolt, a greatsword swings a greatsword). To choose a
+different effect or add a sound (for example from PSFX), open the item and fill in
+its Animation fields with a Sequencer database key or a file path. Players can turn
+animations off for themselves in the system settings.
+
 ## Development
 
 Requires Node 24.
