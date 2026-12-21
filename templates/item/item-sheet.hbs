@@ -27,8 +27,6 @@
       {{/if}}
       {{#if isType.skill}}
         <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="-1" max="4"></label>
-        <label>{{localize "WWN.Skill.attribute"}}
-          <select name="system.attribute">{{selectOptions config.skillAttributes selected=system.attribute localize=true}}</select></label>
         <label class="check"><input type="checkbox" name="system.combat" {{checked system.combat}}> {{localize "WWN.Skill.combat"}}</label>
       {{/if}}
       {{#if isType.focus}}
