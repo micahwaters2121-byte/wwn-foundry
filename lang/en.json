@@ -1,0 +1,23 @@
+{
+  "WWN.Attribute.str": "Strength",
+  "WWN.Attribute.dex": "Dexterity",
+  "WWN.Attribute.con": "Constitution",
+  "WWN.Attribute.int": "Intelligence",
+  "WWN.Attribute.wis": "Wisdom",
+  "WWN.Attribute.cha": "Charisma",
+  "WWN.Save.physical": "Physical",
+  "WWN.Save.evasion": "Evasion",
+  "WWN.Save.mental": "Mental",
+  "WWN.Save.luck": "Luck",
+  "TYPES.Actor.character": "Character",
+  "TYPES.Actor.npc": "NPC",
+  "TYPES.Item.weapon": "Weapon",
+  "TYPES.Item.armor": "Armor",
+  "TYPES.Item.gear": "Gear",
+  "TYPES.Item.skill": "Skill",
+  "TYPES.Item.focus": "Focus",
+  "TYPES.Item.class": "Class",
+  "TYPES.Item.spell": "Spell",
+  "TYPES.Item.art": "Art",
+  "TYPES.Item.feature": "Feature"
+}
