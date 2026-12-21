@@ -8,6 +8,19 @@ import {
 
 /** Actor document with WWN roll helpers. */
 export class WwnActor extends Actor {
+  /** Roll data with initiative helpers: Dex modifier for PCs, a bonus for NPCs. */
+  getRollData() {
+    const data = super.getRollData();
+    if (this.type === "character") {
+      data.initiativeMod = this.system.attributes?.dex?.mod ?? 0;
+      data.tieBreak = 0.01;
+    } else {
+      data.initiativeMod = this.system.initiativeBonus ?? 0;
+      data.tieBreak = 0;
+    }
+    return data;
+  }
+
   /** Roll a saving throw: d20, success on meeting or beating the target. */
   async rollSave(key) {
     const target = this.type === "npc" ? this.system.save : this.system.saves?.[key];

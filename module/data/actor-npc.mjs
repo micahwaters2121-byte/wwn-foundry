@@ -22,6 +22,7 @@ export class NpcData extends foundry.abstract.TypeDataModel {
       skill: int(1),
       save: int(15),
       effort: int(0, { min: 0 }),
+      initiativeBonus: int(0),
       notes: new HTMLField({ required: true, blank: true })
     };
   }

@@ -161,5 +161,14 @@
   "WWN.Check.actsOnInstinct": "Acts on instinct",
   "WWN.Effort.commitLabel": "Commit Effort",
   "WWN.Effort.useButton": "Use art",
-  "WWN.Edit": "Edit"
+  "WWN.Edit": "Edit",
+  "WWN.Initiative.side": "Initiative: {side}",
+  "WWN.Initiative.party": "The party",
+  "WWN.Initiative.hostile": "Enemies",
+  "WWN.Initiative.neutral": "Others",
+  "WWN.Initiative.bonus": "Initiative bonus",
+  "WWN.Settings.initiative.name": "Initiative",
+  "WWN.Settings.initiative.hint": "By side (the book's default): each side rolls 1d8 plus its best Dexterity modifier, and the party wins ties. Individually: each combatant rolls 1d8 plus their own modifier.",
+  "WWN.Settings.initiative.group": "By side",
+  "WWN.Settings.initiative.individual": "Individually"
 }
