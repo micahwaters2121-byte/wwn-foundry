@@ -97,11 +97,13 @@ export function skillSlots(state) {
       if (slot) slots.push(slot);
     });
   }
+  // A bonus skill field may list several grants separated by ";" (e.g. "Know; Magic").
+  const grants = text => String(text ?? "").split(";").map(t => t.trim()).filter(Boolean);
   state.classes.forEach((c, i) => {
-    if (c.bonusSkill) slots.push(entryToSlot(`class${i}`, "class", c.bonusSkill));
+    grants(c.bonusSkill).forEach((g, j) => slots.push(entryToSlot(j ? `class${i}-${j}` : `class${i}`, "class", g)));
   });
   state.foci.forEach((f, i) => {
-    if (f.bonusSkill) slots.push(entryToSlot(`focus${i}`, "focus", f.bonusSkill));
+    grants(f.bonusSkill).forEach((g, j) => slots.push(entryToSlot(j ? `focus${i}-${j}` : `focus${i}`, "focus", g)));
   });
   slots.push({ id: "hobby", source: "hobby", choose: "any" });
   return slots.filter(Boolean);

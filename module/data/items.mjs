@@ -81,6 +81,8 @@ export class FocusData extends BaseItemData {
       level: int(1, { min: 1, max: 2 }),
       combat: new BooleanField({ initial: false }),
       bonusSkill: str(),
+      // Ancestry for origin foci (e.g. "Elf"); blank for ordinary foci.
+      origin: str(),
       levels: new SchemaField({
         one: new HTMLField({ required: true, blank: true }),
         two: new HTMLField({ required: true, blank: true })

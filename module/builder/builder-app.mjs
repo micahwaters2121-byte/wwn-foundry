@@ -14,13 +14,14 @@ import {
 } from "./state.mjs";
 import { itemInfo } from "./info.mjs";
 import { gatherNameTables, rollName } from "./names.mjs";
+import { allowedFoci, enabledOrigins } from "./origins.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
 const INDEX_FIELDS = [
   "system.partial", "system.archetype", "system.spellcaster", "system.tradition",
   "system.combat", "system.bonusSkill", "system.level", "system.artTradition", "system.grantedArts", "system.artPicks",
-  "system.contents", "system.silver", "system.cost"
+  "system.contents", "system.silver", "system.cost", "system.origin"
 ];
 
 /** Every Item of a type in the world and in Item compendiums the user can see. */
@@ -209,7 +210,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       focusAvail,
       focusTotal: focusLevelsAvailable(focusAvail),
       focusSpent: s.foci.reduce((n, f) => n + f.levels, 0),
-      foci: content.foci.filter(f => !s.foci.some(x => x.uuid === f.uuid)),
+      foci: allowedFoci(content.foci, enabledOrigins()).filter(f => !s.foci.some(x => x.uuid === f.uuid)),
       chosenFoci: s.foci.map((f, i) => ({ ...f, index: i })),
       skills: resolved.skills.map(k => ({ ...k, uuid: skillUuid(k.name) })),
       pendingSkills: resolved.pending.map(p => ({

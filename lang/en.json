@@ -490,5 +490,9 @@
   "WWN.Builder.cartEmpty": "Nothing yet",
   "WWN.Builder.spent": "Spent {total} sp, {left} sp left",
   "WWN.Builder.error.package": "Choose an equipment package, or roll silver instead.",
-  "WWN.Builder.error.cart": "That costs more silver than you have."
+  "WWN.Builder.error.cart": "That costs more silver than you have.",
+  "WWN.Origins.title": "Origin Foci",
+  "WWN.Origins.button": "Choose ancestries",
+  "WWN.Origins.hint": "Origin foci let players be elves, dwarves and other demihumans. They are optional: tick each ancestry your campaign allows. Unticked ones are hidden from the builder and from advancement.",
+  "WWN.Origins.none": "No origin foci found. They come with the Deluxe content module."
 }

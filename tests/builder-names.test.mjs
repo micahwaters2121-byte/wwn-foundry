@@ -33,3 +33,13 @@ describe("starting silver shop", () => {
     expect(silverAfterShopping(20, cart).affordable).toBe(false);
   });
 });
+
+import { allowedFoci, ancestries } from "../module/rules/origins.mjs";
+describe("origin foci toggles", () => {
+  const foci = [{ name: "Alert", system: {} }, { name: "Elf", system: { origin: "Elf" } }, { name: "Elves, Forest", system: { origin: "Elf" } }, { name: "Dwarf", system: { origin: "Dwarf" } }];
+  it("hides origin foci until their ancestry is on", () => {
+    expect(allowedFoci(foci).map(f => f.name)).toEqual(["Alert"]);
+    expect(allowedFoci(foci, { Elf: true }).map(f => f.name)).toEqual(["Alert", "Elf", "Elves, Forest"]);
+    expect(ancestries(foci)).toEqual(["Dwarf", "Elf"]);
+  });
+});
