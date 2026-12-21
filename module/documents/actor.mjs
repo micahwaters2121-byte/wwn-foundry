@@ -103,16 +103,20 @@ export class WwnActor extends Actor {
     });
   }
 
-  /** Attack with a weapon against the user's targeted tokens. */
-  async rollAttack(itemId) {
+  /**
+   * Attack with a weapon against the user's targeted tokens.
+   * @param {string} itemId
+   * @param {object} [mods]  from combat actions: hit and damage modifiers, Shock that ignores AC, a note for the card
+   */
+  async rollAttack(itemId, { hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "" } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
     const { hit, damage, attrMod } = this.attackParts(weapon);
     const shock = weaponItemShock(weapon.system.shock);
     return rollAttack({
       actor: this, item: weapon, label: weapon.name,
-      hitBonus: hit, damageFormula: damage,
-      shock, shockBonus: attrMod,
+      hitBonus: hit + hitMod, damageFormula: damageBonus ? `${damage} + ${damageBonus}` : damage,
+      shock, shockBonus: attrMod, shockAnyAC, note,
       melee: weapon.system.skill !== "shoot"
     });
   }

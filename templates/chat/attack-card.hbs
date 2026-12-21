@@ -2,6 +2,7 @@
   <header class="card-header">
     <h3>{{label}}</h3>
   </header>
+  {{#if note}}<p class="card-note">{{note}}</p>{{/if}}
   <div class="card-rolls">
     <div class="card-roll" data-tooltip="{{hit.formula}}">
       <span class="roll-label">{{localize "WWN.Attack.hitRoll"}}</span>

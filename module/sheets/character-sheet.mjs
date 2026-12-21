@@ -2,6 +2,18 @@ import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 import { WwnCharacterBuilder } from "../builder/builder-app.mjs";
 import { WwnAdvancement, xpTrack } from "../builder/advancement-app.mjs";
 import { canLevelUp } from "../rules/advancement.mjs";
+import { ACTION_TYPES, COMBAT_ACTIONS, runCombatAction } from "../combat/actions.mjs";
+
+/** Core icons for the Combat tab's actions. */
+const COMBAT_ICONS = {
+  melee: "icons/svg/sword.svg", ranged: "icons/svg/target.svg", snap: "icons/svg/lightning.svg",
+  swarm: "icons/svg/combat.svg", charge: "icons/svg/wingfoot.svg", execution: "icons/svg/skull.svg",
+  shatter: "icons/svg/hazard.svg", castSpell: "icons/svg/book.svg", totalDefense: "icons/svg/shield.svg",
+  screen: "icons/svg/shield.svg", withdraw: "icons/svg/door-exit.svg", run: "icons/svg/wingfoot.svg",
+  useSkill: "icons/svg/dice-target.svg", readyStow: "icons/svg/item-bag.svg", reload: "icons/svg/upgrade.svg",
+  drop: "icons/svg/falling.svg", pickUp: "icons/svg/item-bag.svg", prone: "icons/svg/falling.svg",
+  standUp: "icons/svg/up.svg", hold: "icons/svg/clockwork.svg", delay: "icons/svg/clockwork.svg"
+};
 
 const T = "systems/wwn-auto/templates/actor";
 
@@ -16,6 +28,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
       setLocation: WwnCharacterSheet.#onSetLocation,
       useArt: WwnCharacterSheet.#onUseArt,
       castSpell: WwnCharacterSheet.#onCastSpell,
+      combatAction: WwnCharacterSheet.#onCombatAction,
       toggleFrail: WwnCharacterSheet.#onToggleFrail,
       togglePrepared: WwnCharacterSheet.#onTogglePrepared,
       reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
@@ -32,6 +45,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     main: { template: `${T}/character-main.hbs`, scrollable: [""] },
     inventory: { template: `${T}/character-inventory.hbs`, scrollable: [""] },
     magic: { template: `${T}/character-magic.hbs`, scrollable: [""] },
+    combat: { template: `${T}/character-combat.hbs`, scrollable: [""] },
     effects: { template: `${T}/character-effects.hbs`, scrollable: [""] },
     biography: { template: `${T}/character-biography.hbs`, scrollable: [""] }
   };
@@ -40,6 +54,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     primary: {
       tabs: [
         { id: "main", icon: "fa-solid fa-dice-d20" },
+        { id: "combat", icon: "fa-solid fa-swords" },
         { id: "inventory", icon: "fa-solid fa-sack" },
         { id: "magic", icon: "fa-solid fa-wand-sparkles" },
         { id: "effects", icon: "fa-solid fa-bolt" },
@@ -105,6 +120,18 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;
     context.enrichedBiography = await this._enrich(context.system.details.biography);
     Object.assign(context, effectContext(this.document));
+    // Combat tab: Readied weapons to act with, and the actions grouped by type.
+    const readiedWeapons = context.weapons.map(w => w.item).filter(w => w.system.location === "readied");
+    const chosen = readiedWeapons.find(w => w.id === this._combatWeaponId) ?? readiedWeapons[0];
+    context.combatWeapons = readiedWeapons.map(w => ({ id: w.id, name: w.name, damage: w.system.damage, selected: w === chosen }));
+    context.combatInMelee = !!this._combatInMelee;
+    context.combatGroups = ACTION_TYPES.map(type => ({
+      label: `WWN.Combat.type.${type}`,
+      actions: COMBAT_ACTIONS.filter(a => a.type === type).map(a => ({
+        id: a.id, name: `WWN.Combat.${a.id}.name`, desc: `WWN.Combat.${a.id}.desc`,
+        img: COMBAT_ICONS[a.id] ?? "icons/svg/combat.svg", open: this._expanded?.has(`combat-${a.id}`)
+      }))
+    }));
     // Descriptions shown when a spell, art, focus or feature name is clicked.
     context.summaries = {};
     for (const item of [...context.spells, ...context.arts, ...context.foci, ...context.features]) {
@@ -130,6 +157,29 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   static #onCastSpell(event, target) {
     return this.document.castSpell(this._itemFromEvent(target)?.id);
+  }
+
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    const select = this.element.querySelector(".combat-weapon-select");
+    select?.addEventListener("change", event => {
+      event.stopPropagation();
+      this._combatWeaponId = select.value;
+    });
+    const melee = this.element.querySelector(".combat-in-melee");
+    melee?.addEventListener("change", event => {
+      event.stopPropagation();
+      this._combatInMelee = melee.checked;
+    });
+  }
+
+  static #onCombatAction(event, target) {
+    const weapons = this.document.items.filter(i => i.type === "weapon" && i.system.location === "readied");
+    const weapon = weapons.find(w => w.id === this._combatWeaponId) ?? weapons[0] ?? null;
+    return runCombatAction(this.document, target.dataset.combat, {
+      weapon, inMelee: !!this._combatInMelee,
+      showMagic: () => this.hasMagic && this.changeTab("magic", "primary")
+    });
   }
 
   static #onToggleFrail() {
