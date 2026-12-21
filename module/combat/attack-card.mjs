@@ -22,10 +22,11 @@ const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
 export async function rollAttack({ actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true }) {
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
   const dmgRoll = await new Roll(damageFormula).evaluate();
+  const natural = hitRoll.dice[0]?.total ?? null;
   const targets = [...game.user.targets].map(token => {
     const ac = token.actor?.system.ac ?? 10;
     const result = resolveAttack({
-      hitTotal: hitRoll.total, targetAC: ac, damageTotal: dmgRoll.total, shock, shockBonus, melee
+      hitTotal: hitRoll.total, targetAC: ac, damageTotal: dmgRoll.total, shock, shockBonus, melee, natural
     });
     return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, applied: null };
   });
@@ -34,7 +35,7 @@ export async function rollAttack({ actor, item = null, label, hitBonus, damageFo
     actorUuid: actor.uuid,
     itemId: item?.id ?? null,
     label,
-    hit: { total: hitRoll.total, formula: hitRoll.formula, natural: hitRoll.dice[0]?.total ?? null },
+    hit: { total: hitRoll.total, formula: hitRoll.formula, natural },
     damage: { total: dmgRoll.total, formula: dmgRoll.formula },
     shock, shockBonus, melee,
     targets
@@ -79,13 +80,17 @@ export async function applyAttackDamage(message, changes) {
     if (!actor?.system.hp) continue;
     if (undo) {
       if (!target.applied) continue;
-      await actor.update({ "system.hp.value": applyHp(actor.system.hp, -target.applied.amount) });
+      // Undo restores what was actually lost, so damage past 0 HP isn't healed back.
+      const lost = target.applied.lost ?? target.applied.amount;
+      await actor.update({ "system.hp.value": applyHp(actor.system.hp, -lost) });
       target.applied = null;
     } else {
       if (target.applied) continue;
       const amount = scaleDamage(target.damage, multiplier);
-      await actor.update({ "system.hp.value": applyHp(actor.system.hp, amount) });
-      target.applied = { amount, multiplier };
+      const before = actor.system.hp.value;
+      const after = applyHp(actor.system.hp, amount);
+      await actor.update({ "system.hp.value": after });
+      target.applied = { amount, multiplier, lost: before - after };
     }
   }
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });

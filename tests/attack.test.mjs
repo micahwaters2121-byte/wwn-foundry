@@ -39,3 +39,17 @@ describe("scaleDamage and applyHp", () => {
   it("clamps HP at 0", () => expect(applyHp({ value: 3, max: 10 }, 5)).toBe(0));
   it("heals up to max", () => expect(applyHp({ value: 8, max: 10 }, -5)).toBe(10));
 });
+
+describe("natural rolls and dash Shock", () => {
+  it("a natural 20 always hits", () => {
+    expect(resolveAttack({ hitTotal: 22, targetAC: 40, damageTotal: 5, natural: 20 }).hit).toBe(true);
+  });
+  it("a natural 1 always misses", () => {
+    expect(resolveAttack({ hitTotal: 9, targetAC: 1, damageTotal: 5, natural: 1 }).hit).toBe(false);
+  });
+  it("reads 1/- as Shock against any AC", () => {
+    const shock = parseShock("1/-");
+    expect(shock).toEqual({ value: 1, ac: null });
+    expect(shockDamage({ shock, targetAC: 20 })).toBe(1);
+  });
+});

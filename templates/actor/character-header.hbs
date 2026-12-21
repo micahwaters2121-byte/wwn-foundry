@@ -30,7 +30,7 @@
       </div>
       <div class="vital">
         <span class="vital-label">{{localize "WWN.Effort.label"}}</span>
-        <span class="vital-value">{{system.effort.available}} / <input type="number" name="system.effort.max" value="{{system.effort.max}}"></span>
+        <span class="vital-value">{{system.effort.available}} / {{#if system.effort.auto}}<span data-tooltip="{{localize 'WWN.Effort.autoHint'}}">{{system.effort.max}}</span>{{else}}<input type="number" name="system.effort.max" value="{{system.effort.max}}">{{/if}}</span>
       </div>
       <div class="vital">
         <span class="vital-label">{{localize "WWN.Move"}}</span>

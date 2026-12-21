@@ -52,6 +52,8 @@ Hooks.once("init", async () => {
   });
 
   Handlebars.registerHelper("wwnInc", n => Number(n) + 1);
+  // Loose compare for form values: selects submit strings, state may hold numbers or SafeStrings.
+  Handlebars.registerHelper("wwnEq", (a, b) => String(a ?? "") === String(b ?? ""));
   await foundry.applications.handlebars.loadTemplates(PARTIALS);
 });
 

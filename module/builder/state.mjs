@@ -22,6 +22,7 @@ export function initialState() {
     foci: [],
     skillChoices: {},
     spells: [],
+    arts: [],
     hp: null,
     silver: null,
     name: "",
@@ -104,6 +105,10 @@ export function skillSlots(state) {
 
 function optionsFor(slot, allSkills, combatSkills) {
   if (slot.choose === "combat") return combatSkills;
+  if (slot.choose === "noncombat") {
+    const excluded = new Set([...combatSkills, "Magic"].map(skillKey));
+    return allSkills.filter(s => !excluded.has(skillKey(s)));
+  }
   if (slot.choose === "list") return slot.options;
   return allSkills;
 }
@@ -137,7 +142,7 @@ export function resolveSkills(state, allSkills, combatSkills = ["Punch", "Shoot"
 }
 
 /** Problems that stop the player leaving a step. Empty when the step is done. */
-export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infinity } = {}) {
+export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infinity, artsAvailable = Infinity } = {}) {
   const errors = [];
   switch (step) {
     case "attributes":
@@ -177,6 +182,8 @@ export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infi
     case "magic": {
       const need = Math.min(classSummary(state.classes).startingSpells, spellsAvailable);
       if (state.spells.length !== need) errors.push("WWN.Builder.error.spells");
+      const arts = Math.min(classSummary(state.classes).startingArts, artsAvailable);
+      if ((state.arts ?? []).length !== arts) errors.push("WWN.Builder.error.arts");
       break;
     }
     case "finish":
@@ -199,5 +206,7 @@ export function validClassChoice(classes) {
 
 /** Steps that apply to this character (Magic only for spellcasters). */
 export function activeSteps(state) {
-  return STEPS.filter(s => s !== "magic" || classSummary(state.classes).startingSpells > 0);
+  const summary = classSummary(state.classes);
+  const magic = summary.startingSpells > 0 || summary.startingArts > 0 || summary.grantedArts.length > 0;
+  return STEPS.filter(s => s !== "magic" || magic);
 }

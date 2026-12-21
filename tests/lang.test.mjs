@@ -20,4 +20,10 @@ describe("lang/en.json", () => {
     const missing = [...used].filter(k => !(k in lang) && !Object.keys(lang).some(l => l.startsWith(`${k}.`)));
     expect(missing).toEqual([]);
   });
+
+  it("never uses a key as both a label and a group (Foundry rejects the file)", () => {
+    const keys = Object.keys(lang);
+    const clashes = keys.filter(k => keys.some(other => other.startsWith(`${k}.`)));
+    expect(clashes).toEqual([]);
+  });
 });

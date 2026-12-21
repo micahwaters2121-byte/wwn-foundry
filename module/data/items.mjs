@@ -98,6 +98,14 @@ export class ClassData extends BaseItemData {
       spellcaster: new BooleanField({ initial: false }),
       tradition: str(),
       bonusSkill: str(),
+      // Effort: base + level of effortSkill + best modifier of effortAttributes. Blank skill: no Effort.
+      effortSkill: str(),
+      effortAttributes: str("int, cha"),
+      effortBase: int(0),
+      // Arts at first level: ones always gained, how many more to pick, and the art list to pick from.
+      artTradition: str(),
+      grantedArts: str(),
+      artPicks: int(0, { min: 0 }),
       hitDie: str("1d6"),
       progression: new ArrayField(new SchemaField({
         level: int(1, { min: 1, max: 10 }),

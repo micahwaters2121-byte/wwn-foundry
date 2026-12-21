@@ -33,7 +33,7 @@
             {{else}}
               <td><select name="assign.{{key}}">
                 <option value=""></option>
-                {{#each ../arrayValues}}<option value="{{this}}" {{#if (eq this ../assigned)}}selected{{/if}}>{{this}}</option>{{/each}}
+                {{#each ../arrayValues}}<option value="{{this}}" {{#if (wwnEq this ../assigned)}}selected{{/if}}>{{this}}</option>{{/each}}
               </select></td>
             {{/if}}
             <td>{{#if score}}{{score}} ({{numberFormat mod sign=true}}){{/if}}</td>
@@ -67,7 +67,7 @@
             <select name="learning.{{i}}">
               <option value=""></option>
               {{#each ../background.learningOptions}}
-              <option value="{{index}}" {{#if (eq (concat index "") pick)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{wwnInc index}}. {{entry}}</option>
+              <option value="{{index}}" {{#if (wwnEq index pick)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{wwnInc index}}. {{entry}}</option>
               {{/each}}
             </select>
             {{/each}}
@@ -124,8 +124,8 @@
           <span class="name">{{name}}</span>
           {{#if combat}}<span class="pill quiet">{{localize "WWN.Focus.combat"}}</span>{{/if}}
           <select name="focusLevel.{{index}}">
-            <option value="1" {{#if (eq levels 1)}}selected{{/if}}>{{localize "WWN.Focus.levelOne"}}</option>
-            <option value="2" {{#if (eq levels 2)}}selected{{/if}}>{{localize "WWN.Focus.levelTwo"}}</option>
+            <option value="1" {{#if (wwnEq levels 1)}}selected{{/if}}>{{localize "WWN.Focus.levelOne"}}</option>
+            <option value="2" {{#if (wwnEq levels 2)}}selected{{/if}}>{{localize "WWN.Focus.levelTwo"}}</option>
           </select>
           <a data-action="removeFocus" data-index="{{index}}"><i class="fa-solid fa-xmark"></i></a>
         </li>
@@ -149,7 +149,7 @@
       <label class="wide">{{label}}
         <select name="skill.{{id}}">
           <option value=""></option>
-          {{#each options}}<option value="{{this}}" {{#if (eq this ../chosen)}}selected{{/if}}>{{this}}</option>{{/each}}
+          {{#each options}}<option value="{{this}}" {{#if (wwnEq this ../chosen)}}selected{{/if}}>{{this}}</option>{{/each}}
         </select>
       </label>
       {{/each}}
@@ -158,6 +158,7 @@
 
     {{#if step.magic}}
       <h2>{{localize "WWN.Builder.step.magic"}}</h2>
+      {{#if spellsNeeded}}
       <p class="hint">{{localize "WWN.Builder.spellsHint" count=spellsNeeded}}</p>
       <p><strong>{{state.spells.length}} / {{spellsNeeded}}</strong></p>
       <ul class="pick-list">
@@ -169,6 +170,23 @@
         </li>
         {{/each}}
       </ul>
+      {{/if}}
+      {{#if grantedArts.length}}
+      <p><strong>{{localize "WWN.Builder.grantedArts"}}:</strong> {{#each grantedArts}}<span class="pill">{{this}}</span> {{/each}}</p>
+      {{/if}}
+      {{#if artsNeeded}}
+      <p class="hint">{{localize "WWN.Builder.artsHint" count=artsNeeded}}</p>
+      <p><strong>{{state.arts.length}} / {{artsNeeded}}</strong></p>
+      <ul class="pick-list">
+        {{#each artChoices}}
+        <li class="{{#if selected}}selected{{/if}}" data-uuid="{{uuid}}" data-action="toggleArt">
+          <img src="{{img}}" alt="">
+          <span class="name">{{name}}</span>
+          <span class="source">{{system.tradition}} · {{source}}</span>
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
     {{/if}}
 
     {{#if step.finish}}
