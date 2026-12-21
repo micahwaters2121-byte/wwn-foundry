@@ -333,6 +333,12 @@
   "WWN.Animation.fileHint": "A Sequencer database key such as jb2a.greatsword.melee.standard.white, or a file path. Leave blank to pick one from the item's name.",
   "WWN.Animation.automatic": "Automatic",
   "WWN.Animation.sound": "Sound",
-  "WWN.Animation.soundHint": "Optional. A Sequencer database key (for example from PSFX) or a sound file path, played with the effect.",
-  "WWN.Animation.off": "No animation for this item"
+  "WWN.Animation.soundHint": "Optional. A Sequencer database key or a sound file path. Leave blank to pick a matching PSFX sound automatically.",
+  "WWN.Animation.off": "No animation for this item",
+  "WWN.Settings.animationPack.name": "Preferred animation pack",
+  "WWN.Settings.animationPack.hint": "Which effects to try first. JB2A uses a built-in list of JB2A effects. Other packs searches every other pack registered with Sequencer (such as BLFX) by name. Either way, the other is used when the first has no match.",
+  "WWN.Settings.animationPack.jb2a": "JB2A first",
+  "WWN.Settings.animationPack.other": "Other packs (such as BLFX) first",
+  "WWN.Settings.animationSounds.name": "Play sounds with animations",
+  "WWN.Settings.animationSounds.hint": "Adds a matching sound from PSFX (or another sound pack registered with Sequencer) to each attack, spell and art animation. An item's own Sound field always wins."
 }
