@@ -36,6 +36,16 @@ To test locally, symlink `dist/wwn-auto` (or the repository itself) into your Fo
 
 Push a tag such as `v0.1.0`. The Release workflow lints, tests, builds, zips the system and publishes a GitHub release with `system.json` and `system.zip`. The released manifest's download URL points at that tag, and the `latest` manifest URL above always resolves to the newest release.
 
+## Legal
+
+*Worlds Without Number* is a trademark of Sine Nomine Publishing. This is an unofficial, fan-made project for private use only. It is not affiliated with, endorsed by, or sponsored by Sine Nomine Publishing, and it is not for sale. Please support the official books.
+
+What this system contains:
+
+- **Game mechanics only.** It implements the rules from the free edition of *Worlds Without Number* as code (how saves, attacks, Shock, Effort, System Strain and encumbrance are calculated). Kevin Crawford has publicly said the mechanics of his games are free to use in compatible products, while the setting remains his.
+- **No text, art, tables or setting material** from any edition of the book.
+- **No Deluxe edition content.** Material that appears only in the Deluxe edition, and all item, spell and creature data, lives in separate private modules that are not distributed with this system.
+
 ## License
 
 All rights reserved. You may view the source and install the system for personal, non-commercial play; copying, modifying, redistributing or selling it is not permitted. See [LICENSE](LICENSE). *Worlds Without Number* is a trademark of Sine Nomine Publishing.
