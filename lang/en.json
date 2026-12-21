@@ -471,5 +471,9 @@
   "WWN.Animation.picker.noSequencer": "Turn on the Sequencer module (and JB2A, PSFX or BLFX) to browse animations. You can still pick a file directly.",
   "WWN.Animation.picker.files": "Pick a file",
   "WWN.Animation.picker.automatic": "Use automatic",
-  "WWN.Animation.picker.choose": "Use this"
+  "WWN.Animation.picker.choose": "Use this",
+  "WWN.NPC.creatureType": "Type",
+  "WWN.NPC.creatureTypeHint": "e.g. undead",
+  "WWN.Settings.splatter.name": "Set up Splatter for this system",
+  "WWN.Settings.splatter.hint": "When Ripper's Splatter module is on, point its hit point and creature type settings at this system's fields. Turn off to set them yourself."
 }
