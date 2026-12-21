@@ -32,10 +32,11 @@
       {{#each arts}}
       <li class="item-row" data-item-id="{{id}}">
         <img class="item-img" src="{{img}}" alt="">
-        <a class="item-name" data-action="itemEdit">{{name}}</a>
+        <a class="item-name" data-action="useArt" data-tooltip="{{localize 'WWN.Effort.use'}}">{{name}}</a>
         <span class="item-detail"><span class="tag">{{system.tradition}}</span>{{#unless (eq system.effort "none")}}<span class="tag">{{localize (lookup @root.config.effortCosts system.effort)}}</span>{{/unless}}</span>
         <span class="item-controls">
           <a data-action="useArt" data-tooltip="{{localize 'WWN.Effort.use'}}"><i class="fa-solid fa-wand-magic-sparkles"></i></a>
+          <a data-action="itemEdit" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
           <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
         </span>
       </li>

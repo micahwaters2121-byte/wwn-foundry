@@ -123,7 +123,7 @@
   "WWN.Attack.half": "Apply half damage",
   "WWN.Attack.double": "Apply double damage",
   "WWN.Attack.undo": "Undo",
-  "WWN.Attack.applied": "\u2212{amount} HP",
+  "WWN.Attack.applied": "−{amount} HP",
   "WWN.Attack.noTargets": "No targets selected. Target tokens before attacking to resolve hits automatically.",
   "WWN.Settings.autoApply.name": "Apply damage automatically",
   "WWN.Settings.autoApply.hint": "When on, hits and Shock are applied to targets as soon as the attack is rolled. The chat card's Undo button reverses it. When off, the GM applies damage from the card.",
@@ -137,8 +137,8 @@
   "WWN.Rest.night": "Night's rest",
   "WWN.Rest.sceneEffort": "Effort Committed for the scene returns.",
   "WWN.Rest.confirm": "Take a good night's rest? Effort for the scene and day returns, System Strain drops by 1, and HP recovers by your level unless you are Frail.",
-  "WWN.Rest.hp": "HP {from} \u2192 {to}",
-  "WWN.Rest.strain": "System Strain {from} \u2192 {to}",
+  "WWN.Rest.hp": "HP {from} → {to}",
+  "WWN.Rest.strain": "System Strain {from} → {to}",
   "WWN.Rest.effort": "Effort for the scene and the day returns.",
   "WWN.Frail": "Frail",
   "WWN.Roll.total": "Total",
@@ -158,5 +158,8 @@
   "WWN.Check.moraleTarget": "Morale {value}",
   "WWN.Check.instinctTarget": "Instinct {value}",
   "WWN.Check.keepsHead": "Keeps its head",
-  "WWN.Check.actsOnInstinct": "Acts on instinct"
+  "WWN.Check.actsOnInstinct": "Acts on instinct",
+  "WWN.Effort.commitLabel": "Commit Effort",
+  "WWN.Effort.useButton": "Use art",
+  "WWN.Edit": "Edit"
 }
