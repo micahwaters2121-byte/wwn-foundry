@@ -5,7 +5,7 @@
  */
 import {
   ATTRIBUTE_ORDER, COMBAT_SKILLS, STANDARD_ARRAY, STARTING_SILVER_FORMULA,
-  classSummary, focusLevelsAvailable, hitPointFormula, parseTableEntry, poolAttributes,
+  classSummary, focusLevelsAvailable, hitPointFormula, parseTableEntry, poolAttributes, allocationPoints, allocationFromPicks,
   artList, artPicksByList, splitList, startingFocusPicks, startingHp
 } from "../rules/builder.mjs";
 import { attributeModifier } from "../rules/attributes.mjs";
@@ -175,8 +175,11 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       tableRolls: s.tableRolls.map((r, i) => ({ ...r, number: i + 1 })),
       statResults: statResults(s).map(r => ({
         ...r,
-        choices: poolAttributes(r.parsed.pool).map(k => ({
-          key: k, label: CONFIG.WWN.attributes[k], value: s.statAlloc[r.index]?.[k] ?? 0
+        points: allocationPoints(r.parsed.amount, s.statAlloc[r.index]).map((picked, slot) => ({
+          slot, number: slot + 1,
+          choices: poolAttributes(r.parsed.pool).map(k => ({
+            key: k, label: CONFIG.WWN.attributes[k], selected: k === picked
+          }))
         }))
       })),
       classes: content.classes.map(c => ({ ...c, selected: s.classes.some(x => x.uuid === c.uuid) })),
@@ -229,9 +232,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       s.skillChoices = {};
     }
     if (data.learning) s.learningPicks = [data.learning[0] ?? "", data.learning[1] ?? ""];
-    if (data.alloc) {
-      for (const [index, alloc] of Object.entries(data.alloc)) {
-        s.statAlloc[index] = Object.fromEntries(Object.entries(alloc).map(([k, v]) => [k, Number(v) || 0]));
+    if (data.allocPick) {
+      for (const [index, picks] of Object.entries(data.allocPick)) {
+        s.statAlloc[index] = allocationFromPicks(Object.values(picks));
       }
     }
     if (data.focusLevel) {

@@ -2,14 +2,15 @@
  * Combat with WWN initiative: by side (default) or individually.
  */
 import { sideInitiative, sideModifier, sideOf } from "../rules/initiative.mjs";
+import { hideEnemyInfo, isSecretCreature } from "../secrecy.mjs";
 
 const SYSTEM = "wwn-auto";
 
 export class WwnCombat extends Combat {
   /** @override */
   async rollInitiative(ids, options = {}) {
-    if (game.settings.get(SYSTEM, "initiativeMode") !== "group") return super.rollInitiative(ids, options);
     ids = typeof ids === "string" ? [ids] : ids;
+    if (game.settings.get(SYSTEM, "initiativeMode") !== "group") return this.#rollIndividually(ids, options);
 
     const sideFor = c => sideOf({
       disposition: c.token?.disposition ?? -1,
@@ -32,11 +33,24 @@ export class WwnCombat extends Combat {
         await roll.toMessage({
           flavor: game.i18n.format("WWN.Initiative.side", { side: game.i18n.localize(`WWN.Initiative.${side}`) }),
           speaker: { alias: game.i18n.localize(`WWN.Initiative.${side}`) }
-        }, { rollMode: side === "party" ? "publicroll" : (options.messageOptions?.rollMode ?? game.settings.get("core", "rollMode")) });
+        }, { rollMode: side === "party" ? "publicroll" : (hideEnemyInfo() ? "gmroll" : (options.messageOptions?.rollMode ?? game.settings.get("core", "rollMode"))) });
       }
       for (const c of wanted.filter(m => sideFor(m) === side)) updates.push({ _id: c.id, initiative: value });
     }
     if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates);
+    return this;
+  }
+
+  /** Individual initiative, with creatures' rolls whispered to the GM when enemy info is hidden. */
+  async #rollIndividually(ids, options) {
+    if (!hideEnemyInfo()) return super.rollInitiative(ids, options);
+    const secret = id => isSecretCreature(this.combatants.get(id)?.actor);
+    const open = ids.filter(id => !secret(id));
+    const hidden = ids.filter(secret);
+    if (open.length) await super.rollInitiative(open, options);
+    if (hidden.length) {
+      await super.rollInitiative(hidden, { ...options, messageOptions: { ...options.messageOptions, rollMode: "gmroll" } });
+    }
     return this;
   }
 }

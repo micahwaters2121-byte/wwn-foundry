@@ -294,5 +294,19 @@
   "WWN.Focus.chooseSkill": "Choose the bonus skill",
   "WWN.NPC.weaponPrompt": "Damage {damage}, Shock {shock}: what weapon is it using? Give its damage die and its Shock (leave Shock blank for none).",
   "WWN.NPC.weaponDie": "Weapon damage",
-  "WWN.NPC.weaponShock": "Weapon Shock"
+  "WWN.NPC.weaponShock": "Weapon Shock",
+  "WWN.Qty": "Qty",
+  "WWN.Search": "Search",
+  "WWN.NPC.combat": "Combat",
+  "WWN.NPC.checks": "Checks",
+  "WWN.Roll.button": "Roll",
+  "WWN.Settings.hideEnemyInfo.name": "Hide enemy information from players",
+  "WWN.Settings.hideEnemyInfo.hint": "When on, players don't see a target's AC on attack cards, and Morale, Instinct and enemy initiative rolls are whispered to the GM. Players still see whether they hit and for how much.",
+  "WWN.Builder.point": "Point {n}",
+  "WWN.AttributeAbbr.str": "STR",
+  "WWN.AttributeAbbr.dex": "DEX",
+  "WWN.AttributeAbbr.con": "CON",
+  "WWN.AttributeAbbr.int": "INT",
+  "WWN.AttributeAbbr.wis": "WIS",
+  "WWN.AttributeAbbr.cha": "CHA"
 }

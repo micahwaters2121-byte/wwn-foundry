@@ -1,5 +1,6 @@
 import { rollAttack } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
+import { isSecretCreature } from "../secrecy.mjs";
 import { parseShock, resolveWeaponShock } from "../rules/attack.mjs";
 import {
   commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, reclaimEffort,
@@ -174,7 +175,8 @@ export class WwnActor extends Actor {
       target: game.i18n.format("WWN.Check.moraleTarget", { value: this.system.morale }),
       success: moraleHolds(roll.total, this.system.morale),
       successLabel: "WWN.Roll.holds", failureLabel: "WWN.Roll.breaks",
-      hook: "wwn.morale"
+      hook: "wwn.morale",
+      secret: isSecretCreature(this)
     });
   }
 
@@ -187,7 +189,8 @@ export class WwnActor extends Actor {
       target: game.i18n.format("WWN.Check.instinctTarget", { value: this.system.instinct }),
       success: !instinctTriggers(roll.total, this.system.instinct),
       successLabel: "WWN.Check.keepsHead", failureLabel: "WWN.Check.actsOnInstinct",
-      hook: "wwn.instinct"
+      hook: "wwn.instinct",
+      secret: isSecretCreature(this)
     });
   }
 

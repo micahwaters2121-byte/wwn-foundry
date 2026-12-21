@@ -56,6 +56,24 @@ export function validStatAllocation(bonus, allocation) {
   return entries.reduce((sum, [, v]) => sum + v, 0) === bonus.amount;
 }
 
+/**
+ * One entry per bonus point: the attribute it was given to, or "" while unpicked.
+ * Lets the builder show a dropdown per point instead of number boxes.
+ * @param {number} amount
+ * @param {Record<string, number>} [allocation]
+ */
+export function allocationPoints(amount, allocation = {}) {
+  const picked = Object.entries(allocation).flatMap(([k, v]) => Array(Math.max(0, v | 0)).fill(k));
+  return Array.from({ length: amount }, (_, i) => picked[i] ?? "");
+}
+
+/** Turn the per-point dropdown picks back into an allocation (attribute → points). */
+export function allocationFromPicks(picks) {
+  const out = {};
+  for (const k of picks) if (k) out[k] = (out[k] ?? 0) + 1;
+  return out;
+}
+
 /** Add allocated points to attribute scores, capping each at 18. */
 export function applyStatBonus(scores, allocation) {
   const out = { ...scores };

@@ -84,8 +84,12 @@
           </ol>
           {{#each statResults}}
           <fieldset class="stat-alloc"><legend>{{entry}}</legend>
-            {{#each choices}}
-            <label>{{localize label}} <input type="number" name="alloc.{{../index}}.{{key}}" value="{{value}}" min="0" max="{{../parsed.amount}}"></label>
+            {{#each points}}
+            <label>{{localize "WWN.Builder.point" n=number}}
+              <select name="allocPick.{{../index}}.{{slot}}">
+                <option value="">&mdash;</option>
+                {{#each choices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{localize label}}</option>{{/each}}
+              </select></label>
             {{/each}}
           </fieldset>
           {{/each}}

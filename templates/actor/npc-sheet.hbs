@@ -1,40 +1,65 @@
 <div class="npc-sheet">
-  <header class="wwn-header">
-    <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
-    <div class="header-main">
-      <input class="actor-name" type="text" name="name" value="{{actor.name}}">
-      <div class="vitals">
-        <div class="vital hp"><span class="vital-label">{{localize "WWN.HP"}}</span>
-          <span class="vital-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}"> / <input type="number" name="system.hp.max" value="{{system.hp.max}}"></span></div>
-        <div class="vital"><span class="vital-label">{{localize "WWN.AC"}}</span><span class="vital-value"><input type="number" name="system.ac" value="{{system.ac}}"></span></div>
-        <div class="vital"><span class="vital-label">{{localize "WWN.NPC.hd"}}</span><span class="vital-value"><input type="number" name="system.hd" value="{{system.hd}}" min="0" step="0.5"></span></div>
-        <div class="vital"><span class="vital-label">{{localize "WWN.Move"}}</span><span class="vital-value"><input type="text" name="system.move" value="{{system.move}}"></span></div>
+  <header class="wwn-banner npc" style="--banner-img: url('{{actor.img}}')">
+    <div class="banner-left">
+      <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+      <div class="meter hp" data-tooltip="{{localize 'WWN.HP'}}">
+        <div class="meter-fill" style="width: {{hpPct}}%"></div>
+        <span class="meter-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}"><span class="sep">/</span><input type="number" name="system.hp.max" value="{{system.hp.max}}"></span>
+        <span class="meter-label">{{localize "WWN.HP"}}</span>
+      </div>
+    </div>
+    <div class="banner-main">
+      <div class="name-row">
+        <input class="actor-name" type="text" name="name" value="{{actor.name}}">
+        <div class="level-badge" data-tooltip="{{localize 'WWN.NPC.hd'}}">
+          <input class="level-value" type="number" name="system.hd" value="{{system.hd}}" min="0" step="0.5">
+          <span class="level-xp">{{localize "WWN.NPC.hd"}}</span>
+        </div>
+      </div>
+      <div class="subtitle">
+        <span class="sub-item">{{localize "WWN.Move"}} <input class="inline wide" type="text" name="system.move" value="{{system.move}}"></span>
+      </div>
+      <div class="stat-row">
+        <div class="ac-badge" data-tooltip="{{localize 'WWN.AC'}}">
+          <div class="shield"><input type="number" name="system.ac" value="{{system.ac}}"></div>
+          <span class="badge-caption">{{localize "WWN.AC"}}</span>
+        </div>
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize "WWN.Hit"}}</span>
+          <input class="attr-mod" type="number" name="system.attackBonus" value="{{system.attackBonus}}"></div>
+          <span class="badge-caption">{{localize "WWN.AttackBonus"}}</span></div>
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize "WWN.NPC.morale"}}</span>
+          <input class="attr-mod" type="number" name="system.morale" value="{{system.morale}}"></div>
+          <a class="badge-caption roll" data-action="rollMorale"><i class="fa-solid fa-dice-d20"></i> {{localize "WWN.Roll.button"}}</a></div>
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize "WWN.NPC.instinct"}}</span>
+          <input class="attr-mod" type="number" name="system.instinct" value="{{system.instinct}}"></div>
+          <a class="badge-caption roll" data-action="rollInstinct"><i class="fa-solid fa-dice-d20"></i> {{localize "WWN.Roll.button"}}</a></div>
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize "WWN.NPC.skill"}}</span>
+          <input class="attr-mod" type="number" name="system.skill" value="{{system.skill}}"></div>
+          <a class="badge-caption roll" data-action="rollNpcSkill"><i class="fa-solid fa-dice-d6"></i> {{localize "WWN.Roll.button"}}</a></div>
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize "WWN.Save.label"}}</span>
+          <input class="attr-mod" type="number" name="system.save" value="{{system.save}}"></div>
+          <a class="badge-caption roll" data-action="rollSave" data-save="save"><i class="fa-solid fa-shield"></i> {{localize "WWN.Roll.button"}}</a></div>
       </div>
     </div>
   </header>
   <div class="npc-body">
-    <div class="statline">
-      <label>{{localize "WWN.AttackBonus"}} <input type="number" name="system.attackBonus" value="{{system.attackBonus}}"></label>
-      <label>{{localize "WWN.NPC.attacks"}} <input type="number" name="system.attacks" value="{{system.attacks}}"></label>
-      <label>{{localize "WWN.NPC.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
-      <label>{{localize "WWN.Shock"}} <input type="text" name="system.shock" value="{{system.shock}}"></label>
-      <label>{{localize "WWN.NPC.morale"}} <input type="number" name="system.morale" value="{{system.morale}}"></label>
-      <label>{{localize "WWN.NPC.instinct"}} <input type="number" name="system.instinct" value="{{system.instinct}}"></label>
-      <label>{{localize "WWN.NPC.skill"}} <input type="number" name="system.skill" value="{{system.skill}}"></label>
-      <label>{{localize "WWN.Save.label"}} <input type="number" name="system.save" value="{{system.save}}"></label>
-      <label>{{localize "WWN.Effort.label"}} <input type="number" name="system.effort" value="{{system.effort}}"></label>
-      <label>{{localize "WWN.Initiative.bonus"}} <input type="number" name="system.initiativeBonus" value="{{system.initiativeBonus}}"></label>
-    </div>
-    <div class="npc-actions">
-      <button type="button" data-action="rollNpcAttack"><i class="fa-solid fa-dice-d20"></i> {{localize "WWN.NPC.attack"}}</button>
-      <button type="button" data-action="rollSave" data-save="save"><i class="fa-solid fa-shield"></i> {{localize "WWN.Save.label"}} {{system.save}}+</button>
-      <button type="button" data-action="rollNpcSkill"><i class="fa-solid fa-dice"></i> {{localize "WWN.NPC.skill"}} {{numberFormat system.skill sign=true}}</button>
-      <button type="button" data-action="rollMorale"><i class="fa-solid fa-flag"></i> {{localize "WWN.NPC.morale"}} {{system.morale}}</button>
-      <button type="button" data-action="rollInstinct"><i class="fa-solid fa-bolt"></i> {{localize "WWN.NPC.instinct"}} {{system.instinct}}</button>
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.NPC.combat"}}</span>
+        <span class="col controls"><a data-action="rollNpcAttack" data-tooltip="{{localize 'WWN.NPC.attack'}}"><i class="fa-solid fa-dice-d20"></i></a></span></h3>
+      <div class="statline">
+        <label>{{localize "WWN.NPC.attacks"}} <input type="number" name="system.attacks" value="{{system.attacks}}"></label>
+        <label>{{localize "WWN.NPC.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
+        <label>{{localize "WWN.Shock"}} <input type="text" name="system.shock" value="{{system.shock}}"></label>
+        <label>{{localize "WWN.Effort.label"}} <input type="number" name="system.effort" value="{{system.effort}}"></label>
+        <label>{{localize "WWN.Initiative.bonus"}} <input type="number" name="system.initiativeBonus" value="{{system.initiativeBonus}}"></label>
+      </div>
+      <div class="npc-actions">
+        <button type="button" class="primary" data-action="rollNpcAttack"><i class="fa-solid fa-dice-d20"></i> {{localize "WWN.NPC.attack"}}</button>
+      </div>
     </div>
     <div class="item-section">
-      <h3 class="section-title">{{localize "WWN.Section.abilities"}}
-        <a class="add" data-action="itemCreate" data-type="feature"><i class="fa-solid fa-plus"></i></a></h3>
+      <h3 class="section-title"><span class="title">{{localize "WWN.Section.abilities"}} <span class="count">{{items.length}}</span></span>
+        <span class="col controls"><a class="add" data-action="itemCreate" data-type="feature"><i class="fa-solid fa-plus"></i></a></span></h3>
       <ol class="item-list">
         {{#each items}}
         <li class="item-row" data-item-id="{{id}}">
