@@ -1,0 +1,24 @@
+<section class="picker-body">
+  {{#if sequencer}}
+  <div class="picker-filters">
+    <input type="search" name="query" value="{{query}}" placeholder="{{localize 'WWN.Animation.picker.search'}}" autofocus>
+    <select name="pack">
+      <option value="">{{localize "WWN.Animation.picker.allPacks"}}</option>
+      {{#each packs}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </div>
+  <p class="picker-count hint"></p>
+  <ol class="picker-results"></ol>
+  {{else}}
+  <p class="hint">{{localize "WWN.Animation.picker.noSequencer"}}</p>
+  {{/if}}
+  <div class="picker-chosen">
+    <div class="picker-preview"></div>
+    <code class="picker-selected"></code>
+  </div>
+  <footer class="picker-buttons">
+    <button type="button" data-action="browseFiles"><i class="fa-solid fa-folder-open"></i> {{localize "WWN.Animation.picker.files"}}</button>
+    <button type="button" data-action="clear"><i class="fa-solid fa-rotate-left"></i> {{localize "WWN.Animation.picker.automatic"}}</button>
+    <button type="button" class="primary" data-action="choose"><i class="fa-solid fa-check"></i> {{localize "WWN.Animation.picker.choose"}}</button>
+  </footer>
+</section>

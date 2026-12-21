@@ -1,3 +1,4 @@
+import { AnimationPicker } from "../animation/picker.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
@@ -11,6 +12,7 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     actions: {
       addProgressionRow: WwnItemSheet.#onAddRow,
       removeProgressionRow: WwnItemSheet.#onRemoveRow,
+      pickAnimation: WwnItemSheet.#onPickAnimation,
       effectCreate: WwnItemSheet.#onEffectCreate,
       effectEdit: WwnItemSheet.#onEffectEdit,
       effectDelete: WwnItemSheet.#onEffectDelete
@@ -100,5 +102,9 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static async #onEffectDelete(event, target) {
     const id = target.closest("[data-effect-id]")?.dataset.effectId;
     await this.document.effects.get(id)?.delete();
+  }
+
+  static #onPickAnimation(event, target) {
+    new AnimationPicker(this.document, target.dataset.field).render(true);
   }
 }

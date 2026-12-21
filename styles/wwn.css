@@ -563,3 +563,22 @@ body.system-wwn-auto .chat-message a.inline-roll { background: rgba(201, 163, 74
   background: var(--wwn-panel); border: 1px solid var(--wwn-gold-line); border-radius: 4px; }
 .wwn-auto .combat-weapon label { display: flex; align-items: center; gap: 6px; color: var(--wwn-gold); }
 .wwn-auto .combat-weapon select { min-width: 200px; }
+
+/* Animation picker */
+.wwn-auto .with-button { display: flex; gap: 4px; }
+.wwn-auto .with-button input { flex: 1; }
+.wwn-auto .with-button button { flex: 0 0 28px; padding: 0; }
+.animation-picker .picker-body { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.animation-picker .picker-filters { display: flex; gap: 6px; }
+.animation-picker .picker-filters input { flex: 1; }
+.animation-picker .picker-filters select { flex: 0 0 140px; }
+.animation-picker .picker-results { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--wwn-gold-deep); border-radius: 4px; }
+.animation-picker .picker-row { padding: 3px 8px; font-family: var(--font-mono, monospace); font-size: 12px; cursor: pointer; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.animation-picker .picker-row:hover { background: rgba(201, 162, 39, 0.15); }
+.animation-picker .picker-row.selected { background: rgba(201, 162, 39, 0.35); color: var(--wwn-gold-bright); }
+.animation-picker .picker-chosen { display: flex; align-items: center; gap: 8px; min-height: 90px; }
+.animation-picker .picker-preview { flex: 0 0 160px; height: 90px; background: #000; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+.animation-picker .picker-preview video { max-width: 100%; max-height: 100%; }
+.animation-picker .picker-preview audio { width: 150px; }
+.animation-picker .picker-selected { flex: 1; word-break: break-all; }
+.animation-picker .picker-buttons { display: flex; gap: 6px; justify-content: flex-end; }
