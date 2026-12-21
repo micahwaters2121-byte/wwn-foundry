@@ -104,6 +104,21 @@ export function splitList(text) {
   return String(text ?? "").split(",").map(t => t.trim()).filter(Boolean);
 }
 
+/** The art list a class picks from: its Art list field, or its name without "Partial". */
+export function artList(c) {
+  return String(c.artTradition || String(c.name ?? "").replace(/^Partial\s+/i, "")).trim().toLowerCase();
+}
+
+/** First-level art picks per art list: each class picks from its own list. */
+export function artPicksByList(classes) {
+  const out = {};
+  for (const c of classes) {
+    const picks = Number(c.artPicks) || 0;
+    if (picks > 0) out[artList(c)] = (out[artList(c)] ?? 0) + picks;
+  }
+  return out;
+}
+
 export function classSummary(classes) {
   const has = a => classes.some(c => c.archetype === a);
   const mages = classes.filter(c => c.archetype === "mage");

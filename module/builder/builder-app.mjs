@@ -6,7 +6,7 @@
 import {
   ATTRIBUTE_ORDER, COMBAT_SKILLS, STANDARD_ARRAY, STARTING_SILVER_FORMULA,
   classSummary, focusLevelsAvailable, hitPointFormula, parseTableEntry, poolAttributes,
-  splitList, startingFocusPicks, startingHp
+  artList, artPicksByList, splitList, startingFocusPicks, startingHp
 } from "../rules/builder.mjs";
 import { attributeModifier } from "../rules/attributes.mjs";
 import {
@@ -110,8 +110,18 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       lists.has(String(a.system.tradition ?? "").toLowerCase()) && !granted.has(baseArtName(a.name)));
   }
 
+  /** How many pickable arts each list has. */
+  #artsAvailable() {
+    const counts = {};
+    for (const a of this.#artChoices()) {
+      const list = String(a.system.tradition ?? "").toLowerCase();
+      counts[list] = (counts[list] ?? 0) + 1;
+    }
+    return counts;
+  }
+
   get #errorContext() {
-    return { allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length, artsAvailable: this.#artChoices().length };
+    return { allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length, artsAvailable: this.#artsAvailable() };
   }
 
   async _prepareContext(options) {
@@ -183,8 +193,15 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       })),
       spellChoices: spellChoices.map(sp => ({ ...sp, selected: s.spells.some(x => x.uuid === sp.uuid) })),
       spellsNeeded: Math.min(summary.startingSpells, spellChoices.length),
-      artChoices: artChoices.map(a => ({ ...a, selected: (s.arts ?? []).some(x => x.uuid === a.uuid) })),
-      artsNeeded: Math.min(summary.startingArts, artChoices.length),
+      artGroups: Object.entries(artPicksByList(s.classes)).map(([list, picks]) => {
+        const choices = artChoices.filter(a => String(a.system.tradition ?? "").toLowerCase() === list);
+        return {
+          label: s.classes.find(c => artList(c) === list)?.name ?? list,
+          needed: Math.min(picks, choices.length),
+          chosen: (s.arts ?? []).filter(a => a.list === list).length,
+          choices: choices.map(a => ({ ...a, selected: (s.arts ?? []).some(x => x.uuid === a.uuid) }))
+        };
+      }).filter(g => g.needed > 0),
       grantedArts: summary.grantedArts,
       hpFormula: final && s.classes.length ? hitPointFormula(1, s.classes, final.con) : "",
       silverFormula: STARTING_SILVER_FORMULA,
@@ -358,9 +375,11 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     s.arts ??= [];
     const i = s.arts.findIndex(x => x.uuid === uuid);
     if (i >= 0) s.arts.splice(i, 1);
-    else if (s.arts.length < classSummary(s.classes).startingArts) {
-      const name = this.#artChoices().find(a => a.uuid === uuid)?.name ?? "";
-      s.arts.push({ uuid, name });
+    else {
+      const art = this.#artChoices().find(a => a.uuid === uuid);
+      const list = String(art?.system.tradition ?? "").toLowerCase();
+      const picks = artPicksByList(s.classes)[list] ?? 0;
+      if (art && s.arts.filter(a => a.list === list).length < picks) s.arts.push({ uuid, name: art.name, list });
     }
     this.render();
   }
@@ -409,11 +428,6 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     this.close();
     this.actor.sheet.render(true);
   }
-}
-
-/** The art list a class picks from: its Art list field, or its name without "Partial". */
-function artList(c) {
-  return String(c.artTradition || c.name.replace(/^Partial\s+/i, "")).trim().toLowerCase();
 }
 
 /** An art's name without a "(Tradition)" suffix, lower-cased: "Healing Touch (Healer)" → "healing touch". */

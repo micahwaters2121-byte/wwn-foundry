@@ -4,7 +4,7 @@
  */
 import {
   ATTRIBUTE_ORDER, STANDARD_ARRAY, addSkillPick, applyStatBonus, classSummary,
-  parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation
+  artPicksByList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation
 } from "../rules/builder.mjs";
 
 export const STEPS = ["attributes", "background", "class", "foci", "skills", "magic", "finish"];
@@ -142,7 +142,7 @@ export function resolveSkills(state, allSkills, combatSkills = ["Punch", "Shoot"
 }
 
 /** Problems that stop the player leaving a step. Empty when the step is done. */
-export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infinity, artsAvailable = Infinity } = {}) {
+export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infinity, artsAvailable = {} } = {}) {
   const errors = [];
   switch (step) {
     case "attributes":
@@ -182,8 +182,12 @@ export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infi
     case "magic": {
       const need = Math.min(classSummary(state.classes).startingSpells, spellsAvailable);
       if (state.spells.length !== need) errors.push("WWN.Builder.error.spells");
-      const arts = Math.min(classSummary(state.classes).startingArts, artsAvailable);
-      if ((state.arts ?? []).length !== arts) errors.push("WWN.Builder.error.arts");
+      // Each class picks its own arts from its own list (artsAvailable: list → how many exist).
+      for (const [list, picks] of Object.entries(artPicksByList(state.classes))) {
+        const need = Math.min(picks, artsAvailable[list] ?? Infinity);
+        const have = (state.arts ?? []).filter(a => a.list === list).length;
+        if (have !== need) { errors.push("WWN.Builder.error.arts"); break; }
+      }
       break;
     }
     case "finish":
