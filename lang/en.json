@@ -463,5 +463,13 @@
   "WWN.Spell.applyEffects": "Apply the spell's effects to this target",
   "WWN.Spell.damageHint": "A dice formula such as 1d6 or (@level)d6 rolled when the spell is cast. Leave blank for spells that do no damage.",
   "WWN.Spell.noDamage": "No damage",
-  "WWN.Spell.effectsHint": "Effects added to this spell (open it from the item's effects) can be applied to targets from the chat card."
+  "WWN.Spell.effectsHint": "Effects added to this spell (open it from the item's effects) can be applied to targets from the chat card.",
+  "WWN.Animation.picker.open": "Browse installed animations",
+  "WWN.Animation.picker.search": "Search, e.g. fire bolt",
+  "WWN.Animation.picker.allPacks": "All packs",
+  "WWN.Animation.picker.count": "Showing {shown} of {total}. Click one to preview it.",
+  "WWN.Animation.picker.noSequencer": "Turn on the Sequencer module (and JB2A, PSFX or BLFX) to browse animations. You can still pick a file directly.",
+  "WWN.Animation.picker.files": "Pick a file",
+  "WWN.Animation.picker.automatic": "Use automatic",
+  "WWN.Animation.picker.choose": "Use this"
 }

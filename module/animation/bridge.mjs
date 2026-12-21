@@ -78,8 +78,17 @@ export function resolveAnimation(candidates) {
 
 let indexCache = null;
 
+/** A playable file for a database entry: ranged entries hold one file per distance. */
+function firstFile(file) {
+  if (!file) return "";
+  if (typeof file === "string") return file;
+  if (Array.isArray(file)) return firstFile(file[0]);
+  if (typeof file === "object") return firstFile(Object.values(file)[0]);
+  return "";
+}
+
 /** Every registered Sequencer path, split into visual effects and sounds. Built once. */
-function databaseIndex() {
+export function databaseIndex() {
   if (indexCache) return indexCache;
   const db = globalThis.Sequencer?.Database;
   const effects = [];
@@ -87,13 +96,15 @@ function databaseIndex() {
   // Each entry is { path, file, isAudio }; ranged effects end in a distance ("05ft")
   // that Sequencer picks by itself, so that part is dropped.
   const seen = new Set();
+  const files = new Map();
   for (const entry of db?.publicFlattenedEntriesAdvanced ?? []) {
     const path = String(entry.path ?? "").split(/\.\d+ft\b/)[0];
     if (!path || seen.has(path)) continue;
     seen.add(path);
+    files.set(path, firstFile(entry.file));
     (entry.isAudio || isSoundEntry(entry.file) ? sounds : effects).push(path);
   }
-  indexCache = { effects, sounds };
+  indexCache = { effects, sounds, files };
   return indexCache;
 }
 

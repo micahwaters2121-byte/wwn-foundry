@@ -79,3 +79,25 @@ export function bestMatch(paths, wanted, packs = []) {
   }
   return best;
 }
+
+
+/**
+ * Paths for the picker: every word typed must appear somewhere in the path, and
+ * a pack filter keeps one pack. Sorted with shorter paths first, capped.
+ */
+export function filterEntries(paths, query = "", pack = "", limit = 200) {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const path of paths) {
+    const lower = path.toLowerCase();
+    if (pack && lower.split(".")[0] !== pack) continue;
+    if (terms.every(t => lower.includes(t))) out.push(path);
+  }
+  out.sort((a, b) => a.length - b.length || a.localeCompare(b));
+  return { total: out.length, paths: out.slice(0, limit) };
+}
+
+/** The pack names (first path part) found in a list of paths, sorted. */
+export function packNames(paths) {
+  return [...new Set(paths.map(p => p.split(".")[0].toLowerCase()))].sort();
+}
