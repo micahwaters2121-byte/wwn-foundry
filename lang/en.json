@@ -114,5 +114,18 @@
   "WWN.Class.progression": "Progression",
   "WWN.Class.focusPicks": "Focus picks",
   "WWN.Spell.prepared": "Prepared",
-  "WWN.Notice.fanMade": "This is an unofficial, fan-made system for private use only. It is not affiliated with or endorsed by Sine Nomine Publishing. Worlds Without Number is a trademark of Sine Nomine Publishing; please support the official books."
+  "WWN.Notice.fanMade": "This is an unofficial, fan-made system for private use only. It is not affiliated with or endorsed by Sine Nomine Publishing. Worlds Without Number is a trademark of Sine Nomine Publishing; please support the official books.",
+  "WWN.Attack.hit": "Hit",
+  "WWN.Attack.miss": "Miss",
+  "WWN.Attack.shock": "Shock",
+  "WWN.Attack.hitRoll": "Hit roll",
+  "WWN.Attack.damage": "Damage",
+  "WWN.Attack.apply": "Apply damage",
+  "WWN.Attack.half": "Apply half damage",
+  "WWN.Attack.double": "Apply double damage",
+  "WWN.Attack.undo": "Undo",
+  "WWN.Attack.applied": "\u2212{amount} HP",
+  "WWN.Attack.noTargets": "No targets selected. Target tokens before attacking to resolve hits automatically.",
+  "WWN.Settings.autoApply.name": "Apply damage automatically",
+  "WWN.Settings.autoApply.hint": "When on, hits and Shock are applied to targets as soon as the attack is rolled. The chat card's Undo button reverses it. When off, the GM applies damage from the card."
 }

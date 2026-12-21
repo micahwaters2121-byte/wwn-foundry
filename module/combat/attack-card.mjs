@@ -1,0 +1,134 @@
+/**
+ * Attack chat cards: roll once, resolve hit, miss and Shock per target, and
+ * let the GM apply, halve, double or undo the damage from the card.
+ */
+import { applyHp, resolveAttack, scaleDamage } from "../rules/attack.mjs";
+
+const SYSTEM = "wwn-auto";
+const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
+
+/**
+ * Roll an attack and post its chat card.
+ * @param {object} opts
+ * @param {Actor} opts.actor
+ * @param {Item|null} [opts.item]
+ * @param {string} opts.label
+ * @param {number} opts.hitBonus
+ * @param {string} opts.damageFormula
+ * @param {{value:number, ac:number}|null} [opts.shock]
+ * @param {number} [opts.shockBonus]
+ * @param {boolean} [opts.melee]
+ */
+export async function rollAttack({ actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true }) {
+  const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
+  const dmgRoll = await new Roll(damageFormula).evaluate();
+  const targets = [...game.user.targets].map(token => {
+    const ac = token.actor?.system.ac ?? 10;
+    const result = resolveAttack({
+      hitTotal: hitRoll.total, targetAC: ac, damageTotal: dmgRoll.total, shock, shockBonus, melee
+    });
+    return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, applied: null };
+  });
+
+  const data = {
+    actorUuid: actor.uuid,
+    itemId: item?.id ?? null,
+    label,
+    hit: { total: hitRoll.total, formula: hitRoll.formula, natural: hitRoll.dice[0]?.total ?? null },
+    damage: { total: dmgRoll.total, formula: dmgRoll.formula },
+    shock, shockBonus, melee,
+    targets
+  };
+
+  const message = await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: await renderCard(data),
+    rolls: [hitRoll, dmgRoll],
+    sound: CONFIG.sounds.dice,
+    flags: { [SYSTEM]: { attack: data } }
+  });
+
+  /** Fired for every attack; the animation bridge listens to this. */
+  Hooks.callAll("wwn.attack", { message, actor, item, ...data });
+  return message;
+}
+
+async function renderCard(data) {
+  const rows = data.targets.map((t, index) => ({
+    ...t,
+    index,
+    outcome: t.hit ? "hit" : (t.shock ? "shock" : "miss"),
+    outcomeLabel: game.i18n.localize(t.hit ? "WWN.Attack.hit" : (t.shock ? "WWN.Attack.shock" : "WWN.Attack.miss"))
+  }));
+  return foundry.applications.handlebars.renderTemplate(TEMPLATE, { ...data, rows, hasTargets: rows.length > 0 });
+}
+
+/**
+ * Apply (or undo) damage for some targets on a card. GM only.
+ * @param {ChatMessage} message
+ * @param {Array<{index:number, multiplier?:number, undo?:boolean}>} changes
+ */
+export async function applyAttackDamage(message, changes) {
+  if (!game.user.isGM) return;
+  const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
+  if (!data) return;
+  for (const { index, multiplier = 1, undo = false } of changes) {
+    const target = data.targets[index];
+    if (!target) continue;
+    const actor = await fromUuid(target.actorUuid);
+    if (!actor?.system.hp) continue;
+    if (undo) {
+      if (!target.applied) continue;
+      await actor.update({ "system.hp.value": applyHp(actor.system.hp, -target.applied.amount) });
+      target.applied = null;
+    } else {
+      if (target.applied) continue;
+      const amount = scaleDamage(target.damage, multiplier);
+      await actor.update({ "system.hp.value": applyHp(actor.system.hp, amount) });
+      target.applied = { amount, multiplier };
+    }
+  }
+  await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
+}
+
+/** Wire up card buttons, auto-apply, and the setting. */
+export function registerAttackCards() {
+  game.settings.register(SYSTEM, "autoApplyDamage", {
+    name: "WWN.Settings.autoApply.name",
+    hint: "WWN.Settings.autoApply.hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false
+  });
+
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    if (!message.getFlag(SYSTEM, "attack")) return;
+    if (!game.user.isGM) {
+      html.querySelectorAll(".gm-only").forEach(el => el.remove());
+      return;
+    }
+    html.querySelectorAll("[data-wwn-action]").forEach(button => {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        const { wwnAction, index } = button.dataset;
+        const i = Number(index);
+        const change = {
+          apply: { index: i, multiplier: 1 },
+          half: { index: i, multiplier: 0.5 },
+          double: { index: i, multiplier: 2 },
+          undo: { index: i, undo: true }
+        }[wwnAction];
+        if (change) applyAttackDamage(message, [change]);
+      });
+    });
+  });
+
+  Hooks.on("createChatMessage", message => {
+    const data = message.getFlag(SYSTEM, "attack");
+    if (!data || !game.settings.get(SYSTEM, "autoApplyDamage")) return;
+    if (!game.users.activeGM?.isSelf) return;
+    const changes = data.targets.map((t, index) => ({ index, damage: t.damage })).filter(c => c.damage > 0);
+    if (changes.length) applyAttackDamage(message, changes);
+  });
+}

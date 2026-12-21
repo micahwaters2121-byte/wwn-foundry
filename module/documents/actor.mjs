@@ -1,7 +1,7 @@
-/**
- * Actor document with WWN roll helpers. Phase 3 posts plain rolls to chat;
- * phase 4 replaces these with full chat cards and automation.
- */
+import { rollAttack } from "../combat/attack-card.mjs";
+import { parseShock } from "../rules/attack.mjs";
+
+/** Actor document with WWN roll helpers. */
 export class WwnActor extends Actor {
   /** Roll a saving throw: d20, success on meeting or beating the target. */
   async rollSave(key) {
@@ -31,17 +31,17 @@ export class WwnActor extends Actor {
     });
   }
 
-  /** Roll a weapon's hit roll and damage together. */
+  /** Attack with a weapon against the user's targeted tokens. */
   async rollAttack(itemId) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
-    const { hit, damage } = this.attackParts(weapon);
-    const hitRoll = await new Roll("1d20 + @hit", { hit }).evaluate();
-    const dmgRoll = await new Roll(damage).evaluate();
-    return ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: weapon.name,
-      rolls: [hitRoll, dmgRoll]
+    const { hit, damage, attrMod } = this.attackParts(weapon);
+    const shock = weapon.system.shock.value > 0 ? { ...weapon.system.shock } : null;
+    return rollAttack({
+      actor: this, item: weapon, label: weapon.name,
+      hitBonus: hit, damageFormula: damage,
+      shock, shockBonus: attrMod,
+      melee: weapon.system.skill !== "shoot"
     });
   }
 
@@ -59,14 +59,13 @@ export class WwnActor extends Actor {
     return { hit, damage, attrMod, skillLevel };
   }
 
-  /** NPC attack using the stat line. */
+  /** NPC attack using the stat line; its Shock already includes modifiers. */
   async rollNpcAttack() {
-    const hitRoll = await new Roll("1d20 + @ab", { ab: this.system.attackBonus }).evaluate();
-    const dmgRoll = await new Roll(this.system.damage || "1d6").evaluate();
-    return ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: game.i18n.localize("WWN.NPC.attack"),
-      rolls: [hitRoll, dmgRoll]
+    return rollAttack({
+      actor: this, label: `${this.name}: ${game.i18n.localize("WWN.NPC.attack")}`,
+      hitBonus: this.system.attackBonus,
+      damageFormula: this.system.damage || "1d6",
+      shock: parseShock(this.system.shock)
     });
   }
 

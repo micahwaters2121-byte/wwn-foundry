@@ -128,3 +128,33 @@
 .wwn-auto fieldset.checks { display: flex; flex-wrap: wrap; gap: 8px; }
 .wwn-auto fieldset.checks label { flex-direction: row; align-items: center; }
 .wwn-auto table.progression input { width: 100%; }
+
+/* Chat cards */
+.wwn-card { font-size: var(--font-size-13, 13px); }
+.wwn-card .card-header h3 {
+  margin: 0 0 4px; padding-bottom: 2px; font-size: 14px; border-bottom: 2px solid var(--wwn-accent);
+}
+.wwn-card .card-rolls { display: flex; gap: 6px; margin-bottom: 6px; }
+.wwn-card .card-roll {
+  flex: 1; display: flex; flex-direction: column; align-items: center; padding: 2px 4px;
+  border: 1px solid var(--wwn-border); border-radius: var(--wwn-radius); background: var(--wwn-panel);
+}
+.wwn-card .roll-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .8; }
+.wwn-card .roll-total { font-size: 20px; font-weight: 700; }
+.wwn-card .roll-total.small { font-size: 13px; padding: 4px 0; }
+.wwn-card .roll-total.crit { color: #2e7d32; }
+.wwn-card .roll-total.fumble { color: #b71c1c; }
+.wwn-card .card-targets { list-style: none; margin: 0; padding: 0; }
+.wwn-card .card-target {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: center;
+  padding: 3px 4px; border-left: 3px solid var(--wwn-border); margin-bottom: 2px;
+}
+.wwn-card .outcome-hit { border-left-color: #2e7d32; }
+.wwn-card .outcome-shock { border-left-color: #e0a100; }
+.wwn-card .outcome-miss { border-left-color: #888; opacity: .8; }
+.wwn-card .target-ac { font-size: 11px; opacity: .7; }
+.wwn-card .target-outcome { font-weight: 600; text-align: right; }
+.wwn-card .target-buttons { grid-column: 1 / -1; display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+.wwn-card .target-buttons button { flex: 0 0 auto; width: auto; min-width: 28px; height: 22px; line-height: 20px; padding: 0 6px; }
+.wwn-card .applied { font-size: 11px; opacity: .8; }
+.wwn-card .card-hint { font-size: 11px; opacity: .7; margin: 0; }
