@@ -1,0 +1,92 @@
+<div class="item-sheet-inner">
+  <header class="wwn-header item-header">
+    <img class="portrait small" src="{{item.img}}" alt="{{item.name}}" data-action="editImage" data-edit="img">
+    <div class="header-main">
+      <input class="actor-name" type="text" name="name" value="{{item.name}}">
+      <span class="pill quiet">{{typeLabel}}</span>
+    </div>
+  </header>
+  <div class="item-body">
+    <div class="field-grid">
+      {{#if isType.weapon}}
+        <label>{{localize "WWN.Weapon.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
+        <label>{{localize "WWN.Weapon.skill"}}
+          <select name="system.skill">{{selectOptions config.weaponSkills selected=system.skill localize=true}}</select></label>
+        <label>{{localize "WWN.Shock"}} <input type="number" name="system.shock.value" value="{{system.shock.value}}" min="0"></label>
+        <label>{{localize "WWN.Weapon.shockAc"}} <input type="number" name="system.shock.ac" value="{{system.shock.ac}}" min="0"></label>
+        <label>{{localize "WWN.Weapon.range"}} <input type="number" name="system.range.normal" value="{{system.range.normal}}" min="0"></label>
+        <label>{{localize "WWN.Weapon.maxRange"}} <input type="number" name="system.range.max" value="{{system.range.max}}" min="0"></label>
+        <fieldset class="wide checks"><legend>{{localize "WWN.Weapon.attributes"}}</legend>
+          {{#each attributeChoices}}<label><input type="checkbox" name="attr-{{key}}" {{checked checked}}> {{localize label}}</label>{{/each}}
+        </fieldset>
+      {{/if}}
+      {{#if isType.armor}}
+        <label>{{localize "WWN.AC"}} <input type="number" name="system.ac" value="{{system.ac}}" min="0"></label>
+        <label>{{localize "WWN.Armor.category"}}
+          <select name="system.category">{{selectOptions config.armorCategories selected=system.category localize=true}}</select></label>
+      {{/if}}
+      {{#if isType.skill}}
+        <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="-1" max="4"></label>
+        <label>{{localize "WWN.Skill.attribute"}}
+          <select name="system.attribute">{{selectOptions config.skillAttributes selected=system.attribute localize=true}}</select></label>
+        <label class="check"><input type="checkbox" name="system.combat" {{checked system.combat}}> {{localize "WWN.Skill.combat"}}</label>
+      {{/if}}
+      {{#if isType.focus}}
+        <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="2"></label>
+        <label class="check"><input type="checkbox" name="system.combat" {{checked system.combat}}> {{localize "WWN.Focus.combat"}}</label>
+      {{/if}}
+      {{#if isType.class}}
+        <label>{{localize "WWN.Class.hitDie"}} <input type="text" name="system.hitDie" value="{{system.hitDie}}"></label>
+        <label class="check"><input type="checkbox" name="system.partial" {{checked system.partial}}> {{localize "WWN.Class.partial"}}</label>
+      {{/if}}
+      {{#if isType.spell}}
+        <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="5"></label>
+        <label>{{localize "WWN.Tradition"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
+        <label class="check"><input type="checkbox" name="system.prepared" {{checked system.prepared}}> {{localize "WWN.Spell.prepared"}}</label>
+      {{/if}}
+      {{#if isType.art}}
+        <label>{{localize "WWN.Tradition"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
+        <label>{{localize "WWN.Effort.label"}}
+          <select name="system.effort">{{selectOptions config.effortCosts selected=system.effort localize=true}}</select></label>
+      {{/if}}
+      {{#if isPhysical}}
+        <label>{{localize "WWN.Quantity"}} <input type="number" name="system.quantity" value="{{system.quantity}}" min="0"></label>
+        <label>{{localize "WWN.Enc"}} <input type="number" name="system.encumbrance" value="{{system.encumbrance}}" min="0" step="any"></label>
+        <label data-tooltip="{{localize 'WWN.Item.perItemHint'}}">{{localize "WWN.Item.perItem"}} <input type="number" name="system.perItem" value="{{system.perItem}}" min="1"></label>
+        <label>{{localize "WWN.Item.location"}}
+          <select name="system.location">{{selectOptions config.locations selected=system.location localize=true}}</select></label>
+        <label>{{localize "WWN.Item.cost"}} <input type="number" name="system.cost" value="{{system.cost}}" min="0" step="any"></label>
+      {{/if}}
+      <label class="wide">{{localize "WWN.Source"}} <input type="text" name="system.source" value="{{system.source}}"></label>
+    </div>
+
+    {{#if isType.class}}
+    <div class="item-section">
+      <h3 class="section-title">{{localize "WWN.Class.progression"}}
+        <a class="add" data-action="addProgressionRow"><i class="fa-solid fa-plus"></i></a></h3>
+      <table class="progression">
+        <thead><tr><th>{{localize "WWN.Level"}}</th><th>{{localize "WWN.AttackBonus"}}</th><th>{{localize "WWN.Class.focusPicks"}}</th><th></th></tr></thead>
+        <tbody>
+          {{#each system.progression}}
+          <tr>
+            <td><input type="number" name="system.progression.{{@index}}.level" value="{{level}}" min="1" max="10"></td>
+            <td><input type="number" name="system.progression.{{@index}}.attackBonus" value="{{attackBonus}}"></td>
+            <td><input type="text" name="system.progression.{{@index}}.focusPicks" value="{{focusPicks}}"></td>
+            <td><a data-action="removeProgressionRow" data-index="{{@index}}"><i class="fa-solid fa-trash"></i></a></td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+
+    <h3 class="section-title">{{localize "WWN.Description"}}</h3>
+    <prose-mirror name="system.description" value="{{system.description}}" toggled>{{{enrichedDescription}}}</prose-mirror>
+    {{#if isType.focus}}
+      <h3 class="section-title">{{localize "WWN.Focus.levelOne"}}</h3>
+      <prose-mirror name="system.levels.one" value="{{system.levels.one}}" toggled>{{{enrichedLevelOne}}}</prose-mirror>
+      <h3 class="section-title">{{localize "WWN.Focus.levelTwo"}}</h3>
+      <prose-mirror name="system.levels.two" value="{{system.levels.two}}" toggled>{{{enrichedLevelTwo}}}</prose-mirror>
+    {{/if}}
+  </div>
+</div>

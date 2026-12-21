@@ -3,10 +3,17 @@
  */
 import { WWN } from "./config.mjs";
 import * as models from "./data/_module.mjs";
+import { WwnActor } from "./documents/actor.mjs";
+import { WwnCharacterSheet } from "./sheets/character-sheet.mjs";
+import { WwnNpcSheet } from "./sheets/npc-sheet.mjs";
+import { WwnItemSheet } from "./sheets/item-sheet.mjs";
 
-Hooks.once("init", () => {
+const PARTIALS = ["systems/wwn-auto/templates/actor/inventory-list.hbs"];
+
+Hooks.once("init", async () => {
   console.log("wwn-auto | Initializing Worlds Without Number (Automated)");
   CONFIG.WWN = WWN;
+  CONFIG.Actor.documentClass = WwnActor;
 
   Object.assign(CONFIG.Actor.dataModels, {
     character: models.CharacterData,
@@ -23,6 +30,19 @@ Hooks.once("init", () => {
     art: models.ArtData,
     feature: models.FeatureData
   });
+
+  const { DocumentSheetConfig } = foundry.applications.apps;
+  DocumentSheetConfig.registerSheet(Actor, "wwn-auto", WwnCharacterSheet, {
+    types: ["character"], makeDefault: true, label: "WWN.Sheet.character"
+  });
+  DocumentSheetConfig.registerSheet(Actor, "wwn-auto", WwnNpcSheet, {
+    types: ["npc"], makeDefault: true, label: "WWN.Sheet.npc"
+  });
+  DocumentSheetConfig.registerSheet(Item, "wwn-auto", WwnItemSheet, {
+    makeDefault: true, label: "WWN.Sheet.item"
+  });
+
+  await foundry.applications.handlebars.loadTemplates(PARTIALS);
 });
 
 Hooks.once("ready", () => {

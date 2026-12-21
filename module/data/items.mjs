@@ -68,6 +68,7 @@ export class SkillData extends BaseItemData {
     return {
       ...super.defineSchema(),
       level: int(0, { min: -1, max: 4 }),
+      attribute: new StringField({ required: true, blank: true, initial: "", choices: ["", ...ATTRS] }),
       combat: new BooleanField({ initial: false })
     };
   }

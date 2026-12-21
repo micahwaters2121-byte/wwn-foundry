@@ -1,0 +1,54 @@
+<header class="wwn-header">
+  <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+  <div class="header-main">
+    <input class="actor-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize 'Name'}}">
+    <div class="header-sub">
+      <label class="pill">{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="10"></label>
+      <label class="pill">{{localize "WWN.XP"}} <input type="number" name="system.xp" value="{{system.xp}}" min="0"></label>
+      {{#each classes}}<span class="pill class-pill" data-item-id="{{id}}" data-action="itemEdit">{{name}}</span>{{/each}}
+      <span class="pill quiet">{{system.details.background}}</span>
+    </div>
+    <div class="vitals">
+      <div class="vital hp">
+        <span class="vital-label">{{localize "WWN.HP"}}</span>
+        <span class="vital-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}"> / <input type="number" name="system.hp.max" value="{{system.hp.max}}"></span>
+      </div>
+      <div class="vital">
+        <span class="vital-label">{{localize "WWN.AC"}}</span>
+        <span class="vital-value big">{{system.ac}}</span>
+      </div>
+      <div class="vital">
+        <span class="vital-label">{{localize "WWN.AttackBonus"}}</span>
+        <span class="vital-value big">{{numberFormat system.attackBonus sign=true}}</span>
+      </div>
+      <div class="vital">
+        <span class="vital-label">{{localize "WWN.Strain"}}</span>
+        <span class="vital-value"><input type="number" name="system.strain.value" value="{{system.strain.value}}"> / {{system.strain.max}}</span>
+      </div>
+      <div class="vital">
+        <span class="vital-label">{{localize "WWN.Effort.label"}}</span>
+        <span class="vital-value">{{system.effort.available}} / <input type="number" name="system.effort.max" value="{{system.effort.max}}"></span>
+      </div>
+      <div class="vital">
+        <span class="vital-label">{{localize "WWN.Move"}}</span>
+        <span class="vital-value big">{{system.encumbrance.move}}'</span>
+      </div>
+    </div>
+  </div>
+</header>
+<section class="attribute-row">
+  {{#each attributes}}
+  <div class="attribute">
+    <span class="attr-label">{{localize label}}</span>
+    <span class="attr-mod">{{numberFormat mod sign=true}}</span>
+    <input class="attr-score" type="number" name="system.attributes.{{key}}.value" value="{{value}}" min="3" max="18">
+  </div>
+  {{/each}}
+  <div class="saves">
+    {{#each saves}}
+    <button type="button" class="save" data-action="rollSave" data-save="{{key}}" data-tooltip="{{localize 'WWN.Roll.save'}}">
+      <span>{{localize label}}</span><strong>{{value}}+</strong>
+    </button>
+    {{/each}}
+  </div>
+</section>

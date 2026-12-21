@@ -1,0 +1,35 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="magic">
+  <div class="effort-track">
+    <label>{{localize "WWN.Effort.scene"}} <input type="number" name="system.effort.scene" value="{{system.effort.scene}}" min="0"></label>
+    <label>{{localize "WWN.Effort.day"}} <input type="number" name="system.effort.day" value="{{system.effort.day}}" min="0"></label>
+    <span class="pill">{{localize "WWN.Effort.available"}} {{system.effort.available}}</span>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title">{{localize "WWN.Section.spells"}}
+      <a class="add" data-action="itemCreate" data-type="spell"><i class="fa-solid fa-plus"></i></a></h3>
+    <ol class="item-list">
+      {{#each spells}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="itemEdit">{{name}}</a>
+        <span class="item-detail"><span class="tag">{{localize "WWN.Level"}} {{system.level}}</span>{{#if system.prepared}}<span class="tag accent">{{localize "WWN.Spell.prepared"}}</span>{{/if}}</span>
+        <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+    </ol>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title">{{localize "WWN.Section.arts"}}
+      <a class="add" data-action="itemCreate" data-type="art"><i class="fa-solid fa-plus"></i></a></h3>
+    <ol class="item-list">
+      {{#each arts}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="itemEdit">{{name}}</a>
+        <span class="item-detail"><span class="tag">{{system.tradition}}</span></span>
+        <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+    </ol>
+  </div>
+</section>
