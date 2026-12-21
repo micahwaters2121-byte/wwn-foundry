@@ -268,5 +268,9 @@
   "WWN.Advance.noFocus": "No Focus picks to spend.",
   "WWN.Advance.tooLow": "Your level is too low for that.",
   "WWN.Advance.noPoints": "Not enough skill points.",
-  "WWN.Advance.ready": "Ready to level up"
+  "WWN.Advance.ready": "Ready to level up",
+  "WWN.Class.spellLists": "Spell lists",
+  "WWN.Class.traditionHint": "Spell traditions this class can learn from, separated by commas, e.g. High Magic, Elementalist.",
+  "WWN.Class.bonusSkill": "Bonus skill",
+  "WWN.Builder.source.class": "Class bonus skill"
 }

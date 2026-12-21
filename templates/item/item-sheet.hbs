@@ -40,7 +40,8 @@
         <label>{{localize "WWN.Class.hitDie"}} <input type="text" name="system.hitDie" value="{{system.hitDie}}"></label>
         <label>{{localize "WWN.Class.archetype"}}
           <select name="system.archetype">{{selectOptions config.classArchetypes selected=system.archetype localize=true}}</select></label>
-        <label>{{localize "WWN.Tradition"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
+        <label data-tooltip="{{localize 'WWN.Class.traditionHint'}}">{{localize "WWN.Class.spellLists"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
+        <label>{{localize "WWN.Class.bonusSkill"}} <input type="text" name="system.bonusSkill" value="{{system.bonusSkill}}"></label>
         <label class="check"><input type="checkbox" name="system.partial" {{checked system.partial}}> {{localize "WWN.Class.partial"}}</label>
         <label class="check"><input type="checkbox" name="system.spellcaster" {{checked system.spellcaster}}> {{localize "WWN.Class.spellcaster"}}</label>
       {{/if}}

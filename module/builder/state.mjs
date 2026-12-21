@@ -92,6 +92,9 @@ export function skillSlots(state) {
       if (slot) slots.push(slot);
     });
   }
+  state.classes.forEach((c, i) => {
+    if (c.bonusSkill) slots.push(entryToSlot(`class${i}`, "class", c.bonusSkill));
+  });
   state.foci.forEach((f, i) => {
     if (f.bonusSkill) slots.push(entryToSlot(`focus${i}`, "focus", f.bonusSkill));
   });

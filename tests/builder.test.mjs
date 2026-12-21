@@ -165,3 +165,15 @@ describe("builder state", () => {
     expect(activeSteps(s)).toContain("magic");
   });
 });
+
+describe("class bonus skills", () => {
+  it("count as skill picks", () => {
+    const s = initialState();
+    s.background = { ...background, freeSkill: "Notice", quickSkills: ["Sneak", "Exert"] };
+    s.classes = [{ ...mage, bonusSkill: "Magic" }];
+    s.skillChoices = { hobby: "Stab" };
+    const r = resolveSkills(s, [...SKILLS, "Magic"]);
+    expect(r.pending).toEqual([]);
+    expect(r.skills.map(k => k.name)).toContain("Magic");
+  });
+});
