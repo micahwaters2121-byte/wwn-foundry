@@ -182,3 +182,21 @@ export function focusLevelsAvailable(available) {
 
 /** Starting silver if not taking an equipment package: 3d6 × 10. */
 export const STARTING_SILVER_FORMULA = "3d6 * 10";
+
+/**
+ * The skills a bonus-skill entry lets the player choose between, or null when
+ * it names one skill. "Punch or Stab" → ["Punch", "Stab"]; "Any Combat" → the
+ * combat skills; "Any Non-combat" → everything but combat skills and Magic.
+ */
+export function bonusSkillOptions(text, allSkills, combatSkills = COMBAT_SKILLS) {
+  const parsed = parseTableEntry(text);
+  if (parsed.type !== "skill") return null;
+  if (parsed.choose === "combat") return [...combatSkills];
+  if (parsed.choose === "noncombat") {
+    const excluded = new Set([...combatSkills, "Magic"].map(skillKey));
+    return allSkills.filter(s => !excluded.has(skillKey(s)));
+  }
+  if (parsed.choose) return [...allSkills];
+  const options = parsed.name.split(/\s+or\s+|\s*\/\s*/i).map(s => s.trim()).filter(Boolean);
+  return options.length > 1 ? options : null;
+}

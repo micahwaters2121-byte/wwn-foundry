@@ -290,6 +290,9 @@
   "WWN.Builder.grantedArts": "Gained automatically",
   "WWN.Builder.error.arts": "Choose the remaining arts.",
   "WWN.Save.npcLabel": "Saving throw",
-  "WWN.NPC.weaponDiePrompt": "Damage is {damage}. Enter the weapon's damage die.",
-  "WWN.NPC.damagePrompt": "The damage entry \"{damage}\" can't be rolled. Enter a formula to use."
+  "WWN.NPC.damagePrompt": "The damage entry \"{damage}\" can't be rolled. Enter a formula to use.",
+  "WWN.Focus.chooseSkill": "Choose the bonus skill",
+  "WWN.NPC.weaponPrompt": "Damage {damage}, Shock {shock}: what weapon is it using? Give its damage die and its Shock (leave Shock blank for none).",
+  "WWN.NPC.weaponDie": "Weapon damage",
+  "WWN.NPC.weaponShock": "Weapon Shock"
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyHp, parseShock, resolveAttack, scaleDamage, shockDamage } from "../module/rules/attack.mjs";
+import { applyHp, parseShock, resolveAttack, resolveWeaponShock, scaleDamage, shockDamage } from "../module/rules/attack.mjs";
 
 describe("parseShock", () => {
   it.each([["2/13", { value: 2, ac: 13 }], ["2/AC 15", { value: 2, ac: 15 }], ["-", null], ["", null]])("%s", (text, out) => {
@@ -51,5 +51,21 @@ describe("natural rolls and dash Shock", () => {
     const shock = parseShock("1/-");
     expect(shock).toEqual({ value: 1, ac: null });
     expect(shockDamage({ shock, targetAC: 20 })).toBe(1);
+  });
+});
+
+describe("weapon Shock on NPC stat lines", () => {
+  it.each([
+    ["Wpn", { weapon: true, bonus: 0 }],
+    ["Wpn+1", { weapon: true, bonus: 1 }],
+    ["Wpn+4/-", { weapon: true, bonus: 4, ac: null }],
+    ["Wpn+2/15", { weapon: true, bonus: 2, ac: 15 }]
+  ])("parses %s", (text, out) => expect(parseShock(text)).toEqual(out));
+  it("uses the weapon's Shock plus the bonus", () => {
+    expect(resolveWeaponShock(parseShock("Wpn+1"), { value: 2, ac: 15 })).toEqual({ value: 3, ac: 15 });
+    expect(resolveWeaponShock(parseShock("Wpn+4/-"), { value: 2, ac: 13 })).toEqual({ value: 6, ac: null });
+  });
+  it("has no Shock when the weapon has none", () => {
+    expect(resolveWeaponShock(parseShock("Wpn"), null)).toBeNull();
   });
 });
