@@ -4,9 +4,9 @@ An unofficial, fan-made system for playing *Worlds Without Number* in Foundry VT
 
 > **Fan-made, for private use only.** This is an unofficial fan project. It is not affiliated with, endorsed by, or sponsored by Sine Nomine Publishing, and it is not for sale. You need your own copy of *Worlds Without Number* to play.
 
-The system contains code only, with no rules text from the books. Rules content (classes, foci, spells, gear, creatures) comes from separate content modules that are not distributed here.
+The system contains code only, with no rules text from the books. Rules content (classes, foci, spells, gear, creatures) comes from separate private content modules that are not distributed here.
 
-> Status: early development (phase 1, project skeleton). Nothing playable yet.
+> Status: early development (phase 3, sheets). Not yet ready for play.
 
 ## Install
 
