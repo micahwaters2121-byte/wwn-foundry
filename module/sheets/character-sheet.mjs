@@ -10,7 +10,11 @@ export class WwnCharacterSheet extends WwnActorSheet {
     actions: {
       rollSkill: WwnCharacterSheet.#onRollSkill,
       rollAttack: WwnCharacterSheet.#onRollAttack,
-      toggleLocation: WwnCharacterSheet.#onToggleLocation
+      toggleLocation: WwnCharacterSheet.#onToggleLocation,
+      useArt: WwnCharacterSheet.#onUseArt,
+      reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
+      endScene: WwnCharacterSheet.#onEndScene,
+      rest: WwnCharacterSheet.#onRest
     }
   };
 
@@ -73,6 +77,26 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   static #onRollAttack(event, target) {
     return this.document.rollAttack(this._itemFromEvent(target)?.id);
+  }
+
+  static #onUseArt(event, target) {
+    return this.document.useArt(this._itemFromEvent(target)?.id);
+  }
+
+  static #onReclaimEffort() {
+    return this.document.reclaimEffort();
+  }
+
+  static #onEndScene() {
+    return this.document.endScene();
+  }
+
+  static async #onRest() {
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.localize("WWN.Rest.night") },
+      content: `<p>${game.i18n.localize("WWN.Rest.confirm")}</p>`
+    });
+    if (ok) return this.document.rest();
   }
 
   static #onToggleLocation(event, target) {

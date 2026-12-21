@@ -27,7 +27,9 @@
     <div class="npc-actions">
       <button type="button" data-action="rollNpcAttack"><i class="fa-solid fa-dice-d20"></i> {{localize "WWN.NPC.attack"}}</button>
       <button type="button" data-action="rollSave" data-save="save"><i class="fa-solid fa-shield"></i> {{localize "WWN.Save.label"}} {{system.save}}+</button>
+      <button type="button" data-action="rollNpcSkill"><i class="fa-solid fa-dice"></i> {{localize "WWN.NPC.skill"}} {{numberFormat system.skill sign=true}}</button>
       <button type="button" data-action="rollMorale"><i class="fa-solid fa-flag"></i> {{localize "WWN.NPC.morale"}} {{system.morale}}</button>
+      <button type="button" data-action="rollInstinct"><i class="fa-solid fa-bolt"></i> {{localize "WWN.NPC.instinct"}} {{system.instinct}}</button>
     </div>
     <div class="item-section">
       <h3 class="section-title">{{localize "WWN.Section.abilities"}}

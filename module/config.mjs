@@ -21,6 +21,7 @@ export const WWN = {
     str: "WWN.Attribute.str", dex: "WWN.Attribute.dex", con: "WWN.Attribute.con",
     int: "WWN.Attribute.int", wis: "WWN.Attribute.wis", cha: "WWN.Attribute.cha"
   },
-  effortCosts: { none: "WWN.Effort.none", instant: "WWN.Effort.instant", scene: "WWN.Effort.scene", day: "WWN.Effort.day" },
+  effortCosts: { none: "WWN.Effort.none", scene: "WWN.Effort.scene", day: "WWN.Effort.day", indefinite: "WWN.Effort.indefinite" },
+  difficulties: { "": "WWN.Check.noDifficulty", 6: "WWN.Check.d6", 8: "WWN.Check.d8", 10: "WWN.Check.d10", 12: "WWN.Check.d12", 14: "WWN.Check.d14" },
   locations: { readied: "WWN.Location.readied", stowed: "WWN.Location.stowed", other: "WWN.Location.other" }
 };

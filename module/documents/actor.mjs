@@ -1,5 +1,10 @@
 import { rollAttack } from "../combat/attack-card.mjs";
+import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { parseShock } from "../rules/attack.mjs";
+import {
+  commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, reclaimEffort,
+  saveSucceeds, skillCheckSucceeds
+} from "../rules/checks.mjs";
 
 /** Actor document with WWN roll helpers. */
 export class WwnActor extends Actor {
@@ -8,26 +13,56 @@ export class WwnActor extends Actor {
     const target = this.type === "npc" ? this.system.save : this.system.saves?.[key];
     if (target == null) return null;
     const roll = await new Roll("1d20").evaluate();
-    const success = roll.total >= target;
-    const label = this.type === "npc" ? game.i18n.localize("WWN.Save.label") : game.i18n.localize(CONFIG.WWN.saves[key]);
-    return roll.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: `${label} (${target}+): <strong>${game.i18n.localize(success ? "WWN.Roll.success" : "WWN.Roll.failure")}</strong>`
+    const name = this.type === "npc" ? "WWN.Save.label" : CONFIG.WWN.saves[key];
+    return postCheck({
+      actor: this, roll,
+      label: game.i18n.format("WWN.Check.saveLabel", { save: game.i18n.localize(name) }),
+      target: `${target}+`,
+      success: saveSucceeds(roll.total, target),
+      hook: "wwn.save",
+      data: { save: key, saveTarget: target }
     });
   }
 
-  /** Roll a skill check: 2d6 + skill level + chosen attribute modifier. */
-  async rollSkill(itemId, attribute = null) {
+  /**
+   * Roll a skill check: 2d6 + skill level + attribute modifier + situational
+   * modifier, against an optional difficulty. With `prompt`, ask first.
+   */
+  async rollSkill(itemId, { attribute, difficulty = null, modifier = 0, prompt = true } = {}) {
     const skill = this.items.get(itemId);
     if (!skill) return null;
-    const attr = attribute ?? skill.system.attribute ?? null;
+    let attr = attribute ?? (skill.system.attribute || null);
+    if (prompt) {
+      const choice = await promptSkillCheck(skill.name, attr);
+      if (!choice) return null;
+      ({ attribute: attr, difficulty, modifier } = choice);
+    }
     const mod = attr ? (this.system.attributes?.[attr]?.mod ?? 0) : 0;
     const level = skill.system.level;
-    const roll = await new Roll("2d6 + @level + @mod", { level, mod }).evaluate();
-    const attrLabel = attr ? ` + ${game.i18n.localize(CONFIG.WWN.attributes[attr])}` : "";
-    return roll.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: `${skill.name}-${level}${attrLabel}`
+    const roll = await new Roll("2d6 + @level + @mod + @bonus", { level, mod, bonus: modifier }).evaluate();
+    const attrLabel = attr ? `${game.i18n.localize(CONFIG.WWN.attributes[attr])}/` : "";
+    return postCheck({
+      actor: this, roll,
+      label: `${attrLabel}${skill.name}-${level}`,
+      target: difficulty ? game.i18n.format("WWN.Check.difficulty", { value: difficulty }) : "",
+      success: skillCheckSucceeds(roll.total, difficulty),
+      hook: "wwn.skillCheck",
+      data: { skill: skill.name, attribute: attr, difficulty }
+    });
+  }
+
+  /** NPC skill check: 2d6 + the stat line's Skill bonus. */
+  async rollNpcSkill() {
+    const choice = await promptSkillCheck(game.i18n.localize("WWN.NPC.skill"), null, { attributes: false });
+    if (!choice) return null;
+    const roll = await new Roll("2d6 + @skill + @bonus", { skill: this.system.skill, bonus: choice.modifier }).evaluate();
+    return postCheck({
+      actor: this, roll,
+      label: `${this.name}: ${game.i18n.localize("WWN.NPC.skill")}`,
+      target: choice.difficulty ? game.i18n.format("WWN.Check.difficulty", { value: choice.difficulty }) : "",
+      success: skillCheckSucceeds(roll.total, choice.difficulty),
+      hook: "wwn.skillCheck",
+      data: { difficulty: choice.difficulty }
     });
   }
 
@@ -72,10 +107,110 @@ export class WwnActor extends Actor {
   /** Morale check: 2d6, the creature breaks if it rolls over its Morale. */
   async rollMorale() {
     const roll = await new Roll("2d6").evaluate();
-    const holds = roll.total <= this.system.morale;
-    return roll.toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this }),
-      flavor: `${game.i18n.localize("WWN.NPC.morale")} (${this.system.morale}): <strong>${game.i18n.localize(holds ? "WWN.Roll.holds" : "WWN.Roll.breaks")}</strong>`
+    return postCheck({
+      actor: this, roll,
+      label: `${this.name}: ${game.i18n.localize("WWN.NPC.morale")}`,
+      target: game.i18n.format("WWN.Check.moraleTarget", { value: this.system.morale }),
+      success: moraleHolds(roll.total, this.system.morale),
+      successLabel: "WWN.Roll.holds", failureLabel: "WWN.Roll.breaks",
+      hook: "wwn.morale"
     });
   }
+
+  /** Instinct check: 1d10, the creature acts on instinct at or under its score. */
+  async rollInstinct() {
+    const roll = await new Roll("1d10").evaluate();
+    return postCheck({
+      actor: this, roll,
+      label: `${this.name}: ${game.i18n.localize("WWN.NPC.instinct")}`,
+      target: game.i18n.format("WWN.Check.instinctTarget", { value: this.system.instinct }),
+      success: !instinctTriggers(roll.total, this.system.instinct),
+      successLabel: "WWN.Check.keepsHead", failureLabel: "WWN.Check.actsOnInstinct",
+      hook: "wwn.instinct"
+    });
+  }
+
+  /** Use an art: Commit Effort for its duration and announce it. */
+  async useArt(itemId) {
+    const art = this.items.get(itemId);
+    if (!art) return null;
+    const duration = art.system.effort;
+    if (duration !== "none") {
+      const next = commitEffort(this.system.effort, duration);
+      if (!next) {
+        ui.notifications.warn(game.i18n.format("WWN.Effort.noneLeft", { name: this.name }));
+        return null;
+      }
+      await this.update({ "system.effort": next });
+    }
+    const lines = [];
+    if (duration !== "none") lines.push(game.i18n.format("WWN.Effort.committed", { duration: game.i18n.localize(CONFIG.WWN.effortCosts[duration]) }));
+    lines.push(game.i18n.format("WWN.Effort.remaining", { value: this.system.effort.available }));
+    return postNotice({ actor: this, label: art.name, lines, hook: "wwn.art", data: { item: art, duration } });
+  }
+
+  /** Reclaim one point of indefinitely Committed Effort. */
+  async reclaimEffort() {
+    if (!this.system.effort.indefinite) return null;
+    return this.update({ "system.effort": reclaimEffort(this.system.effort) });
+  }
+
+  /** End the scene: Effort Committed for the scene returns. */
+  async endScene() {
+    await this.update({ "system.effort": endScene(this.system.effort) });
+    return postNotice({ actor: this, label: game.i18n.localize("WWN.Rest.endScene"), lines: [game.i18n.localize("WWN.Rest.sceneEffort")] });
+  }
+
+  /** A night's rest: Effort returns, Strain drops by 1, HP recovers by level. */
+  async rest() {
+    const before = { hp: this.system.hp.value, strain: this.system.strain.value };
+    const result = nightsRest({
+      effort: this.system.effort, strain: this.system.strain.value,
+      hp: this.system.hp, level: this.system.level, frail: this.system.frail
+    });
+    await this.update({ "system.effort": result.effort, "system.strain.value": result.strain, "system.hp.value": result.hp });
+    return postNotice({
+      actor: this, label: game.i18n.localize("WWN.Rest.night"),
+      lines: [
+        game.i18n.format("WWN.Rest.hp", { from: before.hp, to: result.hp }),
+        game.i18n.format("WWN.Rest.strain", { from: before.strain, to: result.strain }),
+        game.i18n.localize("WWN.Rest.effort")
+      ],
+      hook: "wwn.rest"
+    });
+  }
+}
+
+/**
+ * Ask for the attribute, difficulty and modifier of a skill check.
+ * @returns {Promise<{attribute:string|null, difficulty:number|null, modifier:number}|null>}
+ */
+async function promptSkillCheck(title, attribute, { attributes = true } = {}) {
+  const opt = (value, label, selected) =>
+    `<option value="${value}"${selected ? " selected" : ""}>${game.i18n.localize(label)}</option>`;
+  const attrOptions = Object.entries(CONFIG.WWN.skillAttributes)
+    .map(([k, label]) => opt(k, label, (attribute ?? "") === k)).join("");
+  const diffOptions = Object.entries(CONFIG.WWN.difficulties)
+    .map(([k, label]) => opt(k, label, k === "8")).join("");
+  const content = `<div class="wwn-auto wwn-dialog">
+    ${attributes ? `<label>${game.i18n.localize("WWN.Check.attribute")} <select name="attribute">${attrOptions}</select></label>` : ""}
+    <label>${game.i18n.localize("WWN.Check.difficultyLabel")} <select name="difficulty">${diffOptions}</select></label>
+    <label>${game.i18n.localize("WWN.Check.modifier")} <input type="number" name="modifier" value="0"></label>
+  </div>`;
+  return foundry.applications.api.DialogV2.prompt({
+    window: { title },
+    content,
+    rejectClose: false,
+    ok: {
+      label: game.i18n.localize("WWN.Check.roll"),
+      callback: (event, button) => {
+        const form = button.form;
+        return {
+          attribute: form.elements.attribute?.value || null,
+          difficulty: form.elements.difficulty.value ? Number(form.elements.difficulty.value) : null,
+          modifier: Number(form.elements.modifier.value) || 0
+        };
+      }
+    }
+  });
 }

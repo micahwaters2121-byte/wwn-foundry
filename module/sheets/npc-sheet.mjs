@@ -7,7 +7,9 @@ export class WwnNpcSheet extends WwnActorSheet {
     position: { width: 620, height: 640 },
     actions: {
       rollNpcAttack: WwnNpcSheet.#onAttack,
-      rollMorale: WwnNpcSheet.#onMorale
+      rollMorale: WwnNpcSheet.#onMorale,
+      rollInstinct: WwnNpcSheet.#onInstinct,
+      rollNpcSkill: WwnNpcSheet.#onSkill
     }
   };
 
@@ -28,5 +30,13 @@ export class WwnNpcSheet extends WwnActorSheet {
 
   static #onMorale() {
     return this.document.rollMorale();
+  }
+
+  static #onInstinct() {
+    return this.document.rollInstinct();
+  }
+
+  static #onSkill() {
+    return this.document.rollNpcSkill();
   }
 }

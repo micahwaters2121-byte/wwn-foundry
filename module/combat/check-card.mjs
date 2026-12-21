@@ -1,0 +1,46 @@
+/**
+ * Chat cards for checks: skill checks, saves, Morale and Instinct.
+ */
+const TEMPLATE = "systems/wwn-auto/templates/chat/check-card.hbs";
+
+/**
+ * Post a check card.
+ * @param {object} opts
+ * @param {Actor} opts.actor
+ * @param {Roll} opts.roll
+ * @param {string} opts.label        what was rolled
+ * @param {string} [opts.target]     what it was rolled against, e.g. "Difficulty 8"
+ * @param {boolean|null} [opts.success]
+ * @param {string} [opts.successLabel]
+ * @param {string} [opts.failureLabel]
+ * @param {string} opts.hook         hook name fired after posting, e.g. "wwn.save"
+ * @param {object} [opts.data]       extra data for the hook and message flags
+ */
+export async function postCheck({ actor, roll, label, target = "", success = null, successLabel, failureLabel, hook, data = {} }) {
+  const outcome = success === null ? null : (success ? "success" : "failure");
+  const outcomeLabel = outcome === null ? "" : game.i18n.localize(success
+    ? (successLabel ?? "WWN.Roll.success")
+    : (failureLabel ?? "WWN.Roll.failure"));
+  const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, {
+    label, target, total: roll.total, formula: roll.formula, outcome, outcomeLabel
+  });
+  const message = await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content,
+    rolls: [roll],
+    sound: CONFIG.sounds.dice,
+    flags: { "wwn-auto": { check: { kind: hook, label, total: roll.total, success, ...data } } }
+  });
+  Hooks.callAll(hook, { message, actor, roll, success, ...data });
+  return message;
+}
+
+/** Post a plain notice card (Effort spent, rest taken, and so on). */
+export async function postNotice({ actor, label, lines = [], hook = null, data = {} }) {
+  const content = `<div class="wwn-auto wwn-card notice-card"><header class="card-header"><h3>${label}</h3></header>`
+    + (lines.length ? `<ul class="notice-lines">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : "")
+    + "</div>";
+  const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
+  if (hook) Hooks.callAll(hook, { message, actor, ...data });
+  return message;
+}
