@@ -34,7 +34,8 @@ Hooks.once("init", async () => {
     class: models.ClassData,
     spell: models.SpellData,
     art: models.ArtData,
-    feature: models.FeatureData
+    feature: models.FeatureData,
+    background: models.BackgroundData
   });
 
   const { DocumentSheetConfig } = foundry.applications.apps;
@@ -48,6 +49,7 @@ Hooks.once("init", async () => {
     makeDefault: true, label: "WWN.Sheet.item"
   });
 
+  Handlebars.registerHelper("wwnInc", n => Number(n) + 1);
   await foundry.applications.handlebars.loadTemplates(PARTIALS);
 });
 

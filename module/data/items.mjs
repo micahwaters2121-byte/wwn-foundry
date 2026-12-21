@@ -80,6 +80,7 @@ export class FocusData extends BaseItemData {
       ...super.defineSchema(),
       level: int(1, { min: 1, max: 2 }),
       combat: new BooleanField({ initial: false }),
+      bonusSkill: str(),
       levels: new SchemaField({
         one: new HTMLField({ required: true, blank: true }),
         two: new HTMLField({ required: true, blank: true })
@@ -93,6 +94,9 @@ export class ClassData extends BaseItemData {
     return {
       ...super.defineSchema(),
       partial: new BooleanField({ initial: false }),
+      archetype: choice({ warrior: "WWN.Class.warrior", expert: "WWN.Class.expert", mage: "WWN.Class.mage", other: "WWN.Class.other" }, "other"),
+      spellcaster: new BooleanField({ initial: false }),
+      tradition: str(),
       hitDie: str("1d6"),
       progression: new ArrayField(new SchemaField({
         level: int(1, { min: 1, max: 10 }),
@@ -125,3 +129,17 @@ export class ArtData extends BaseItemData {
 }
 
 export class FeatureData extends BaseItemData {}
+
+/** A background: free skill, quick skills, and the Growth and Learning tables. */
+export class BackgroundData extends BaseItemData {
+  static defineSchema() {
+    const entries = (n) => new ArrayField(str(), { initial: Array(n).fill("") });
+    return {
+      ...super.defineSchema(),
+      freeSkill: str(),
+      quickSkills: entries(2),
+      growth: entries(6),
+      learning: entries(8)
+    };
+  }
+}

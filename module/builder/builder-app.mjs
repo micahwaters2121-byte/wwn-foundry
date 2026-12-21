@@ -1,0 +1,431 @@
+/**
+ * Guided character builder. Walks a player through creation step by step and
+ * reads backgrounds, classes, foci and spells from the world and from every
+ * installed Item compendium, so content modules plug straight in.
+ */
+import {
+  ATTRIBUTE_ORDER, COMBAT_SKILLS, STANDARD_ARRAY, STARTING_SILVER_FORMULA,
+  classSummary, focusLevelsAvailable, hitPointFormula, parseTableEntry, poolAttributes,
+  startingFocusPicks, startingHp
+} from "../rules/builder.mjs";
+import { attributeModifier } from "../rules/attributes.mjs";
+import {
+  activeSteps, baseAttributes, finalAttributes, initialState, resolveSkills, statResults, stepErrors
+} from "./state.mjs";
+
+const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
+
+const INDEX_FIELDS = [
+  "system.partial", "system.archetype", "system.spellcaster", "system.tradition",
+  "system.combat", "system.bonusSkill", "system.level", "system.attribute"
+];
+
+/** Every Item of a type in the world and in Item compendiums the user can see. */
+export async function gatherItems(type) {
+  const found = game.items.filter(i => i.type === type).map(i => ({
+    uuid: i.uuid, name: i.name, img: i.img, system: i.system, source: game.i18n.localize("WWN.Builder.world")
+  }));
+  for (const pack of game.packs) {
+    if (pack.documentName !== "Item" || !pack.visible) continue;
+    const index = await pack.getIndex({ fields: ["type", ...INDEX_FIELDS] });
+    for (const entry of index) {
+      if (entry.type !== type) continue;
+      found.push({ uuid: entry.uuid, name: entry.name, img: entry.img, system: entry.system ?? {}, source: pack.title });
+    }
+  }
+  return found.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
+  constructor(actor, options = {}) {
+    super(options);
+    this.actor = actor;
+    this.state = initialState();
+    this.state.name = actor.name;
+    this.content = null;
+  }
+
+  static DEFAULT_OPTIONS = {
+    id: "wwn-builder-{id}",
+    tag: "form",
+    classes: ["wwn-auto", "wwn-builder"],
+    position: { width: 720, height: 720 },
+    window: { title: "WWN.Builder.title", icon: "fa-solid fa-hat-wizard", resizable: true },
+    form: { handler: WwnCharacterBuilder.#onChange, submitOnChange: true, closeOnSubmit: false },
+    actions: {
+      next: WwnCharacterBuilder.#onNext,
+      back: WwnCharacterBuilder.#onBack,
+      goto: WwnCharacterBuilder.#onGoto,
+      rollAttributes: WwnCharacterBuilder.#onRollAttributes,
+      rollTable: WwnCharacterBuilder.#onRollTable,
+      undoTableRoll: WwnCharacterBuilder.#onUndoTableRoll,
+      toggleClass: WwnCharacterBuilder.#onToggleClass,
+      addFocus: WwnCharacterBuilder.#onAddFocus,
+      removeFocus: WwnCharacterBuilder.#onRemoveFocus,
+      toggleSpell: WwnCharacterBuilder.#onToggleSpell,
+      rollHp: WwnCharacterBuilder.#onRollHp,
+      rollSilver: WwnCharacterBuilder.#onRollSilver,
+      finish: WwnCharacterBuilder.#onFinish
+    }
+  };
+
+  static PARTS = {
+    body: { template: "systems/wwn-auto/templates/builder/builder.hbs", scrollable: [".builder-step"] }
+  };
+
+  get title() {
+    return `${game.i18n.localize("WWN.Builder.title")}: ${this.actor.name}`;
+  }
+
+  async #loadContent() {
+    if (this.content) return this.content;
+    const [backgrounds, classes, foci, spells] = await Promise.all(
+      ["background", "class", "focus", "spell"].map(t => gatherItems(t))
+    );
+    this.content = { backgrounds, classes, foci, spells };
+    return this.content;
+  }
+
+  get #allSkills() {
+    return CONFIG.WWN.skills;
+  }
+
+  #spellChoices() {
+    const traditions = new Set(this.state.classes.filter(c => c.spellcaster).map(c => c.tradition.toLowerCase()).filter(Boolean));
+    return (this.content?.spells ?? []).filter(s => {
+      if (Number(s.system.level ?? 1) !== 1) return false;
+      const t = String(s.system.tradition ?? "").toLowerCase();
+      return !traditions.size || !t || traditions.has(t);
+    });
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const content = await this.#loadContent();
+    const s = this.state;
+    const steps = activeSteps(s);
+    if (!steps.includes(s.step)) s.step = steps.at(-1);
+    const spellChoices = this.#spellChoices();
+    const errorCtx = { allSkills: this.#allSkills, spellsAvailable: spellChoices.length };
+    const errors = stepErrors(s.step, s, errorCtx).map(e => game.i18n.localize(e));
+    const final = finalAttributes(s);
+    const summary = classSummary(s.classes);
+    const focusAvail = startingFocusPicks(s.classes);
+    const resolved = resolveSkills(s, this.#allSkills, COMBAT_SKILLS);
+    const stepIndex = steps.indexOf(s.step);
+
+    Object.assign(context, {
+      state: s,
+      step: Object.fromEntries(steps.map(k => [k, k === s.step])),
+      steps: steps.map((k, i) => ({
+        key: k, label: `WWN.Builder.step.${k}`, active: k === s.step,
+        done: i < stepIndex, reachable: i <= stepIndex || steps.slice(0, i).every(p => !stepErrors(p, s, errorCtx).length)
+      })),
+      errors,
+      isFirst: stepIndex === 0,
+      isLast: stepIndex === steps.length - 1,
+      canAdvance: errors.length === 0,
+      attributes: ATTRIBUTE_ORDER.map((k, i) => {
+        const base = baseAttributes(s.attributes)?.[k];
+        const score = final?.[k];
+        return {
+          key: k, label: CONFIG.WWN.attributes[k],
+          rolled: s.attributes.rolled?.[i], assigned: s.attributes.assign[k] ?? "",
+          base, score, mod: score === undefined ? null : attributeModifier(score),
+          isFourteen: s.attributes.fourteen === k
+        };
+      }),
+      arrayValues: STANDARD_ARRAY,
+      isRoll: s.attributes.method === "roll",
+      backgrounds: content.backgrounds.map(b => ({ ...b, selected: b.uuid === s.background?.uuid })),
+      background: s.background && {
+        ...s.background,
+        learningOptions: s.background.learning.map((e, i) => ({
+          index: i, entry: e, disabled: parseTableEntry(e).choose === "any" || !e
+        }))
+      },
+      skillMethod: Object.fromEntries(["quick", "pick", "roll"].map(m => [m, s.skillMethod === m])),
+      canRollTable: s.tableRolls.length < 3,
+      tableRolls: s.tableRolls.map((r, i) => ({ ...r, number: i + 1 })),
+      statResults: statResults(s).map(r => ({
+        ...r,
+        choices: poolAttributes(r.parsed.pool).map(k => ({
+          key: k, label: CONFIG.WWN.attributes[k], value: s.statAlloc[r.index]?.[k] ?? 0
+        }))
+      })),
+      classes: content.classes.map(c => ({ ...c, selected: s.classes.some(x => x.uuid === c.uuid) })),
+      summary,
+      focusAvail,
+      focusTotal: focusLevelsAvailable(focusAvail),
+      focusSpent: s.foci.reduce((n, f) => n + f.levels, 0),
+      foci: content.foci.filter(f => !s.foci.some(x => x.uuid === f.uuid)),
+      chosenFoci: s.foci.map((f, i) => ({ ...f, index: i })),
+      skills: resolved.skills,
+      pendingSkills: resolved.pending.map(p => ({
+        ...p,
+        label: game.i18n.format(p.replaces ? "WWN.Builder.skillReplace" : `WWN.Builder.source.${p.source}`, { skill: p.replaces ?? "" })
+      })),
+      spellChoices: spellChoices.map(sp => ({ ...sp, selected: s.spells.some(x => x.uuid === sp.uuid) })),
+      spellsNeeded: Math.min(summary.startingSpells, spellChoices.length),
+      hpFormula: final && s.classes.length ? hitPointFormula(1, s.classes, final.con) : "",
+      silverFormula: STARTING_SILVER_FORMULA,
+      noContent: !content.backgrounds.length && !content.classes.length
+    });
+    return context;
+  }
+
+  /** Form changes update the state, then re-render. */
+  static async #onChange(event, form, formData) {
+    const data = foundry.utils.expandObject(formData.object);
+    const s = this.state;
+    if (data.method) {
+      s.attributes.method = data.method;
+    }
+    if (data.fourteen !== undefined) s.attributes.fourteen = data.fourteen;
+    if (data.assign) Object.assign(s.attributes.assign, data.assign);
+    if (data.background !== undefined && data.background !== s.background?.uuid) {
+      await this.#setBackground(data.background);
+    }
+    if (data.skillMethod && data.skillMethod !== s.skillMethod) {
+      s.skillMethod = data.skillMethod;
+      s.tableRolls = [];
+      s.statAlloc = {};
+      s.skillChoices = {};
+    }
+    if (data.learning) s.learningPicks = [data.learning[0] ?? "", data.learning[1] ?? ""];
+    if (data.alloc) {
+      for (const [index, alloc] of Object.entries(data.alloc)) {
+        s.statAlloc[index] = Object.fromEntries(Object.entries(alloc).map(([k, v]) => [k, Number(v) || 0]));
+      }
+    }
+    if (data.focusLevel) {
+      for (const [i, lvl] of Object.entries(data.focusLevel)) if (s.foci[i]) s.foci[i].levels = Number(lvl);
+    }
+    if (data.skill) Object.assign(s.skillChoices, data.skill);
+    if (data.name !== undefined) s.name = data.name;
+    if (data.goal !== undefined) s.goal = data.goal;
+    this.render();
+  }
+
+  async #setBackground(uuid) {
+    const s = this.state;
+    s.tableRolls = [];
+    s.statAlloc = {};
+    s.skillChoices = {};
+    s.learningPicks = ["", ""];
+    if (!uuid) { s.background = null; return; }
+    const doc = await fromUuid(uuid);
+    if (!doc) return;
+    const sys = doc.system;
+    s.background = {
+      uuid, name: doc.name, freeSkill: sys.freeSkill,
+      quickSkills: [...sys.quickSkills], growth: [...sys.growth], learning: [...sys.learning]
+    };
+  }
+
+  #move(delta) {
+    const steps = activeSteps(this.state);
+    const i = steps.indexOf(this.state.step) + delta;
+    if (i >= 0 && i < steps.length) this.state.step = steps[i];
+    this.render();
+  }
+
+  static #onNext() {
+    const errors = stepErrors(this.state.step, this.state, {
+      allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length
+    });
+    if (errors.length) return ui.notifications.warn(game.i18n.localize(errors[0]));
+    this.#move(1);
+  }
+
+  static #onBack() {
+    this.#move(-1);
+  }
+
+  static #onGoto(event, target) {
+    const step = target.dataset.step;
+    if (target.classList.contains("unreachable")) return;
+    this.state.step = step;
+    this.render();
+  }
+
+  static async #onRollAttributes() {
+    const roll = await new Roll("3d6").evaluate();
+    const rolls = [roll];
+    for (let i = 1; i < 6; i++) rolls.push(await new Roll("3d6").evaluate());
+    this.state.attributes.rolled = rolls.map(r => r.total);
+    this.state.attributes.fourteen = "";
+    const flavor = ATTRIBUTE_ORDER.map((k, i) => `${game.i18n.localize(CONFIG.WWN.attributes[k])} ${rolls[i].total}`).join(", ");
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      flavor: `${game.i18n.localize("WWN.Builder.rolledAttributes")}: ${flavor}`,
+      rolls
+    });
+    this.render();
+  }
+
+  static async #onRollTable(event, target) {
+    const table = target.dataset.table;
+    const s = this.state;
+    if (!s.background || s.tableRolls.length >= 3) return;
+    const entries = s.background[table];
+    const roll = await new Roll(`1d${entries.length}`).evaluate();
+    const entry = entries[roll.total - 1] ?? "";
+    s.tableRolls.push({ table, roll: roll.total, entry });
+    await roll.toMessage({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      flavor: `${s.background.name}: ${game.i18n.localize(`WWN.Background.${table}`)} → ${entry}`
+    });
+    this.render();
+  }
+
+  static #onUndoTableRoll() {
+    const s = this.state;
+    s.tableRolls.pop();
+    delete s.statAlloc[s.tableRolls.length];
+    this.render();
+  }
+
+  static async #onToggleClass(event, target) {
+    const uuid = target.closest("[data-uuid]").dataset.uuid;
+    const s = this.state;
+    const existing = s.classes.findIndex(c => c.uuid === uuid);
+    if (existing >= 0) s.classes.splice(existing, 1);
+    else {
+      const doc = await fromUuid(uuid);
+      if (!doc) return;
+      const entry = {
+        uuid, name: doc.name, partial: doc.system.partial, archetype: doc.system.archetype,
+        spellcaster: doc.system.spellcaster, tradition: doc.system.tradition
+      };
+      // Picking a full class replaces everything; partials stack up to two.
+      if (!entry.partial) s.classes = [entry];
+      else s.classes = [...s.classes.filter(c => c.partial), entry].slice(-2);
+    }
+    s.foci = [];
+    s.spells = [];
+    s.hp = null;
+    this.render();
+  }
+
+  static async #onAddFocus(event, target) {
+    const uuid = target.closest("[data-uuid]").dataset.uuid;
+    const doc = await fromUuid(uuid);
+    if (!doc) return;
+    this.state.foci.push({ uuid, name: doc.name, combat: doc.system.combat, bonusSkill: doc.system.bonusSkill, levels: 1 });
+    this.render();
+  }
+
+  static #onRemoveFocus(event, target) {
+    this.state.foci.splice(Number(target.dataset.index), 1);
+    this.render();
+  }
+
+  static #onToggleSpell(event, target) {
+    const uuid = target.closest("[data-uuid]").dataset.uuid;
+    const s = this.state;
+    const i = s.spells.findIndex(x => x.uuid === uuid);
+    if (i >= 0) s.spells.splice(i, 1);
+    else if (s.spells.length < classSummary(s.classes).startingSpells) {
+      const name = this.#spellChoices().find(sp => sp.uuid === uuid)?.name ?? "";
+      s.spells.push({ uuid, name });
+    }
+    this.render();
+  }
+
+  static async #onRollHp() {
+    const final = finalAttributes(this.state);
+    if (!final || !this.state.classes.length) return;
+    const roll = await new Roll(hitPointFormula(1, this.state.classes, final.con)).evaluate();
+    this.state.hp = startingHp(roll.total);
+    await roll.toMessage({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      flavor: game.i18n.format("WWN.Builder.rolledHp", { hp: this.state.hp })
+    });
+    this.render();
+  }
+
+  static async #onRollSilver() {
+    const roll = await new Roll(STARTING_SILVER_FORMULA).evaluate();
+    this.state.silver = roll.total;
+    await roll.toMessage({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      flavor: game.i18n.localize("WWN.Builder.rolledSilver")
+    });
+    this.render();
+  }
+
+  static async #onFinish() {
+    const s = this.state;
+    for (const step of activeSteps(s)) {
+      const errors = stepErrors(step, s, { allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length });
+      if (errors.length) {
+        s.step = step;
+        this.render();
+        return ui.notifications.warn(game.i18n.localize(errors[0]));
+      }
+    }
+    if (this.actor.items.size) {
+      const ok = await DialogV2.confirm({
+        window: { title: game.i18n.localize("WWN.Builder.title") },
+        content: `<p>${game.i18n.localize("WWN.Builder.replaceWarning")}</p>`
+      });
+      if (!ok) return;
+    }
+    await applyBuild(this.actor, s, this.#allSkills);
+    ui.notifications.info(game.i18n.format("WWN.Builder.done", { name: s.name }));
+    this.close();
+    this.actor.sheet.render(true);
+  }
+}
+
+/** Copy a compendium or world item into plain creation data. */
+async function itemData(uuid, overrides = {}) {
+  const doc = await fromUuid(uuid);
+  if (!doc) return null;
+  const data = doc.toObject();
+  delete data._id;
+  data._stats = { compendiumSource: uuid };
+  return foundry.utils.mergeObject(data, overrides);
+}
+
+/** Write the finished build onto the actor. */
+export async function applyBuild(actor, state, allSkills) {
+  const scores = finalAttributes(state);
+  const { skills } = resolveSkills(state, allSkills, COMBAT_SKILLS);
+  const skillDocs = await gatherItems("skill");
+
+  const items = [];
+  if (state.background) items.push(await itemData(state.background.uuid));
+  for (const c of state.classes) items.push(await itemData(c.uuid));
+  for (const f of state.foci) items.push(await itemData(f.uuid, { system: { level: f.levels } }));
+  for (const sp of state.spells) items.push(await itemData(sp.uuid));
+  for (const skill of skills) {
+    const match = skillDocs.find(d => d.name.toLowerCase() === skill.name.toLowerCase());
+    if (match) items.push(await itemData(match.uuid, { system: { level: skill.level } }));
+    else {
+      items.push({
+        name: skill.name, type: "skill",
+        system: { level: skill.level, combat: COMBAT_SKILLS.includes(skill.name) }
+      });
+    }
+  }
+
+  // Replace earlier class/background/focus/skill/spell items; keep gear.
+  const replaced = ["background", "class", "focus", "skill", "spell"];
+  const old = actor.items.filter(i => replaced.includes(i.type)).map(i => i.id);
+  if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
+
+  await actor.update({
+    name: state.name.trim(),
+    "system.level": 1,
+    "system.xp": 0,
+    "system.attributes": Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, { value: v }])),
+    "system.hp": { value: state.hp, max: state.hp },
+    "system.currency.sp": state.silver ?? actor.system.currency.sp,
+    "system.details.background": state.background?.name ?? "",
+    "system.details.goal": state.goal
+  });
+  await actor.createEmbeddedDocuments("Item", items.filter(Boolean));
+  Hooks.callAll("wwn.characterBuilt", actor, state);
+}

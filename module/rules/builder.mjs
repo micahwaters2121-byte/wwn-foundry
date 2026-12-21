@@ -1,0 +1,175 @@
+/**
+ * Pure character-creation rules used by the guided builder.
+ * Nothing here touches Foundry, so it can be unit tested directly.
+ */
+import { attributeModifier } from "./attributes.mjs";
+
+export const ATTRIBUTE_ORDER = ["str", "dex", "con", "int", "wis", "cha"];
+export const PHYSICAL = ["str", "dex", "con"];
+export const MENTAL = ["int", "wis", "cha"];
+export const STANDARD_ARRAY = [14, 12, 11, 10, 9, 7];
+export const COMBAT_SKILLS = ["Punch", "Shoot", "Stab"];
+export const MAX_STARTING_SKILL = 1;
+export const MAX_ATTRIBUTE = 18;
+
+/** Normalise a skill name for comparison ("stab-0" → "stab"). */
+export function skillKey(name) {
+  return String(name ?? "").trim().replace(/-\d+$/, "").toLowerCase();
+}
+
+/**
+ * Interpret one entry from a background's Growth or Learning table.
+ * @returns {{type: "stat", amount: number, pool: "any"|"physical"|"mental"}
+ *         | {type: "skill", name?: string, choose?: "any"|"combat"}}
+ */
+export function parseTableEntry(text) {
+  const t = String(text ?? "").trim();
+  const stat = t.match(/^\+?(\d)\s+(any stat|physical|mental)$/i);
+  if (stat) {
+    const pool = stat[2].toLowerCase() === "any stat" ? "any" : stat[2].toLowerCase();
+    return { type: "stat", amount: Number(stat[1]), pool };
+  }
+  if (/^any combat$/i.test(t)) return { type: "skill", choose: "combat" };
+  if (/^any skill$/i.test(t)) return { type: "skill", choose: "any" };
+  return { type: "skill", name: t.replace(/-\d+$/, "") };
+}
+
+/** Attributes a stat bonus from a given pool may be added to. */
+export function poolAttributes(pool) {
+  if (pool === "physical") return PHYSICAL;
+  if (pool === "mental") return MENTAL;
+  return ATTRIBUTE_ORDER;
+}
+
+/**
+ * Check how a Growth table stat bonus is split. A +2 may go on one attribute
+ * or be split +1/+1 between two; a +1 goes on one attribute.
+ * @param {{amount:number, pool:string}} bonus
+ * @param {Record<string, number>} allocation  attribute key → points
+ */
+export function validStatAllocation(bonus, allocation) {
+  const allowed = poolAttributes(bonus.pool);
+  const entries = Object.entries(allocation).filter(([, v]) => v > 0);
+  if (entries.some(([k]) => !allowed.includes(k))) return false;
+  if (entries.some(([, v]) => !Number.isInteger(v))) return false;
+  return entries.reduce((sum, [, v]) => sum + v, 0) === bonus.amount;
+}
+
+/** Add allocated points to attribute scores, capping each at 18. */
+export function applyStatBonus(scores, allocation) {
+  const out = { ...scores };
+  for (const [k, v] of Object.entries(allocation)) {
+    if (k in out) out[k] = Math.min(MAX_ATTRIBUTE, out[k] + v);
+  }
+  return out;
+}
+
+/**
+ * Record one skill pick. The first pick is level-0, the second level-1. A third
+ * pick (or any pick of a skill already at the starting cap) can't be taken and
+ * must be replaced by another skill below level-1.
+ * @param {Map<string, {name: string, level: number}>} skills  keyed by skillKey
+ * @returns {{ok: boolean, level?: number}}
+ */
+export function addSkillPick(skills, name) {
+  const key = skillKey(name);
+  if (!key) return { ok: false };
+  const current = skills.get(key);
+  if (!current) {
+    skills.set(key, { name: titleCase(name), level: 0 });
+    return { ok: true, level: 0 };
+  }
+  if (current.level >= MAX_STARTING_SKILL) return { ok: false };
+  current.level += 1;
+  return { ok: true, level: current.level };
+}
+
+/** Skills a player may take in place of a pick that would exceed level-1. */
+export function substituteChoices(skills, allSkills) {
+  return allSkills.filter(n => (skills.get(skillKey(n))?.level ?? -1) < MAX_STARTING_SKILL);
+}
+
+function titleCase(name) {
+  const s = String(name).trim().replace(/-\d+$/, "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/**
+ * Archetypes (warrior / expert / mage) present in the chosen classes, and how
+ * many are partial. Each class is {archetype, partial, spellcaster}.
+ */
+export function classSummary(classes) {
+  const has = a => classes.some(c => c.archetype === a);
+  const mages = classes.filter(c => c.archetype === "mage");
+  const casterSlots = classes
+    .filter(c => c.archetype === "mage" && c.spellcaster)
+    .reduce((n, c) => n + (c.partial ? 2 : 4), 0);
+  return {
+    warrior: has("warrior"),
+    expert: has("expert"),
+    mage: has("mage"),
+    // A full Mage, or two Partial Mages, use the Mage hit dice.
+    mageOnly: mages.length > 0 && !has("warrior") && !has("expert"),
+    startingSpells: Math.min(4, casterSlots)
+  };
+}
+
+/** Bonus added to each hit die: Warriors (full or partial) +2, pure Mages -1. */
+export function hitDieBonus(classes) {
+  const s = classSummary(classes);
+  if (s.warrior) return 2;
+  if (s.mageOnly) return -1;
+  return 0;
+}
+
+/**
+ * Hit point roll formula at a level: Nd6, plus the class bonus and the
+ * Constitution modifier on each die.
+ */
+export function hitPointFormula(level, classes, conScore) {
+  const perDie = hitDieBonus(classes) + attributeModifier(conScore);
+  const flat = perDie * level;
+  if (flat === 0) return `${level}d6`;
+  return `${level}d6 ${flat > 0 ? "+" : "-"} ${Math.abs(flat)}`;
+}
+
+/** Starting hit points: never below 1. */
+export function startingHp(rollTotal) {
+  return Math.max(1, rollTotal);
+}
+
+/** Level-up hit points: the new roll, or old maximum + 1 if that's higher. */
+export function levelUpHp(oldMax, rollTotal) {
+  return rollTotal > oldMax ? rollTotal : oldMax + 1;
+}
+
+/** Focus picks available at creation. */
+export function startingFocusPicks(classes) {
+  const s = classSummary(classes);
+  return { any: 1, combat: s.warrior ? 1 : 0, noncombat: s.expert ? 1 : 0 };
+}
+
+/** Check a set of chosen focus levels against the available picks. */
+export function validFocusPicks(picks, available) {
+  // picks: [{combat: boolean, levels: number}]
+  let combat = available.combat;
+  let noncombat = available.noncombat;
+  let any = available.any;
+  for (const pick of picks) {
+    for (let i = 0; i < pick.levels; i++) {
+      if (pick.combat && combat > 0) combat--;
+      else if (!pick.combat && noncombat > 0) noncombat--;
+      else if (any > 0) any--;
+      else return false;
+    }
+  }
+  return picks.every(p => p.levels >= 1 && p.levels <= 2);
+}
+
+/** Total focus levels a set of picks spends. */
+export function focusLevelsAvailable(available) {
+  return available.any + available.combat + available.noncombat;
+}
+
+/** Starting silver if not taking an equipment package: 3d6 × 10. */
+export const STARTING_SILVER_FORMULA = "3d6 * 10";
