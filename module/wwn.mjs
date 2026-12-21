@@ -7,12 +7,14 @@ import { WwnActor } from "./documents/actor.mjs";
 import { WwnCharacterSheet } from "./sheets/character-sheet.mjs";
 import { WwnNpcSheet } from "./sheets/npc-sheet.mjs";
 import { WwnItemSheet } from "./sheets/item-sheet.mjs";
+import { registerNoticeSetting, showFanNotice } from "./notice.mjs";
 
 const PARTIALS = ["systems/wwn-auto/templates/actor/inventory-list.hbs"];
 
 Hooks.once("init", async () => {
   console.log("wwn-auto | Initializing Worlds Without Number (Automated)");
   CONFIG.WWN = WWN;
+  registerNoticeSetting();
   CONFIG.Actor.documentClass = WwnActor;
 
   Object.assign(CONFIG.Actor.dataModels, {
@@ -47,4 +49,5 @@ Hooks.once("init", async () => {
 
 Hooks.once("ready", () => {
   console.log(`wwn-auto | Ready (version ${game.system.version})`);
+  showFanNotice();
 });

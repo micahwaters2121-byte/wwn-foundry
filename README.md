@@ -2,7 +2,9 @@
 
 An unofficial, fan-made system for playing *Worlds Without Number* in Foundry VTT V14, built for automation: rolls, Shock, damage, Effort, System Strain and animations happen from the sheet and chat cards.
 
-This system is not affiliated with or endorsed by Sine Nomine Publishing. It contains code only; no rules text from the books. Rules content (classes, foci, spells, gear, creatures) is supplied by separate content modules.
+> **Fan-made, for private use only.** This is an unofficial fan project. It is not affiliated with, endorsed by, or sponsored by Sine Nomine Publishing, and it is not for sale. You need your own copy of *Worlds Without Number* to play.
+
+The system contains code only, with no rules text from the books. Rules content (classes, foci, spells, gear, creatures) comes from separate content modules that are not distributed here.
 
 > Status: early development (phase 1, project skeleton). Nothing playable yet.
 
