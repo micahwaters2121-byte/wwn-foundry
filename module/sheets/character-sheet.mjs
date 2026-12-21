@@ -1,4 +1,5 @@
 import { WwnActorSheet } from "./base-actor-sheet.mjs";
+import { WwnCharacterBuilder } from "../builder/builder-app.mjs";
 
 const T = "systems/wwn-auto/templates/actor";
 
@@ -14,7 +15,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
       useArt: WwnCharacterSheet.#onUseArt,
       reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
       endScene: WwnCharacterSheet.#onEndScene,
-      rest: WwnCharacterSheet.#onRest
+      rest: WwnCharacterSheet.#onRest,
+      openBuilder: WwnCharacterSheet.#onOpenBuilder
     }
   };
 
@@ -97,6 +99,10 @@ export class WwnCharacterSheet extends WwnActorSheet {
       content: `<p>${game.i18n.localize("WWN.Rest.confirm")}</p>`
     });
     if (ok) return this.document.rest();
+  }
+
+  static #onOpenBuilder() {
+    return new WwnCharacterBuilder(this.document).render(true);
   }
 
   static #onToggleLocation(event, target) {

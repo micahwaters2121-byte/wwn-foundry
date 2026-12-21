@@ -32,10 +32,28 @@
       {{#if isType.focus}}
         <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="2"></label>
         <label class="check"><input type="checkbox" name="system.combat" {{checked system.combat}}> {{localize "WWN.Focus.combat"}}</label>
+        <label class="wide">{{localize "WWN.Focus.bonusSkill"}} <input type="text" name="system.bonusSkill" value="{{system.bonusSkill}}"></label>
       {{/if}}
       {{#if isType.class}}
         <label>{{localize "WWN.Class.hitDie"}} <input type="text" name="system.hitDie" value="{{system.hitDie}}"></label>
+        <label>{{localize "WWN.Class.archetype"}}
+          <select name="system.archetype">{{selectOptions config.classArchetypes selected=system.archetype localize=true}}</select></label>
+        <label data-tooltip="{{localize 'WWN.Class.traditionHint'}}">{{localize "WWN.Class.spellLists"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
+        <label>{{localize "WWN.Class.bonusSkill"}} <input type="text" name="system.bonusSkill" value="{{system.bonusSkill}}"></label>
         <label class="check"><input type="checkbox" name="system.partial" {{checked system.partial}}> {{localize "WWN.Class.partial"}}</label>
+        <label class="check"><input type="checkbox" name="system.spellcaster" {{checked system.spellcaster}}> {{localize "WWN.Class.spellcaster"}}</label>
+      {{/if}}
+      {{#if isType.background}}
+        <label class="wide">{{localize "WWN.Background.freeSkill"}} <input type="text" name="system.freeSkill" value="{{system.freeSkill}}"></label>
+        <fieldset class="wide table-entries"><legend>{{localize "WWN.Background.quickSkills"}}</legend>
+          {{#each system.quickSkills}}<input type="text" name="system.quickSkills.{{@index}}" value="{{this}}">{{/each}}
+        </fieldset>
+        <fieldset class="wide table-entries"><legend>{{localize "WWN.Background.growth"}} (d6)</legend>
+          {{#each system.growth}}<label><span>{{wwnInc @index}}</span><input type="text" name="system.growth.{{@index}}" value="{{this}}"></label>{{/each}}
+        </fieldset>
+        <fieldset class="wide table-entries"><legend>{{localize "WWN.Background.learning"}} (d8)</legend>
+          {{#each system.learning}}<label><span>{{wwnInc @index}}</span><input type="text" name="system.learning.{{@index}}" value="{{this}}"></label>{{/each}}
+        </fieldset>
       {{/if}}
       {{#if isType.spell}}
         <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="5"></label>

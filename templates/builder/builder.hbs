@@ -1,0 +1,206 @@
+<div class="builder-body">
+  <nav class="builder-steps">
+    {{#each steps}}
+    <a class="builder-step-link {{#if active}}active{{/if}} {{#if done}}done{{/if}} {{#unless reachable}}unreachable{{/unless}}"
+       data-action="goto" data-step="{{key}}">{{localize label}}</a>
+    {{/each}}
+  </nav>
+
+  <section class="builder-step">
+    {{#if noContent}}<p class="notice">{{localize "WWN.Builder.noContent"}}</p>{{/if}}
+
+    {{#if step.attributes}}
+      <h2>{{localize "WWN.Builder.step.attributes"}}</h2>
+      <div class="choice-row">
+        <label><input type="radio" name="method" value="roll" {{checked isRoll}}> {{localize "WWN.Builder.methodRoll"}}</label>
+        <label><input type="radio" name="method" value="array" {{#unless isRoll}}checked{{/unless}}> {{localize "WWN.Builder.methodArray"}}</label>
+      </div>
+      {{#if isRoll}}
+        <button type="button" data-action="rollAttributes"><i class="fa-solid fa-dice"></i> {{localize "WWN.Builder.rollAttributes"}}</button>
+        <p class="hint">{{localize "WWN.Builder.fourteenHint"}}</p>
+      {{else}}
+        <p class="hint">{{localize "WWN.Builder.arrayHint"}}</p>
+      {{/if}}
+      <table class="builder-table">
+        <thead><tr><th></th><th>{{localize "WWN.Builder.score"}}</th>{{#if isRoll}}<th>{{localize "WWN.Builder.setFourteen"}}</th>{{/if}}<th>{{localize "WWN.Builder.mod"}}</th></tr></thead>
+        <tbody>
+          {{#each attributes}}
+          <tr>
+            <th>{{localize label}}</th>
+            {{#if ../isRoll}}
+              <td>{{#if rolled}}{{rolled}}{{else}}–{{/if}}</td>
+              <td><input type="radio" name="fourteen" value="{{key}}" {{checked isFourteen}} {{#unless rolled}}disabled{{/unless}}></td>
+            {{else}}
+              <td><select name="assign.{{key}}">
+                <option value=""></option>
+                {{#each ../arrayValues}}<option value="{{this}}" {{#if (eq this ../assigned)}}selected{{/if}}>{{this}}</option>{{/each}}
+              </select></td>
+            {{/if}}
+            <td>{{#if score}}{{score}} ({{numberFormat mod sign=true}}){{/if}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    {{/if}}
+
+    {{#if step.background}}
+      <h2>{{localize "WWN.Builder.step.background"}}</h2>
+      <label class="wide">{{localize "WWN.Builder.chooseBackground"}}
+        <select name="background">
+          <option value=""></option>
+          {{#each backgrounds}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}} ({{source}})</option>{{/each}}
+        </select>
+      </label>
+      {{#if background}}
+        <p><strong>{{localize "WWN.Background.freeSkill"}}:</strong> {{background.freeSkill}}-0</p>
+        <div class="choice-row">
+          <label><input type="radio" name="skillMethod" value="quick" {{checked skillMethod.quick}}> {{localize "WWN.Builder.skillQuick"}}</label>
+          <label><input type="radio" name="skillMethod" value="pick" {{checked skillMethod.pick}}> {{localize "WWN.Builder.skillPick"}}</label>
+          <label><input type="radio" name="skillMethod" value="roll" {{checked skillMethod.roll}}> {{localize "WWN.Builder.skillRoll"}}</label>
+        </div>
+        {{#if skillMethod.quick}}
+          <p>{{#each background.quickSkills}}{{#if this}}<span class="pill">{{this}}-0</span> {{/if}}{{/each}}</p>
+        {{/if}}
+        {{#if skillMethod.pick}}
+          <div class="choice-row">
+            {{#each state.learningPicks as |pick i|}}
+            <select name="learning.{{i}}">
+              <option value=""></option>
+              {{#each ../background.learningOptions}}
+              <option value="{{index}}" {{#if (eq (concat index "") pick)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{wwnInc index}}. {{entry}}</option>
+              {{/each}}
+            </select>
+            {{/each}}
+          </div>
+        {{/if}}
+        {{#if skillMethod.roll}}
+          <div class="choice-row">
+            <button type="button" data-action="rollTable" data-table="growth" {{#unless canRollTable}}disabled{{/unless}}>{{localize "WWN.Builder.rollGrowth"}}</button>
+            <button type="button" data-action="rollTable" data-table="learning" {{#unless canRollTable}}disabled{{/unless}}>{{localize "WWN.Builder.rollLearning"}}</button>
+            {{#if tableRolls.length}}<button type="button" data-action="undoTableRoll">{{localize "WWN.Builder.undoRoll"}}</button>{{/if}}
+          </div>
+          <ol class="roll-results">
+            {{#each tableRolls}}<li>{{localize (concat "WWN.Background." table)}} {{roll}}: <strong>{{entry}}</strong></li>{{/each}}
+          </ol>
+          {{#each statResults}}
+          <fieldset class="stat-alloc"><legend>{{entry}}</legend>
+            {{#each choices}}
+            <label>{{localize label}} <input type="number" name="alloc.{{../index}}.{{key}}" value="{{value}}" min="0" max="{{../parsed.amount}}"></label>
+            {{/each}}
+          </fieldset>
+          {{/each}}
+        {{/if}}
+        <div class="bg-tables">
+          <table class="builder-table"><caption>{{localize "WWN.Background.growth"}}</caption>
+            {{#each background.growth}}<tr><td>{{wwnInc @index}}</td><td>{{this}}</td></tr>{{/each}}</table>
+          <table class="builder-table"><caption>{{localize "WWN.Background.learning"}}</caption>
+            {{#each background.learning}}<tr><td>{{wwnInc @index}}</td><td>{{this}}</td></tr>{{/each}}</table>
+        </div>
+      {{/if}}
+    {{/if}}
+
+    {{#if step.class}}
+      <h2>{{localize "WWN.Builder.step.class"}}</h2>
+      <p class="hint">{{localize "WWN.Builder.classHint"}}</p>
+      <ul class="pick-list">
+        {{#each classes}}
+        <li class="{{#if selected}}selected{{/if}}" data-uuid="{{uuid}}" data-action="toggleClass">
+          <img src="{{img}}" alt="">
+          <span class="name">{{name}}</span>
+          {{#if system.partial}}<span class="pill quiet">{{localize "WWN.Class.partial"}}</span>{{/if}}
+          <span class="source">{{source}}</span>
+        </li>
+        {{/each}}
+      </ul>
+    {{/if}}
+
+    {{#if step.foci}}
+      <h2>{{localize "WWN.Builder.step.foci"}}</h2>
+      <p class="hint">{{localize "WWN.Builder.fociHint" any=focusAvail.any combat=focusAvail.combat noncombat=focusAvail.noncombat}}</p>
+      <p><strong>{{focusSpent}} / {{focusTotal}}</strong> {{localize "WWN.Builder.fociSpent"}}</p>
+      <ul class="pick-list chosen">
+        {{#each chosenFoci}}
+        <li>
+          <span class="name">{{name}}</span>
+          {{#if combat}}<span class="pill quiet">{{localize "WWN.Focus.combat"}}</span>{{/if}}
+          <select name="focusLevel.{{index}}">
+            <option value="1" {{#if (eq levels 1)}}selected{{/if}}>{{localize "WWN.Focus.levelOne"}}</option>
+            <option value="2" {{#if (eq levels 2)}}selected{{/if}}>{{localize "WWN.Focus.levelTwo"}}</option>
+          </select>
+          <a data-action="removeFocus" data-index="{{index}}"><i class="fa-solid fa-xmark"></i></a>
+        </li>
+        {{/each}}
+      </ul>
+      <ul class="pick-list">
+        {{#each foci}}
+        <li data-uuid="{{uuid}}" data-action="addFocus">
+          <img src="{{img}}" alt="">
+          <span class="name">{{name}}</span>
+          {{#if system.combat}}<span class="pill quiet">{{localize "WWN.Focus.combat"}}</span>{{/if}}
+          <span class="source">{{source}}</span>
+        </li>
+        {{/each}}
+      </ul>
+    {{/if}}
+
+    {{#if step.skills}}
+      <h2>{{localize "WWN.Builder.step.skills"}}</h2>
+      {{#each pendingSkills}}
+      <label class="wide">{{label}}
+        <select name="skill.{{id}}">
+          <option value=""></option>
+          {{#each options}}<option value="{{this}}" {{#if (eq this ../chosen)}}selected{{/if}}>{{this}}</option>{{/each}}
+        </select>
+      </label>
+      {{/each}}
+      <p>{{#each skills}}<span class="pill">{{name}}-{{level}}</span> {{/each}}</p>
+    {{/if}}
+
+    {{#if step.magic}}
+      <h2>{{localize "WWN.Builder.step.magic"}}</h2>
+      <p class="hint">{{localize "WWN.Builder.spellsHint" count=spellsNeeded}}</p>
+      <p><strong>{{state.spells.length}} / {{spellsNeeded}}</strong></p>
+      <ul class="pick-list">
+        {{#each spellChoices}}
+        <li class="{{#if selected}}selected{{/if}}" data-uuid="{{uuid}}" data-action="toggleSpell">
+          <img src="{{img}}" alt="">
+          <span class="name">{{name}}</span>
+          <span class="source">{{system.tradition}} · {{source}}</span>
+        </li>
+        {{/each}}
+      </ul>
+    {{/if}}
+
+    {{#if step.finish}}
+      <h2>{{localize "WWN.Builder.step.finish"}}</h2>
+      <label class="wide">{{localize "Name"}} <input type="text" name="name" value="{{state.name}}"></label>
+      <label class="wide">{{localize "WWN.Goal"}} <input type="text" name="goal" value="{{state.goal}}"></label>
+      <div class="choice-row">
+        <button type="button" data-action="rollHp"><i class="fa-solid fa-heart"></i> {{localize "WWN.Builder.rollHp"}} ({{hpFormula}})</button>
+        <strong>{{#if state.hp}}{{state.hp}} {{localize "WWN.HP"}}{{/if}}</strong>
+      </div>
+      <div class="choice-row">
+        <button type="button" data-action="rollSilver"><i class="fa-solid fa-coins"></i> {{localize "WWN.Builder.rollSilver"}} ({{silverFormula}})</button>
+        <strong>{{#if state.silver}}{{state.silver}} sp{{/if}}</strong>
+      </div>
+      <p class="hint">{{localize "WWN.Builder.gearHint"}}</p>
+      <table class="builder-table">
+        {{#each attributes}}<tr><th>{{localize label}}</th><td>{{score}} ({{numberFormat mod sign=true}})</td></tr>{{/each}}
+      </table>
+      <p>{{#each skills}}<span class="pill">{{name}}-{{level}}</span> {{/each}}</p>
+      <p>{{#each state.classes}}<span class="pill class-pill">{{name}}</span> {{/each}}
+         {{#each state.foci}}<span class="pill">{{name}} {{levels}}</span> {{/each}}</p>
+    {{/if}}
+
+    {{#each errors}}<p class="builder-error"><i class="fa-solid fa-circle-exclamation"></i> {{this}}</p>{{/each}}
+  </section>
+
+  <footer class="builder-footer">
+    <button type="button" data-action="back" {{#if isFirst}}disabled{{/if}}><i class="fa-solid fa-arrow-left"></i> {{localize "WWN.Builder.back"}}</button>
+    {{#if isLast}}
+      <button type="button" class="primary" data-action="finish" {{#unless canAdvance}}disabled{{/unless}}><i class="fa-solid fa-check"></i> {{localize "WWN.Builder.finish"}}</button>
+    {{else}}
+      <button type="button" class="primary" data-action="next" {{#unless canAdvance}}disabled{{/unless}}>{{localize "WWN.Builder.next"}} <i class="fa-solid fa-arrow-right"></i></button>
+    {{/if}}
+  </footer>
+</div>

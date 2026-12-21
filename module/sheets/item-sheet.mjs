@@ -52,9 +52,11 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       for (const k of Object.keys(CONFIG.WWN.attributes)) delete data[`attr-${k}`];
     }
     // Indexed fields such as system.progression.0.level arrive as an object.
-    const rows = foundry.utils.getProperty(data, "system.progression");
-    if (rows && !Array.isArray(rows)) {
-      foundry.utils.setProperty(data, "system.progression", Object.keys(rows).sort((a, b) => a - b).map(k => rows[k]));
+    for (const path of ["system.progression", "system.quickSkills", "system.growth", "system.learning"]) {
+      const rows = foundry.utils.getProperty(data, path);
+      if (rows && typeof rows === "object" && !Array.isArray(rows)) {
+        foundry.utils.setProperty(data, path, Object.keys(rows).sort((a, b) => a - b).map(k => rows[k]));
+      }
     }
     return data;
   }

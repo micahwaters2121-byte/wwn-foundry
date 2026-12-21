@@ -86,6 +86,11 @@
         "htmlFields": [
           "description"
         ]
+      },
+      "background": {
+        "htmlFields": [
+          "description"
+        ]
       }
     }
   },

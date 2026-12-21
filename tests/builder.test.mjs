@@ -1,0 +1,179 @@
+import { describe, expect, it } from "vitest";
+import {
+  addSkillPick, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
+  parseTableEntry, startingFocusPicks, startingHp, validFocusPicks, validStatAllocation
+} from "../module/rules/builder.mjs";
+import {
+  activeSteps, baseAttributes, finalAttributes, initialState, resolveSkills, stepErrors, validClassChoice
+} from "../module/builder/state.mjs";
+
+const SKILLS = ["Administer", "Connect", "Exert", "Notice", "Punch", "Shoot", "Sneak", "Stab", "Survive"];
+const warrior = { uuid: "w", archetype: "warrior", partial: false, spellcaster: false };
+const expert = { uuid: "e", archetype: "expert", partial: false, spellcaster: false };
+const mage = { uuid: "m", archetype: "mage", partial: false, spellcaster: true };
+const pWarrior = { uuid: "pw", archetype: "warrior", partial: true };
+const pExpert = { uuid: "pe", archetype: "expert", partial: true };
+const pMage = { uuid: "pm", archetype: "mage", partial: true, spellcaster: true };
+const pMage2 = { uuid: "pm2", archetype: "mage", partial: true, spellcaster: true };
+const pHealer = { uuid: "ph", archetype: "mage", partial: true, spellcaster: false };
+
+const background = {
+  uuid: "bg", name: "Wanderer", freeSkill: "Survive",
+  quickSkills: ["Sneak", "Notice"],
+  growth: ["+1 Any Stat", "+2 Physical", "+2 Mental", "Exert", "Any Skill", "Survive"],
+  learning: ["Any Combat", "Connect", "Exert", "Notice", "Sneak", "Survive", "Any Skill", "Administer"]
+};
+
+describe("table entries", () => {
+  it("parses stat bonuses", () => {
+    expect(parseTableEntry("+1 Any Stat")).toEqual({ type: "stat", amount: 1, pool: "any" });
+    expect(parseTableEntry("+2 Physical")).toEqual({ type: "stat", amount: 2, pool: "physical" });
+    expect(parseTableEntry("+2 mental")).toEqual({ type: "stat", amount: 2, pool: "mental" });
+  });
+  it("parses skill choices", () => {
+    expect(parseTableEntry("Any Combat")).toEqual({ type: "skill", choose: "combat" });
+    expect(parseTableEntry("Any Skill")).toEqual({ type: "skill", choose: "any" });
+    expect(parseTableEntry("Notice-0")).toEqual({ type: "skill", name: "Notice" });
+  });
+});
+
+describe("stat bonuses", () => {
+  it("allows a +2 on one or split across two of the pool", () => {
+    const b = { amount: 2, pool: "physical" };
+    expect(validStatAllocation(b, { str: 2 })).toBe(true);
+    expect(validStatAllocation(b, { str: 1, con: 1 })).toBe(true);
+    expect(validStatAllocation(b, { str: 1 })).toBe(false);
+    expect(validStatAllocation(b, { int: 2 })).toBe(false);
+  });
+  it("caps at 18", () => {
+    expect(applyStatBonus({ str: 17, dex: 10 }, { str: 2 })).toEqual({ str: 18, dex: 10 });
+  });
+});
+
+describe("skill picks", () => {
+  it("goes 0, then 1, then asks for a substitute", () => {
+    const m = new Map();
+    expect(addSkillPick(m, "Stab")).toEqual({ ok: true, level: 0 });
+    expect(addSkillPick(m, "stab-0")).toEqual({ ok: true, level: 1 });
+    expect(addSkillPick(m, "Stab")).toEqual({ ok: false });
+  });
+});
+
+describe("classes", () => {
+  it("hit dice: warriors +2, pure mages -1, others +0", () => {
+    expect(hitDieBonus([warrior])).toBe(2);
+    expect(hitDieBonus([pWarrior, pMage])).toBe(2);
+    expect(hitDieBonus([mage])).toBe(-1);
+    expect(hitDieBonus([pMage, pMage2])).toBe(-1);
+    expect(hitDieBonus([pExpert, pMage])).toBe(0);
+    expect(hitDieBonus([expert])).toBe(0);
+  });
+  it("hit point formula adds Con per die", () => {
+    expect(hitPointFormula(1, [warrior], 14)).toBe("1d6 + 3");
+    expect(hitPointFormula(3, [warrior], 14)).toBe("3d6 + 9");
+    expect(hitPointFormula(1, [mage], 10)).toBe("1d6 - 1");
+    expect(hitPointFormula(1, [expert], 10)).toBe("1d6");
+    expect(startingHp(-2)).toBe(1);
+  });
+  it("level-up keeps the higher of the roll or old max + 1", () => {
+    expect(levelUpHp(15, 12)).toBe(16);
+    expect(levelUpHp(15, 20)).toBe(20);
+  });
+  it("counts starting spells", () => {
+    expect(classSummary([mage]).startingSpells).toBe(4);
+    expect(classSummary([pMage, pExpert]).startingSpells).toBe(2);
+    expect(classSummary([pMage, pMage2]).startingSpells).toBe(4);
+    expect(classSummary([pHealer, pWarrior]).startingSpells).toBe(0);
+  });
+  it("validates class choice", () => {
+    expect(validClassChoice([warrior])).toBe(true);
+    expect(validClassChoice([pWarrior])).toBe(false);
+    expect(validClassChoice([pWarrior, pExpert])).toBe(true);
+    expect(validClassChoice([pMage, pMage2])).toBe(true);
+    expect(validClassChoice([pWarrior, { ...pWarrior, uuid: "x" }])).toBe(false);
+  });
+});
+
+describe("foci", () => {
+  it("gives warriors a combat pick and experts a non-combat pick", () => {
+    expect(startingFocusPicks([warrior])).toEqual({ any: 1, combat: 1, noncombat: 0 });
+    expect(startingFocusPicks([pExpert, pWarrior])).toEqual({ any: 1, combat: 1, noncombat: 1 });
+    expect(startingFocusPicks([mage])).toEqual({ any: 1, combat: 0, noncombat: 0 });
+  });
+  it("checks pick kinds", () => {
+    const avail = { any: 1, combat: 1, noncombat: 0 };
+    expect(validFocusPicks([{ combat: true, levels: 2 }], avail)).toBe(true);
+    expect(validFocusPicks([{ combat: false, levels: 1 }, { combat: true, levels: 1 }], avail)).toBe(true);
+    expect(validFocusPicks([{ combat: false, levels: 2 }], avail)).toBe(false);
+  });
+});
+
+describe("builder state", () => {
+  it("rolled attributes with one set to 14", () => {
+    const s = initialState();
+    s.attributes.rolled = [9, 8, 12, 15, 6, 10];
+    s.attributes.fourteen = "str";
+    expect(baseAttributes(s.attributes)).toEqual({ str: 14, dex: 8, con: 12, int: 15, wis: 6, cha: 10 });
+  });
+  it("array must use every value once", () => {
+    const s = initialState();
+    s.attributes.method = "array";
+    s.attributes.assign = { str: 14, dex: 12, con: 11, int: 10, wis: 9, cha: 9 };
+    expect(baseAttributes(s.attributes)).toBeNull();
+    s.attributes.assign.cha = 7;
+    expect(baseAttributes(s.attributes)).not.toBeNull();
+  });
+  it("applies Growth stat rolls once allocated", () => {
+    const s = initialState();
+    s.attributes.rolled = [10, 10, 10, 10, 10, 10];
+    s.background = background;
+    s.skillMethod = "roll";
+    s.tableRolls = [{ table: "growth", roll: 2, entry: "+2 Physical" }, { table: "growth", roll: 4, entry: "Exert" }, { table: "learning", roll: 2, entry: "Connect" }];
+    expect(stepErrors("background", s)).toContain("WWN.Builder.error.statAlloc");
+    s.statAlloc[0] = { str: 1, dex: 1 };
+    expect(stepErrors("background", s)).toEqual([]);
+    expect(finalAttributes(s)).toMatchObject({ str: 11, dex: 11, con: 10 });
+  });
+  it("quick skills, a duplicate, and a substitute", () => {
+    const s = initialState();
+    s.background = { ...background, quickSkills: ["Survive", "Notice"] };
+    s.foci = [{ uuid: "f", levels: 1, combat: false, bonusSkill: "Survive" }];
+    let r = resolveSkills(s, SKILLS);
+    // Survive (free) 0, Survive (quick) 1, Notice 0, focus Survive → substitute, hobby pending.
+    expect(r.pending.map(p => p.id)).toEqual(["focus0:sub", "hobby"]);
+    s.skillChoices = { "focus0:sub": "Exert", hobby: "Stab" };
+    r = resolveSkills(s, SKILLS);
+    expect(r.pending).toEqual([]);
+    expect(Object.fromEntries(r.skills.map(k => [k.name, k.level]))).toEqual({ Survive: 1, Notice: 0, Exert: 0, Stab: 0 });
+  });
+  it("Learning picks may not be Any Skill", () => {
+    const s = initialState();
+    s.background = background;
+    s.skillMethod = "pick";
+    s.learningPicks = ["1", "6"];
+    expect(stepErrors("background", s)).toContain("WWN.Builder.error.learningPicks");
+    s.learningPicks = ["0", "1"];
+    expect(stepErrors("background", s)).toEqual([]);
+    const pending = resolveSkills(s, SKILLS).pending;
+    expect(pending[0]).toMatchObject({ id: "learn0", options: ["Punch", "Shoot", "Stab"] });
+  });
+  it("skips the spell step for non-casters", () => {
+    const s = initialState();
+    s.classes = [warrior];
+    expect(activeSteps(s)).not.toContain("magic");
+    s.classes = [mage];
+    expect(activeSteps(s)).toContain("magic");
+  });
+});
+
+describe("class bonus skills", () => {
+  it("count as skill picks", () => {
+    const s = initialState();
+    s.background = { ...background, freeSkill: "Notice", quickSkills: ["Sneak", "Exert"] };
+    s.classes = [{ ...mage, bonusSkill: "Magic" }];
+    s.skillChoices = { hobby: "Stab" };
+    const r = resolveSkills(s, [...SKILLS, "Magic"]);
+    expect(r.pending).toEqual([]);
+    expect(r.skills.map(k => k.name)).toContain("Magic");
+  });
+});
