@@ -65,6 +65,12 @@
         <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="5"></label>
         <label>{{localize "WWN.Tradition"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
         <label class="check"><input type="checkbox" name="system.prepared" {{checked system.prepared}}> {{localize "WWN.Spell.prepared"}}</label>
+        <label data-tooltip="{{localize 'WWN.Spell.damageHint'}}">{{localize "WWN.Attack.damage"}} <input type="text" name="system.damage" value="{{system.damage}}" placeholder="{{localize 'WWN.Spell.noDamage'}}"></label>
+        <label>{{localize "WWN.Spell.save"}}
+          <select name="system.save">{{selectOptions spellSaves selected=system.save localize=true}}</select></label>
+        <label>{{localize "WWN.Spell.onSaveLabel"}}
+          <select name="system.onSave">{{selectOptions spellOnSave selected=system.onSave localize=true}}</select></label>
+        <p class="hint wide">{{localize "WWN.Spell.effectsHint"}}</p>
       {{/if}}
       {{#if isType.art}}
         <label>{{localize "WWN.Tradition"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
@@ -111,6 +117,21 @@
     </div>
     {{/if}}
 
+    {{#if hasEffects}}
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.Tab.effects"}}</span>
+        <span class="col controls"><a class="add" data-action="effectCreate"><i class="fa-solid fa-plus"></i></a></span></h3>
+      <ol class="item-list">
+        {{#each effects}}
+        <li class="item-row" data-effect-id="{{id}}">
+          <img class="item-img" src="{{img}}" alt="">
+          <a class="item-name" data-action="effectEdit">{{name}}</a>
+          <span class="item-controls"><a data-action="effectEdit"><i class="fa-solid fa-pen"></i></a><a data-action="effectDelete"><i class="fa-solid fa-trash"></i></a></span>
+        </li>
+        {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+      </ol>
+    </div>
+    {{/if}}
     <h3 class="section-title">{{localize "WWN.Description"}}</h3>
     <prose-mirror name="system.description" value="{{system.description}}" toggled>{{{enrichedDescription}}}</prose-mirror>
     {{#if isType.focus}}

@@ -10,7 +10,10 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     form: { submitOnChange: true },
     actions: {
       addProgressionRow: WwnItemSheet.#onAddRow,
-      removeProgressionRow: WwnItemSheet.#onRemoveRow
+      removeProgressionRow: WwnItemSheet.#onRemoveRow,
+      effectCreate: WwnItemSheet.#onEffectCreate,
+      effectEdit: WwnItemSheet.#onEffectEdit,
+      effectDelete: WwnItemSheet.#onEffectDelete
     }
   };
 
@@ -32,6 +35,10 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       isPhysical: item.system.isPhysical,
       typeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
       animatable: ["weapon", "spell", "art"].includes(item.type),
+      hasEffects: ["spell", "art", "weapon", "armor", "gear", "focus", "feature"].includes(item.type),
+      effects: item.effects.map(e => ({ id: e.id, name: e.name, img: e.img })),
+      spellSaves: { "": "WWN.Spell.noSave", physical: "WWN.Save.physical", evasion: "WWN.Save.evasion", mental: "WWN.Save.mental", luck: "WWN.Save.luck" },
+      spellOnSave: { none: "WWN.Spell.onSave.none", half: "WWN.Spell.onSave.half", negate: "WWN.Spell.onSave.negate" },
       animation: item.flags?.["wwn-auto"]?.animation ?? {},
       enrichedDescription: await enrich(item.system.description),
       attributeChoices: Object.entries(CONFIG.WWN.attributes).map(([key, label]) => ({
@@ -74,5 +81,24 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const index = Number(target.dataset.index);
     const rows = this.document.system.toObject().progression.filter((_, i) => i !== index);
     return this.document.update({ "system.progression": rows });
+  }
+
+  static async #onEffectCreate() {
+    // Spell and art effects are applied to targets from the chat card, so they don't transfer to the owner.
+    const transfer = !["spell", "art"].includes(this.document.type);
+    const [effect] = await this.document.createEmbeddedDocuments("ActiveEffect", [{
+      name: game.i18n.localize("WWN.Effect.new"), img: this.document.img, transfer, origin: this.document.uuid
+    }]);
+    effect?.sheet.render(true);
+  }
+
+  static #onEffectEdit(event, target) {
+    const id = target.closest("[data-effect-id]")?.dataset.effectId;
+    this.document.effects.get(id)?.sheet.render(true);
+  }
+
+  static async #onEffectDelete(event, target) {
+    const id = target.closest("[data-effect-id]")?.dataset.effectId;
+    await this.document.effects.get(id)?.delete();
   }
 }

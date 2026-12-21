@@ -18,3 +18,14 @@ describe("NPC weapon attacks", () => {
     expect(weaponItemShock({ value: 0, ac: 15 })).toBe(null);
   });
 });
+
+import { spellDamageFor } from "../module/combat/spell-card.mjs";
+describe("spell damage after saves", () => {
+  it("halves or negates on a save as the spell says", () => {
+    expect(spellDamageFor(9, { saved: false, halfOnSave: true })).toBe(9);
+    expect(spellDamageFor(9, { saved: true, halfOnSave: true })).toBe(4);
+    expect(spellDamageFor(9, { saved: true, negateOnSave: true })).toBe(0);
+    expect(spellDamageFor(9, { saved: true })).toBe(9);
+    expect(spellDamageFor(null)).toBe(0);
+  });
+});

@@ -1,0 +1,150 @@
+/**
+ * Spell chat cards: the spell's text, damage rolled once, and per target a save
+ * button and GM buttons to apply damage (half on a save where the spell says so)
+ * and the spell's own Active Effects.
+ */
+import { applyHp } from "../rules/attack.mjs";
+
+const SYSTEM = "wwn-auto";
+const TEMPLATE = "systems/wwn-auto/templates/chat/spell-card.hbs";
+
+/** Damage a target takes from a spell, given its save result. */
+export function spellDamageFor(total, { saved = false, halfOnSave = false, negateOnSave = false } = {}) {
+  if (!total) return 0;
+  if (saved && negateOnSave) return 0;
+  if (saved && halfOnSave) return Math.floor(total / 2);
+  return total;
+}
+
+/**
+ * Post a spell's card. Called after the cast has been paid for.
+ * @param {Actor} actor
+ * @param {Item} spell
+ * @param {string[]} lines   notes such as casts left
+ */
+export async function postSpellCard(actor, spell, lines = []) {
+  const s = spell.system;
+  const rollData = actor.getRollData();
+  const formula = s.damage ? Roll.replaceFormulaData(s.damage, rollData, { missing: "0" }) : "";
+  const damageRoll = formula && Roll.validate(formula) ? await new Roll(formula).evaluate() : null;
+  const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(s.description ?? "", {
+    relativeTo: spell, rollData: actor.getRollData()
+  });
+  const data = {
+    actorUuid: actor.uuid,
+    itemUuid: spell.uuid,
+    label: spell.name,
+    img: spell.img,
+    lines,
+    description,
+    damage: damageRoll ? { total: damageRoll.total, formula: damageRoll.formula } : null,
+    save: s.save || null,
+    onSave: s.onSave || "none",
+    hasEffects: spell.effects.size > 0,
+    targets: [...game.user.targets].map(token => ({
+      tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name,
+      saved: null, saveTotal: null, applied: null, effectsApplied: false
+    }))
+  };
+  const message = await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: await renderCard(data),
+    rolls: damageRoll ? [damageRoll] : [],
+    sound: damageRoll ? CONFIG.sounds.dice : undefined,
+    flags: { [SYSTEM]: { spell: data } }
+  });
+  Hooks.callAll("wwn.spell", { message, actor, item: spell, targets: [...game.user.targets], ...data });
+  return message;
+}
+
+async function renderCard(data) {
+  const rows = data.targets.map((t, index) => ({
+    ...t, index,
+    damage: spellDamageFor(data.damage?.total, {
+      saved: t.saved, halfOnSave: data.onSave === "half", negateOnSave: data.onSave === "negate"
+    }),
+    saveLabel: t.saved === null ? "" : game.i18n.localize(t.saved ? "WWN.Spell.saved" : "WWN.Spell.failed")
+  }));
+  return foundry.applications.handlebars.renderTemplate(TEMPLATE, {
+    ...data, rows, hasTargets: rows.length > 0,
+    saveName: data.save ? game.i18n.localize(CONFIG.WWN.saves[data.save] ?? "WWN.Save.label") : "",
+    onSaveLabel: data.onSave !== "none" ? game.i18n.localize(`WWN.Spell.onSave.${data.onSave}`) : ""
+  });
+}
+
+async function updateCard(message, mutate) {
+  const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "spell"));
+  if (!data) return;
+  await mutate(data);
+  await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.spell`]: data });
+}
+
+async function rollTargetSave(message, index) {
+  const data = message.getFlag(SYSTEM, "spell");
+  const target = data?.targets[index];
+  const actor = target && await fromUuid(target.actorUuid);
+  if (!actor || !data.save) return;
+  const saveMessage = await actor.rollSave(data.save);
+  const check = saveMessage?.getFlag(SYSTEM, "check");
+  if (!check || !game.user.isGM) return;
+  await updateCard(message, d => {
+    d.targets[index].saved = !!check.success;
+    d.targets[index].saveTotal = check.total;
+  });
+}
+
+async function applyDamage(message, index, undo = false) {
+  if (!game.user.isGM) return;
+  await updateCard(message, async d => {
+    const target = d.targets[index];
+    const actor = target && await fromUuid(target.actorUuid);
+    if (!actor?.system.hp) return;
+    if (undo) {
+      if (!target.applied) return;
+      await actor.update({ "system.hp.value": applyHp(actor.system.hp, -target.applied.lost) });
+      target.applied = null;
+      return;
+    }
+    if (target.applied) return;
+    const amount = spellDamageFor(d.damage?.total, {
+      saved: target.saved, halfOnSave: d.onSave === "half", negateOnSave: d.onSave === "negate"
+    });
+    const before = actor.system.hp.value;
+    const after = applyHp(actor.system.hp, amount);
+    await actor.update({ "system.hp.value": after });
+    target.applied = { amount, lost: before - after };
+  });
+}
+
+async function applyEffects(message, index) {
+  if (!game.user.isGM) return;
+  await updateCard(message, async d => {
+    const target = d.targets[index];
+    const actor = target && await fromUuid(target.actorUuid);
+    const spell = await fromUuid(d.itemUuid);
+    if (!actor || !spell || target.effectsApplied) return;
+    const effects = spell.effects.map(e => ({ ...e.toObject(), _id: undefined, origin: spell.uuid, transfer: false, disabled: false }));
+    if (effects.length) await actor.createEmbeddedDocuments("ActiveEffect", effects);
+    target.effectsApplied = true;
+  });
+}
+
+export function registerSpellCards() {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    if (!message.getFlag(SYSTEM, "spell")) return;
+    if (!game.user.isGM) html.querySelectorAll(".gm-only").forEach(el => el.remove());
+    html.querySelectorAll("[data-wwn-spell]").forEach(button => {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        const index = Number(button.dataset.index);
+        const run = {
+          save: () => rollTargetSave(message, index),
+          apply: () => applyDamage(message, index),
+          undo: () => applyDamage(message, index, true),
+          effects: () => applyEffects(message, index)
+        }[button.dataset.wwnSpell];
+        run?.();
+      });
+    });
+  });
+}
