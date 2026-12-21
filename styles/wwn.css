@@ -212,3 +212,5 @@
 .wwn-auto .builder-button.glow { background: #8b2e22; color: #fff; box-shadow: 0 0 6px #e6c07a; }
 .wwn-advancement .builder-table button { width: auto; padding: 0 6px; line-height: 20px; }
 .wwn-advancement .new-skill select { width: auto; }
+.wwn-dialog .art-description { max-height: 240px; overflow-y: auto; padding: 4px 6px; border-left: 2px solid var(--wwn-accent, #a33); }
+.wwn-dialog .hint { margin: 0; opacity: 0.8; font-size: 0.9em; }
