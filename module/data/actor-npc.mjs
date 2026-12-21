@@ -17,6 +17,8 @@ export class NpcData extends foundry.abstract.TypeDataModel {
       damage: str("1d6"),
       shock: str(""),
       move: str("30'"),
+      // Free text such as "undead" or "beast"; Splatter reads it for blood colours.
+      creatureType: str(""),
       morale: int(7, { min: 2, max: 12 }),
       instinct: int(5, { min: 0, max: 10 }),
       skill: int(1),
