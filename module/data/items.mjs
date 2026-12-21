@@ -119,7 +119,7 @@ export class ArtData extends BaseItemData {
     return {
       ...super.defineSchema(),
       tradition: str(),
-      effort: choice({ none: "WWN.Effort.none", instant: "WWN.Effort.instant", scene: "WWN.Effort.scene", day: "WWN.Effort.day" }, "none")
+      effort: choice({ none: "WWN.Effort.none", scene: "WWN.Effort.scene", day: "WWN.Effort.day", indefinite: "WWN.Effort.indefinite" }, "none")
     };
   }
 }

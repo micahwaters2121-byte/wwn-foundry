@@ -1,8 +1,15 @@
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="magic">
   <div class="effort-track">
+    <span class="pill">{{localize "WWN.Effort.available"}} {{system.effort.available}} / {{system.effort.max}}</span>
     <label>{{localize "WWN.Effort.scene"}} <input type="number" name="system.effort.scene" value="{{system.effort.scene}}" min="0"></label>
     <label>{{localize "WWN.Effort.day"}} <input type="number" name="system.effort.day" value="{{system.effort.day}}" min="0"></label>
-    <span class="pill">{{localize "WWN.Effort.available"}} {{system.effort.available}}</span>
+    <label>{{localize "WWN.Effort.indefinite"}} <input type="number" name="system.effort.indefinite" value="{{system.effort.indefinite}}" min="0"></label>
+    {{#if system.effort.indefinite}}<a data-action="reclaimEffort" data-tooltip="{{localize 'WWN.Effort.reclaim'}}"><i class="fa-solid fa-hand-holding"></i></a>{{/if}}
+  </div>
+  <div class="rest-controls">
+    <button type="button" data-action="endScene"><i class="fa-solid fa-hourglass-end"></i> {{localize "WWN.Rest.endScene"}}</button>
+    <button type="button" data-action="rest"><i class="fa-solid fa-bed"></i> {{localize "WWN.Rest.night"}}</button>
+    <label class="check"><input type="checkbox" name="system.frail" {{checked system.frail}}> {{localize "WWN.Frail"}}</label>
   </div>
   <div class="item-section">
     <h3 class="section-title">{{localize "WWN.Section.spells"}}
@@ -26,8 +33,11 @@
       <li class="item-row" data-item-id="{{id}}">
         <img class="item-img" src="{{img}}" alt="">
         <a class="item-name" data-action="itemEdit">{{name}}</a>
-        <span class="item-detail"><span class="tag">{{system.tradition}}</span></span>
-        <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        <span class="item-detail"><span class="tag">{{system.tradition}}</span>{{#unless (eq system.effort "none")}}<span class="tag">{{localize (lookup @root.config.effortCosts system.effort)}}</span>{{/unless}}</span>
+        <span class="item-controls">
+          <a data-action="useArt" data-tooltip="{{localize 'WWN.Effort.use'}}"><i class="fa-solid fa-wand-magic-sparkles"></i></a>
+          <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
+        </span>
       </li>
       {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
     </ol>

@@ -1,10 +1,11 @@
 import { int, pool, str } from "./fields.mjs";
+import { effortAvailable } from "../rules/checks.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
   encumbrance, itemEncumbrance, savingThrows, systemStrainMax
 } from "../rules/derived.mjs";
 
-const { SchemaField, HTMLField } = foundry.data.fields;
+const { BooleanField, SchemaField, HTMLField } = foundry.data.fields;
 
 const attribute = () => new SchemaField({ value: int(10, { min: 3, max: 18 }) });
 const saveBonus = () => int(0);
@@ -21,8 +22,10 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
       effort: new SchemaField({
         max: int(0, { min: 0 }),
         scene: int(0, { min: 0 }),
-        day: int(0, { min: 0 })
+        day: int(0, { min: 0 }),
+        indefinite: int(0, { min: 0 })
       }),
+      frail: new BooleanField({ initial: false }),
       bonuses: new SchemaField({
         ac: int(0),
         attack: int(0),
@@ -50,7 +53,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
 
     this.saves = savingThrows(this.level, mods, this.bonuses.saves);
     this.strain.max = systemStrainMax(scores.con);
-    this.effort.available = Math.max(0, this.effort.max - this.effort.scene - this.effort.day);
+    this.effort.available = effortAvailable(this.effort);
 
     // Armor Class from the best Readied armor and shield.
     const worn = ofType("armor").filter(i => i.system.location === "readied");

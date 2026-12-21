@@ -1,0 +1,15 @@
+<div class="wwn-auto wwn-card check-card{{#if outcome}} outcome-{{outcome}}{{/if}}">
+  <header class="card-header"><h3>{{label}}</h3></header>
+  <div class="card-rolls">
+    <div class="card-roll" data-tooltip="{{formula}}">
+      <span class="roll-label">{{#if target}}{{target}}{{else}}{{localize "WWN.Roll.total"}}{{/if}}</span>
+      <span class="roll-total">{{total}}</span>
+    </div>
+    {{#if outcome}}
+    <div class="card-roll outcome">
+      <span class="roll-label">{{localize "WWN.Roll.result"}}</span>
+      <span class="roll-total small">{{outcomeLabel}}</span>
+    </div>
+    {{/if}}
+  </div>
+</div>

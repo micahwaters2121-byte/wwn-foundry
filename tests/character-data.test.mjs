@@ -7,7 +7,7 @@ function character(items = [], overrides = {}) {
     attributes: { str: { value: 14 }, dex: { value: 14 }, con: { value: 12 }, int: { value: 10 }, wis: { value: 9 }, cha: { value: 8 } },
     level: 2,
     strain: { value: 0 },
-    effort: { max: 3, scene: 1, day: 1 },
+    effort: { max: 3, scene: 1, day: 1, indefinite: 0 },
     bonuses: { ac: 0, attack: 0, saves: { physical: 0, evasion: 0, mental: 0, luck: 0 } },
     currency: { cp: 0, sp: 150, gp: 0 },
     parent: { items },

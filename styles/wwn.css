@@ -158,3 +158,18 @@
 .wwn-card .target-buttons button { flex: 0 0 auto; width: auto; min-width: 28px; height: 22px; line-height: 20px; padding: 0 6px; }
 .wwn-card .applied { font-size: 11px; opacity: .8; }
 .wwn-card .card-hint { font-size: 11px; opacity: .7; margin: 0; }
+
+/* Effort and rest */
+.wwn-auto .rest-controls { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.wwn-auto .rest-controls button { flex: 0 0 auto; width: auto; }
+.wwn-auto .rest-controls .check { display: flex; align-items: center; gap: 4px; }
+
+/* Check and notice cards */
+.wwn-card.check-card.outcome-success .outcome .roll-total { color: #2e7d32; }
+.wwn-card.check-card.outcome-failure .outcome .roll-total { color: #b71c1c; }
+.wwn-card .notice-lines { margin: 0; padding-left: 16px; }
+
+/* Dialogs */
+.wwn-dialog { display: flex; flex-direction: column; gap: 6px; }
+.wwn-dialog label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.wwn-dialog select, .wwn-dialog input { width: 60%; }
