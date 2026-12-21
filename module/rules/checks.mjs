@@ -65,3 +65,14 @@ export function nightsRest({ effort, strain, hp, level, frail = false }) {
     hp: frail ? hp.value : Math.min(hp.max, hp.value + level)
   };
 }
+
+/**
+ * Maximum Effort a class grants: its base (1 for full Mages, 0 for partials and
+ * most other traditions) plus its Effort skill level plus the best of its listed
+ * attribute modifiers, never below 1.
+ * @param {{base:number, skillLevel:number, mods:Record<string,number>, attributes:string[]}} opts
+ */
+export function classEffortMax({ base = 0, skillLevel = 0, mods = {}, attributes = [] }) {
+  const best = attributes.length ? Math.max(...attributes.map(a => mods[a] ?? 0)) : 0;
+  return Math.max(1, base + Math.max(0, skillLevel) + best);
+}

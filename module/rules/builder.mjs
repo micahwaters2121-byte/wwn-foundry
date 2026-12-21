@@ -20,7 +20,7 @@ export function skillKey(name) {
 /**
  * Interpret one entry from a background's Growth or Learning table.
  * @returns {{type: "stat", amount: number, pool: "any"|"physical"|"mental"}
- *         | {type: "skill", name?: string, choose?: "any"|"combat"}}
+ *         | {type: "skill", name?: string, choose?: "any"|"combat"|"noncombat"}}
  */
 export function parseTableEntry(text) {
   const t = String(text ?? "").trim();
@@ -30,6 +30,7 @@ export function parseTableEntry(text) {
     return { type: "stat", amount: Number(stat[1]), pool };
   }
   if (/^any combat$/i.test(t)) return { type: "skill", choose: "combat" };
+  if (/^any non-?combat$/i.test(t)) return { type: "skill", choose: "noncombat" };
   if (/^any skill$/i.test(t)) return { type: "skill", choose: "any" };
   return { type: "skill", name: t.replace(/-\d+$/, "") };
 }
@@ -98,6 +99,11 @@ function titleCase(name) {
  * Archetypes (warrior / expert / mage) present in the chosen classes, and how
  * many are partial. Each class is {archetype, partial, spellcaster}.
  */
+/** "A, B, C" to ["A", "B", "C"]. */
+export function splitList(text) {
+  return String(text ?? "").split(",").map(t => t.trim()).filter(Boolean);
+}
+
 export function classSummary(classes) {
   const has = a => classes.some(c => c.archetype === a);
   const mages = classes.filter(c => c.archetype === "mage");
@@ -110,7 +116,10 @@ export function classSummary(classes) {
     mage: has("mage"),
     // A full Mage, or two Partial Mages, use the Mage hit dice.
     mageOnly: mages.length > 0 && !has("warrior") && !has("expert"),
-    startingSpells: Math.min(4, casterSlots)
+    startingSpells: Math.min(4, casterSlots),
+    // Arts picked at first level, on top of the ones each class always gains.
+    startingArts: classes.reduce((n, c) => n + (Number(c.artPicks) || 0), 0),
+    grantedArts: classes.flatMap(c => splitList(c.grantedArts))
   };
 }
 

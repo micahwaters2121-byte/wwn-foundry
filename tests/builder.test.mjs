@@ -177,3 +177,55 @@ describe("class bonus skills", () => {
     expect(r.skills.map(k => k.name)).toContain("Magic");
   });
 });
+
+describe("focus bonus skill choices", () => {
+  const base = () => {
+    const s = initialState();
+    s.background = { ...background, freeSkill: "Notice", quickSkills: ["Sneak", "Exert"] };
+    s.classes = [warrior];
+    s.skillChoices = { hobby: "Administer" };
+    return s;
+  };
+  it("asks which of two skills", () => {
+    const s = base();
+    s.foci = [{ uuid: "f", name: "Shocking Assault", bonusSkill: "Punch or Stab", levels: 1 }];
+    expect(resolveSkills(s, SKILLS).pending[0].options).toEqual(["Punch", "Stab"]);
+    s.skillChoices.focus0 = "Stab";
+    expect(resolveSkills(s, SKILLS).pending).toEqual([]);
+  });
+  it("offers only combat skills for Any Combat", () => {
+    const s = base();
+    s.foci = [{ uuid: "f", name: "Close Combatant", bonusSkill: "Any Combat", levels: 1 }];
+    expect(resolveSkills(s, SKILLS, ["Punch", "Shoot", "Stab"]).pending[0].options).toEqual(["Punch", "Shoot", "Stab"]);
+  });
+  it("leaves combat skills and Magic out of Any Non-combat", () => {
+    const s = base();
+    s.foci = [{ uuid: "f", name: "Specialist", bonusSkill: "Any Non-combat", levels: 1 }];
+    const options = resolveSkills(s, [...SKILLS, "Magic"], ["Punch", "Shoot", "Stab"]).pending[0].options;
+    expect(options).not.toContain("Magic");
+    expect(options).not.toContain("Stab");
+    expect(options).toContain("Survive");
+  });
+});
+
+describe("starting arts", () => {
+  const healer = { ...pHealer, name: "Partial Healer", grantedArts: "Healing Touch", artPicks: 1 };
+  it("adds the Magic step for art-only classes", () => {
+    const s = initialState();
+    s.classes = [healer, pWarrior];
+    expect(activeSteps(s)).toContain("magic");
+    expect(classSummary(s.classes).grantedArts).toEqual(["Healing Touch"]);
+  });
+  it("requires the picked arts", () => {
+    const s = initialState();
+    s.classes = [healer, pWarrior];
+    expect(stepErrors("magic", s)).toContain("WWN.Builder.error.arts");
+    s.arts = [{ uuid: "a", name: "Purge Ailment" }];
+    expect(stepErrors("magic", s)).toEqual([]);
+  });
+  it("needs no more arts than the list holds", () => {
+    const s = initialState();
+    s.classes = [healer, pWarrior];
+    expect(stepErrors("magic", s, { artsAvailable: 0 })).toEqual([]);
+  });
+});

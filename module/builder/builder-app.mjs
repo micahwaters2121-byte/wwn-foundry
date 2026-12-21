@@ -6,7 +6,7 @@
 import {
   ATTRIBUTE_ORDER, COMBAT_SKILLS, STANDARD_ARRAY, STARTING_SILVER_FORMULA,
   classSummary, focusLevelsAvailable, hitPointFormula, parseTableEntry, poolAttributes,
-  startingFocusPicks, startingHp
+  splitList, startingFocusPicks, startingHp
 } from "../rules/builder.mjs";
 import { attributeModifier } from "../rules/attributes.mjs";
 import {
@@ -17,7 +17,7 @@ const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applicat
 
 const INDEX_FIELDS = [
   "system.partial", "system.archetype", "system.spellcaster", "system.tradition",
-  "system.combat", "system.bonusSkill", "system.level"
+  "system.combat", "system.bonusSkill", "system.level", "system.artTradition", "system.grantedArts", "system.artPicks"
 ];
 
 /** Every Item of a type in the world and in Item compendiums the user can see. */
@@ -40,8 +40,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   constructor(actor, options = {}) {
     super(options);
     this.actor = actor;
-    this.state = initialState();
-    this.state.name = actor.name;
+    this.build = initialState();
+    this.build.name = actor.name;
     this.content = null;
   }
 
@@ -63,6 +63,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       addFocus: WwnCharacterBuilder.#onAddFocus,
       removeFocus: WwnCharacterBuilder.#onRemoveFocus,
       toggleSpell: WwnCharacterBuilder.#onToggleSpell,
+      toggleArt: WwnCharacterBuilder.#onToggleArt,
       rollHp: WwnCharacterBuilder.#onRollHp,
       rollSilver: WwnCharacterBuilder.#onRollSilver,
       finish: WwnCharacterBuilder.#onFinish
@@ -79,10 +80,10 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
 
   async #loadContent() {
     if (this.content) return this.content;
-    const [backgrounds, classes, foci, spells] = await Promise.all(
-      ["background", "class", "focus", "spell"].map(t => gatherItems(t))
+    const [backgrounds, classes, foci, spells, arts] = await Promise.all(
+      ["background", "class", "focus", "spell", "art"].map(t => gatherItems(t))
     );
-    this.content = { backgrounds, classes, foci, spells };
+    this.content = { backgrounds, classes, foci, spells, arts };
     return this.content;
   }
 
@@ -92,7 +93,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
 
   #spellChoices() {
     // A class's tradition may list several spell lists, e.g. "High Magic, Elementalist".
-    const traditions = new Set(this.state.classes.filter(c => c.spellcaster)
+    const traditions = new Set(this.build.classes.filter(c => c.spellcaster)
       .flatMap(c => c.tradition.split(",")).map(t => t.trim().toLowerCase()).filter(Boolean));
     return (this.content?.spells ?? []).filter(s => {
       if (Number(s.system.level ?? 1) !== 1) return false;
@@ -101,14 +102,27 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     });
   }
 
+  /** Arts the classes may pick from, leaving out the ones they gain anyway. */
+  #artChoices() {
+    const lists = new Set(this.build.classes.map(c => artList(c)).filter(Boolean));
+    const granted = new Set(classSummary(this.build.classes).grantedArts.map(n => n.toLowerCase()));
+    return (this.content?.arts ?? []).filter(a =>
+      lists.has(String(a.system.tradition ?? "").toLowerCase()) && !granted.has(a.name.toLowerCase()));
+  }
+
+  get #errorContext() {
+    return { allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length, artsAvailable: this.#artChoices().length };
+  }
+
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const content = await this.#loadContent();
-    const s = this.state;
+    const s = this.build;
     const steps = activeSteps(s);
     if (!steps.includes(s.step)) s.step = steps.at(-1);
     const spellChoices = this.#spellChoices();
-    const errorCtx = { allSkills: this.#allSkills, spellsAvailable: spellChoices.length };
+    const artChoices = this.#artChoices();
+    const errorCtx = this.#errorContext;
     const errors = stepErrors(s.step, s, errorCtx).map(e => game.i18n.localize(e));
     const final = finalAttributes(s);
     const summary = classSummary(s.classes);
@@ -169,6 +183,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       })),
       spellChoices: spellChoices.map(sp => ({ ...sp, selected: s.spells.some(x => x.uuid === sp.uuid) })),
       spellsNeeded: Math.min(summary.startingSpells, spellChoices.length),
+      artChoices: artChoices.map(a => ({ ...a, selected: (s.arts ?? []).some(x => x.uuid === a.uuid) })),
+      artsNeeded: Math.min(summary.startingArts, artChoices.length),
+      grantedArts: summary.grantedArts,
       hpFormula: final && s.classes.length ? hitPointFormula(1, s.classes, final.con) : "",
       silverFormula: STARTING_SILVER_FORMULA,
       noContent: !content.backgrounds.length && !content.classes.length
@@ -179,7 +196,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   /** Form changes update the state, then re-render. */
   static async #onChange(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
-    const s = this.state;
+    const s = this.build;
     if (data.method) {
       s.attributes.method = data.method;
     }
@@ -210,7 +227,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   }
 
   async #setBackground(uuid) {
-    const s = this.state;
+    const s = this.build;
     s.tableRolls = [];
     s.statAlloc = {};
     s.skillChoices = {};
@@ -226,16 +243,14 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   }
 
   #move(delta) {
-    const steps = activeSteps(this.state);
-    const i = steps.indexOf(this.state.step) + delta;
-    if (i >= 0 && i < steps.length) this.state.step = steps[i];
+    const steps = activeSteps(this.build);
+    const i = steps.indexOf(this.build.step) + delta;
+    if (i >= 0 && i < steps.length) this.build.step = steps[i];
     this.render();
   }
 
   static #onNext() {
-    const errors = stepErrors(this.state.step, this.state, {
-      allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length
-    });
+    const errors = stepErrors(this.build.step, this.build, this.#errorContext);
     if (errors.length) return ui.notifications.warn(game.i18n.localize(errors[0]));
     this.#move(1);
   }
@@ -247,7 +262,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   static #onGoto(event, target) {
     const step = target.dataset.step;
     if (target.classList.contains("unreachable")) return;
-    this.state.step = step;
+    this.build.step = step;
     this.render();
   }
 
@@ -255,8 +270,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const roll = await new Roll("3d6").evaluate();
     const rolls = [roll];
     for (let i = 1; i < 6; i++) rolls.push(await new Roll("3d6").evaluate());
-    this.state.attributes.rolled = rolls.map(r => r.total);
-    this.state.attributes.fourteen = "";
+    this.build.attributes.rolled = rolls.map(r => r.total);
+    this.build.attributes.fourteen = "";
     const flavor = ATTRIBUTE_ORDER.map((k, i) => `${game.i18n.localize(CONFIG.WWN.attributes[k])} ${rolls[i].total}`).join(", ");
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -268,7 +283,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
 
   static async #onRollTable(event, target) {
     const table = target.dataset.table;
-    const s = this.state;
+    const s = this.build;
     if (!s.background || s.tableRolls.length >= 3) return;
     const entries = s.background[table];
     const roll = await new Roll(`1d${entries.length}`).evaluate();
@@ -282,7 +297,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   }
 
   static #onUndoTableRoll() {
-    const s = this.state;
+    const s = this.build;
     s.tableRolls.pop();
     delete s.statAlloc[s.tableRolls.length];
     this.render();
@@ -290,7 +305,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
 
   static async #onToggleClass(event, target) {
     const uuid = target.closest("[data-uuid]").dataset.uuid;
-    const s = this.state;
+    const s = this.build;
     const existing = s.classes.findIndex(c => c.uuid === uuid);
     if (existing >= 0) s.classes.splice(existing, 1);
     else {
@@ -298,7 +313,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       if (!doc) return;
       const entry = {
         uuid, name: doc.name, partial: doc.system.partial, archetype: doc.system.archetype,
-        spellcaster: doc.system.spellcaster, tradition: doc.system.tradition, bonusSkill: doc.system.bonusSkill
+        spellcaster: doc.system.spellcaster, tradition: doc.system.tradition, bonusSkill: doc.system.bonusSkill,
+        artTradition: doc.system.artTradition, grantedArts: doc.system.grantedArts, artPicks: doc.system.artPicks
       };
       // Picking a full class replaces everything; partials stack up to two.
       if (!entry.partial) s.classes = [entry];
@@ -306,6 +322,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     }
     s.foci = [];
     s.spells = [];
+    s.arts = [];
     s.hp = null;
     this.render();
   }
@@ -314,18 +331,18 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const uuid = target.closest("[data-uuid]").dataset.uuid;
     const doc = await fromUuid(uuid);
     if (!doc) return;
-    this.state.foci.push({ uuid, name: doc.name, combat: doc.system.combat, bonusSkill: doc.system.bonusSkill, levels: 1 });
+    this.build.foci.push({ uuid, name: doc.name, combat: doc.system.combat, bonusSkill: doc.system.bonusSkill, levels: 1 });
     this.render();
   }
 
   static #onRemoveFocus(event, target) {
-    this.state.foci.splice(Number(target.dataset.index), 1);
+    this.build.foci.splice(Number(target.dataset.index), 1);
     this.render();
   }
 
   static #onToggleSpell(event, target) {
     const uuid = target.closest("[data-uuid]").dataset.uuid;
-    const s = this.state;
+    const s = this.build;
     const i = s.spells.findIndex(x => x.uuid === uuid);
     if (i >= 0) s.spells.splice(i, 1);
     else if (s.spells.length < classSummary(s.classes).startingSpells) {
@@ -335,21 +352,34 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     this.render();
   }
 
+  static #onToggleArt(event, target) {
+    const uuid = target.closest("[data-uuid]").dataset.uuid;
+    const s = this.build;
+    s.arts ??= [];
+    const i = s.arts.findIndex(x => x.uuid === uuid);
+    if (i >= 0) s.arts.splice(i, 1);
+    else if (s.arts.length < classSummary(s.classes).startingArts) {
+      const name = this.#artChoices().find(a => a.uuid === uuid)?.name ?? "";
+      s.arts.push({ uuid, name });
+    }
+    this.render();
+  }
+
   static async #onRollHp() {
-    const final = finalAttributes(this.state);
-    if (!final || !this.state.classes.length) return;
-    const roll = await new Roll(hitPointFormula(1, this.state.classes, final.con)).evaluate();
-    this.state.hp = startingHp(roll.total);
+    const final = finalAttributes(this.build);
+    if (!final || !this.build.classes.length) return;
+    const roll = await new Roll(hitPointFormula(1, this.build.classes, final.con)).evaluate();
+    this.build.hp = startingHp(roll.total);
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: game.i18n.format("WWN.Builder.rolledHp", { hp: this.state.hp })
+      flavor: game.i18n.format("WWN.Builder.rolledHp", { hp: this.build.hp })
     });
     this.render();
   }
 
   static async #onRollSilver() {
     const roll = await new Roll(STARTING_SILVER_FORMULA).evaluate();
-    this.state.silver = roll.total;
+    this.build.silver = roll.total;
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       flavor: game.i18n.localize("WWN.Builder.rolledSilver")
@@ -358,9 +388,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   }
 
   static async #onFinish() {
-    const s = this.state;
+    const s = this.build;
     for (const step of activeSteps(s)) {
-      const errors = stepErrors(step, s, { allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length });
+      const errors = stepErrors(step, s, this.#errorContext);
       if (errors.length) {
         s.step = step;
         this.render();
@@ -379,6 +409,11 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     this.close();
     this.actor.sheet.render(true);
   }
+}
+
+/** The art list a class picks from: its Art list field, or its name without "Partial". */
+function artList(c) {
+  return String(c.artTradition || c.name.replace(/^Partial\s+/i, "")).trim().toLowerCase();
 }
 
 /** Copy a compendium or world item into plain creation data. */
@@ -402,6 +437,16 @@ export async function applyBuild(actor, state, allSkills) {
   for (const c of state.classes) items.push(await itemData(c.uuid));
   for (const f of state.foci) items.push(await itemData(f.uuid, { system: { level: f.levels } }));
   for (const sp of state.spells) items.push(await itemData(sp.uuid));
+  // Arts every class gains, found by name in its art list, then the picked ones.
+  const artDocs = await gatherItems("art");
+  for (const c of state.classes) {
+    for (const name of splitList(c.grantedArts)) {
+      const candidates = artDocs.filter(a => a.name.toLowerCase() === name.toLowerCase());
+      const match = candidates.find(a => String(a.system.tradition ?? "").toLowerCase() === artList(c)) ?? candidates[0];
+      if (match) items.push(await itemData(match.uuid));
+    }
+  }
+  for (const art of state.arts ?? []) items.push(await itemData(art.uuid));
   for (const skill of skills) {
     const match = skillDocs.find(d => d.name.toLowerCase() === skill.name.toLowerCase());
     if (match) items.push(await itemData(match.uuid, { system: { level: skill.level } }));
@@ -413,8 +458,8 @@ export async function applyBuild(actor, state, allSkills) {
     }
   }
 
-  // Replace earlier class/background/focus/skill/spell items; keep gear.
-  const replaced = ["background", "class", "focus", "skill", "spell"];
+  // Replace earlier class/background/focus/skill/spell/art items; keep gear.
+  const replaced = ["background", "class", "focus", "skill", "spell", "art"];
   const old = actor.items.filter(i => replaced.includes(i.type)).map(i => i.id);
   if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
 

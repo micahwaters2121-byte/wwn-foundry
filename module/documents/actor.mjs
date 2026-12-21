@@ -8,6 +8,22 @@ import {
 
 /** Actor document with WWN roll helpers. */
 export class WwnActor extends Actor {
+  /** New player characters get friendly tokens linked to the sheet, so damage reaches it. */
+  async _preCreate(data, options, user) {
+    const allowed = await super._preCreate(data, options, user);
+    if (allowed === false) return false;
+    if (this.type === "character") {
+      const token = data.prototypeToken ?? {};
+      this.updateSource({
+        prototypeToken: {
+          actorLink: token.actorLink ?? true,
+          disposition: token.disposition ?? CONST.TOKEN_DISPOSITIONS.FRIENDLY,
+          sight: { enabled: token.sight?.enabled ?? true }
+        }
+      });
+    }
+  }
+
   /** Roll data with initiative helpers: Dex modifier for PCs, a bonus for NPCs. */
   getRollData() {
     const data = super.getRollData();
@@ -26,10 +42,12 @@ export class WwnActor extends Actor {
     const target = this.type === "npc" ? this.system.save : this.system.saves?.[key];
     if (target == null) return null;
     const roll = await new Roll("1d20").evaluate();
-    const name = this.type === "npc" ? "WWN.Save.label" : CONFIG.WWN.saves[key];
+    const label = this.type === "npc"
+      ? game.i18n.localize("WWN.Save.npcLabel")
+      : game.i18n.format("WWN.Check.saveLabel", { save: game.i18n.localize(CONFIG.WWN.saves[key]) });
     return postCheck({
       actor: this, roll,
-      label: game.i18n.format("WWN.Check.saveLabel", { save: game.i18n.localize(name) }),
+      label,
       target: `${target}+`,
       success: saveSucceeds(roll.total, target),
       hook: "wwn.save",
@@ -112,12 +130,35 @@ export class WwnActor extends Actor {
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */
   async rollNpcAttack() {
+    const damageFormula = await this.npcDamageFormula();
+    if (!damageFormula) return null;
     return rollAttack({
       actor: this, label: `${this.name}: ${game.i18n.localize("WWN.NPC.attack")}`,
       hitBonus: this.system.attackBonus,
-      damageFormula: this.system.damage || "1d6",
+      damageFormula,
       shock: parseShock(this.system.shock)
     });
+  }
+
+  /**
+   * The stat line's damage as a rollable formula. "Wpn" means the creature's
+   * weapon: an owned weapon item's die if it has one, otherwise the GM is asked.
+   * Anything else that can't be rolled is also put to the GM. Null if cancelled.
+   */
+  async npcDamageFormula() {
+    let formula = String(this.system.damage || "1d6").trim();
+    if (/wpn/i.test(formula)) {
+      const weapon = this.items.find(i => i.type === "weapon");
+      const die = weapon?.system.damage || await promptFormula(this.name,
+        game.i18n.format("WWN.NPC.weaponDiePrompt", { damage: formula }), "1d8");
+      if (!die) return null;
+      formula = formula.replace(/wpn/gi, `(${die})`);
+    }
+    if (!Roll.validate(formula)) {
+      formula = await promptFormula(this.name,
+        game.i18n.format("WWN.NPC.damagePrompt", { damage: this.system.damage }), "1d6");
+    }
+    return formula || null;
   }
 
   /** Morale check: 2d6, the creature breaks if it rolls over its Morale. */
@@ -224,6 +265,22 @@ async function promptArtUse(art, duration, available) {
     ok: {
       label: game.i18n.localize("WWN.Effort.useButton"),
       callback: (event, button) => button.form.elements.duration.value
+    }
+  });
+}
+
+async function promptFormula(title, hint, value) {
+  return foundry.applications.api.DialogV2.prompt({
+    window: { title },
+    content: `<div class="wwn-auto wwn-dialog"><p class="hint">${hint}</p>
+      <label>${game.i18n.localize("WWN.NPC.damage")} <input type="text" name="formula" value="${value}" autofocus></label></div>`,
+    rejectClose: false,
+    ok: {
+      label: game.i18n.localize("WWN.Check.roll"),
+      callback: (event, button) => {
+        const formula = button.form.elements.formula.value.trim();
+        return Roll.validate(formula) ? formula : null;
+      }
     }
   });
 }

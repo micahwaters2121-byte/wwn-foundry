@@ -1,5 +1,5 @@
 import { int, pool, str } from "./fields.mjs";
-import { effortAvailable } from "../rules/checks.mjs";
+import { classEffortMax, effortAvailable } from "../rules/checks.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
   encumbrance, itemEncumbrance, savingThrows, systemStrainMax
@@ -59,6 +59,20 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
 
     this.saves = savingThrows(this.level, mods, this.bonuses.saves);
     this.strain.max = systemStrainMax(scores.con);
+    // Classes with an Effort formula set the maximum; otherwise the sheet value stands.
+    // Two traditions have separate pools in the book; the sheet tracks one, so the larger is used.
+    const skillLevel = name => {
+      const skill = items.find(i => i.type === "skill" && i.name.toLowerCase() === name.toLowerCase());
+      return skill ? skill.system.level : -1;
+    };
+    const pools = ofType("class").filter(c => c.system.effortSkill).map(c => classEffortMax({
+      base: c.system.effortBase,
+      skillLevel: skillLevel(c.system.effortSkill),
+      mods,
+      attributes: c.system.effortAttributes.split(",").map(a => a.trim().toLowerCase()).filter(a => a in mods)
+    }));
+    this.effort.auto = pools.length > 0;
+    if (pools.length) this.effort.max = Math.max(...pools);
     this.effort.available = effortAvailable(this.effort);
 
     // Armor Class from the best Readied armor and shield.

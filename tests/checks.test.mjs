@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  commitEffort, effortAvailable, endScene, instinctTriggers, moraleHolds, nightsRest,
+  classEffortMax, commitEffort, effortAvailable, endScene, instinctTriggers, moraleHolds, nightsRest,
   reclaimEffort, saveSucceeds, skillCheckSucceeds
 } from "../module/rules/checks.mjs";
 
@@ -56,5 +56,18 @@ describe("nightsRest", () => {
   });
   it("Frail characters do not heal", () => {
     expect(nightsRest({ ...base, frail: true }).hp).toBe(3);
+  });
+});
+
+describe("classEffortMax", () => {
+  const mods = { int: 1, cha: 0, wis: 2 };
+  it("full High Mage: 1 + Magic + best of Int/Cha", () => {
+    expect(classEffortMax({ base: 1, skillLevel: 0, mods, attributes: ["int", "cha"] })).toBe(2);
+  });
+  it("partial casters are one lower, never below 1", () => {
+    expect(classEffortMax({ base: 0, skillLevel: 0, mods: { int: -1, cha: -1 }, attributes: ["int", "cha"] })).toBe(1);
+  });
+  it("an untrained skill adds nothing", () => {
+    expect(classEffortMax({ base: 0, skillLevel: -1, mods, attributes: ["wis"] })).toBe(2);
   });
 });

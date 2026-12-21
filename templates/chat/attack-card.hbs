@@ -14,7 +14,7 @@
     {{#if shock}}
     <div class="card-roll">
       <span class="roll-label">{{localize "WWN.Shock"}}</span>
-      <span class="roll-total small">{{shock.value}}{{#if shockBonus}}{{numberFormat shockBonus sign=true}}{{/if}} / AC {{shock.ac}}</span>
+      <span class="roll-total small">{{shock.value}}{{#if shockBonus}}{{numberFormat shockBonus sign=true}}{{/if}} / {{#if (eq shock.ac null)}}{{localize "WWN.Attack.anyAC"}}{{else}}AC {{shock.ac}}{{/if}}</span>
     </div>
     {{/if}}
   </div>
