@@ -242,5 +242,8 @@
   "WWN.Class.spellLists": "Spell lists",
   "WWN.Class.traditionHint": "Spell traditions this class can learn from, separated by commas, e.g. High Magic, Elementalist.",
   "WWN.Class.bonusSkill": "Bonus skill",
-  "WWN.Builder.source.class": "Class bonus skill"
+  "WWN.Builder.source.class": "Class bonus skill",
+  "WWN.Effort.commitLabel": "Commit Effort",
+  "WWN.Effort.useButton": "Use art",
+  "WWN.Edit": "Edit"
 }

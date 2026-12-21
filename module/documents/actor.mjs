@@ -44,11 +44,14 @@ export class WwnActor extends Actor {
   async rollSkill(itemId, { attribute, difficulty = null, modifier = 0, prompt = true } = {}) {
     const skill = this.items.get(itemId);
     if (!skill) return null;
-    let attr = attribute ?? (skill.system.attribute || null);
+    // Skills have no fixed attribute in WWN; the GM names one per check.
+    // The dialog starts on the attribute last used with this skill.
+    let attr = attribute ?? (skill.getFlag("wwn-auto", "lastAttribute") || skill.system.attribute || null);
     if (prompt) {
       const choice = await promptSkillCheck(skill.name, attr);
       if (!choice) return null;
       ({ attribute: attr, difficulty, modifier } = choice);
+      if (skill.isOwner) await skill.setFlag("wwn-auto", "lastAttribute", attr ?? "");
     }
     const mod = attr ? (this.system.attributes?.[attr]?.mod ?? 0) : 0;
     const level = skill.system.level;
@@ -144,10 +147,14 @@ export class WwnActor extends Actor {
   }
 
   /** Use an art: Commit Effort for its duration and announce it. */
-  async useArt(itemId) {
+  async useArt(itemId, { duration, prompt = true } = {}) {
     const art = this.items.get(itemId);
     if (!art) return null;
-    const duration = art.system.effort;
+    duration ??= art.system.effort;
+    if (prompt) {
+      duration = await promptArtUse(art, duration, this.system.effort.available);
+      if (!duration) return null;
+    }
     if (duration !== "none") {
       const next = commitEffort(this.system.effort, duration);
       if (!next) {
@@ -198,6 +205,29 @@ export class WwnActor extends Actor {
  * Ask for the attribute, difficulty and modifier of a skill check.
  * @returns {Promise<{attribute:string|null, difficulty:number|null, modifier:number}|null>}
  */
+async function promptArtUse(art, duration, available) {
+  const options = Object.entries(CONFIG.WWN.effortCosts)
+    .map(([k, label]) => `<option value="${k}"${k === duration ? " selected" : ""}>${game.i18n.localize(label)}</option>`).join("");
+  const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(art.system.description ?? "", {
+    relativeTo: art, rollData: art.actor?.getRollData()
+  });
+  const content = `<div class="wwn-auto wwn-dialog art-use">
+    ${description ? `<div class="art-description">${description}</div>` : ""}
+    <label>${game.i18n.localize("WWN.Effort.commitLabel")} <select name="duration">${options}</select></label>
+    <p class="hint">${game.i18n.format("WWN.Effort.remaining", { value: available })}</p>
+  </div>`;
+  return foundry.applications.api.DialogV2.prompt({
+    window: { title: art.name, icon: "fa-solid fa-wand-magic-sparkles" },
+    position: { width: 420 },
+    content,
+    rejectClose: false,
+    ok: {
+      label: game.i18n.localize("WWN.Effort.useButton"),
+      callback: (event, button) => button.form.elements.duration.value
+    }
+  });
+}
+
 async function promptSkillCheck(title, attribute, { attributes = true } = {}) {
   const opt = (value, label, selected) =>
     `<option value="${value}"${selected ? " selected" : ""}>${game.i18n.localize(label)}</option>`;
