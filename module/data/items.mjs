@@ -122,7 +122,11 @@ export class SpellData extends BaseItemData {
       ...super.defineSchema(),
       level: int(1, { min: 1, max: 5 }),
       tradition: str(),
-      prepared: new BooleanField({ initial: false })
+      prepared: new BooleanField({ initial: false }),
+      // Automation: damage rolled on cast, the save targets make, and what a save does.
+      damage: str(),
+      save: choice({ "": "WWN.Spell.noSave", physical: "WWN.Save.physical", evasion: "WWN.Save.evasion", mental: "WWN.Save.mental", luck: "WWN.Save.luck" }, ""),
+      onSave: choice({ none: "WWN.Spell.onSave.none", half: "WWN.Spell.onSave.half", negate: "WWN.Spell.onSave.negate" }, "none")
     };
   }
 }

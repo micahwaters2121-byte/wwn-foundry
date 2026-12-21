@@ -3,6 +3,7 @@ import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { isSecretCreature } from "../secrecy.mjs";
 import { castBlocker } from "../rules/spellcasting.mjs";
 import { npcWeaponParts } from "../rules/npc.mjs";
+import { postSpellCard } from "../combat/spell-card.mjs";
 import { parseShock, resolveWeaponShock, weaponItemShock } from "../rules/attack.mjs";
 import {
   commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, reclaimEffort,
@@ -242,19 +243,11 @@ export class WwnActor extends Actor {
       return null;
     }
     await this.update({ "system.spellsCast": this.system.spellsCast + 1 });
-    const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(spell.system.description ?? "", {
-      relativeTo: spell, rollData: this.getRollData()
-    });
-    const targets = [...game.user.targets].map(t => t.name);
     const lines = [
       game.i18n.format("WWN.Spell.castLine", { level: spell.system.level }),
       game.i18n.format("WWN.Spell.castsLeft", { value: this.system.casting.left, max: this.system.casting.max })
     ];
-    if (targets.length) lines.push(game.i18n.format("WWN.Spell.targets", { names: targets.join(", ") }));
-    return postNotice({
-      actor: this, label: spell.name, lines, body: description,
-      hook: "wwn.spell", data: { item: spell, targets: [...game.user.targets] }
-    });
+    return postSpellCard(this, spell, lines);
   }
 
   /** Reclaim one point of indefinitely Committed Effort. */

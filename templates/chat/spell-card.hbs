@@ -1,0 +1,45 @@
+<div class="wwn-auto wwn-card spell-card">
+  <header class="card-header"><h3>{{label}}</h3></header>
+  {{#if lines.length}}<ul class="notice-lines">{{#each lines}}<li>{{{this}}}</li>{{/each}}</ul>{{/if}}
+  {{#if damage}}
+  <div class="card-rolls">
+    <div class="card-roll" data-tooltip="{{damage.formula}}">
+      <span class="roll-label">{{localize "WWN.Attack.damage"}}</span>
+      <span class="roll-total">{{damage.total}}</span>
+    </div>
+    {{#if save}}
+    <div class="card-roll">
+      <span class="roll-label">{{localize "WWN.Spell.save"}}</span>
+      <span class="roll-total small">{{saveName}}{{#if onSaveLabel}} · {{onSaveLabel}}{{/if}}</span>
+    </div>
+    {{/if}}
+  </div>
+  {{else if save}}
+  <p class="card-note">{{localize "WWN.Spell.save"}}: {{saveName}}{{#if onSaveLabel}} · {{onSaveLabel}}{{/if}}</p>
+  {{/if}}
+  {{#if hasTargets}}
+  <ol class="card-targets">
+    {{#each rows}}
+    <li class="card-target {{#if saved}}outcome-miss{{else}}outcome-hit{{/if}}">
+      <span class="target-name">{{name}}</span>
+      <span class="target-outcome">{{saveLabel}}{{#if ../damage}} · {{damage}}{{/if}}</span>
+      <span class="target-buttons">
+        {{#if ../save}}{{#unless saveLabel}}<button type="button" data-wwn-spell="save" data-index="{{index}}" data-tooltip="{{localize 'WWN.Spell.rollSave'}}"><i class="fa-solid fa-shield"></i></button>{{/unless}}{{/if}}
+        <span class="gm-only">
+        {{#if ../damage}}
+          {{#if applied}}
+            <span class="applied">{{localize "WWN.Attack.applied" amount=applied.amount}}</span>
+            <button type="button" data-wwn-spell="undo" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.undo'}}"><i class="fa-solid fa-rotate-left"></i></button>
+          {{else}}
+            <button type="button" data-wwn-spell="apply" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.apply'}}"><i class="fa-solid fa-heart-crack"></i></button>
+          {{/if}}
+        {{/if}}
+        {{#if ../hasEffects}}{{#unless effectsApplied}}<button type="button" data-wwn-spell="effects" data-index="{{index}}" data-tooltip="{{localize 'WWN.Spell.applyEffects'}}"><i class="fa-solid fa-bolt"></i></button>{{/unless}}{{/if}}
+        </span>
+      </span>
+    </li>
+    {{/each}}
+  </ol>
+  {{/if}}
+  {{#if description}}<details class="card-body"><summary>{{localize "WWN.Card.details"}}</summary>{{{description}}}</details>{{/if}}
+</div>
