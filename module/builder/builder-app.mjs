@@ -12,6 +12,7 @@ import { attributeModifier } from "../rules/attributes.mjs";
 import {
   activeSteps, baseAttributes, finalAttributes, initialState, resolveSkills, statResults, stepErrors
 } from "./state.mjs";
+import { itemInfo } from "./info.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
@@ -65,6 +66,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       toggleSpell: WwnCharacterBuilder.#onToggleSpell,
       toggleArt: WwnCharacterBuilder.#onToggleArt,
       rollHp: WwnCharacterBuilder.#onRollHp,
+      maxHp: WwnCharacterBuilder.#onMaxHp,
+      showInfo: WwnCharacterBuilder.#onShowInfo,
       rollSilver: WwnCharacterBuilder.#onRollSilver,
       finish: WwnCharacterBuilder.#onFinish
     }
@@ -80,10 +83,10 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
 
   async #loadContent() {
     if (this.content) return this.content;
-    const [backgrounds, classes, foci, spells, arts] = await Promise.all(
-      ["background", "class", "focus", "spell", "art"].map(t => gatherItems(t))
+    const [backgrounds, classes, foci, spells, arts, skills] = await Promise.all(
+      ["background", "class", "focus", "spell", "art", "skill"].map(t => gatherItems(t))
     );
-    this.content = { backgrounds, classes, foci, spells, arts };
+    this.content = { backgrounds, classes, foci, spells, arts, skills };
     return this.content;
   }
 
@@ -133,6 +136,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const spellChoices = this.#spellChoices();
     const artChoices = this.#artChoices();
     const errorCtx = this.#errorContext;
+    const currentScores = finalAttributes(s);
+    const skillUuid = name => content.skills.find(k => k.name.toLowerCase() === String(name ?? "").toLowerCase())?.uuid ?? null;
     const errors = stepErrors(s.step, s, errorCtx).map(e => game.i18n.localize(e));
     const final = finalAttributes(s);
     const summary = classSummary(s.classes);
@@ -178,9 +183,10 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
         points: allocationPoints(r.parsed.amount, s.statAlloc[r.index]).map((picked, slot) => ({
           slot, number: slot + 1,
           choices: poolAttributes(r.parsed.pool).map(k => ({
-            key: k, label: CONFIG.WWN.attributes[k], selected: k === picked
+            key: k, label: CONFIG.WWN.attributes[k], selected: k === picked, current: currentScores?.[k] ?? "?"
           }))
-        }))
+        })),
+        choices: poolAttributes(r.parsed.pool).map(k => ({ key: k, label: CONFIG.WWN.attributes[k], current: currentScores?.[k] ?? "?" }))
       })),
       classes: content.classes.map(c => ({ ...c, selected: s.classes.some(x => x.uuid === c.uuid) })),
       summary,
@@ -189,9 +195,10 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       focusSpent: s.foci.reduce((n, f) => n + f.levels, 0),
       foci: content.foci.filter(f => !s.foci.some(x => x.uuid === f.uuid)),
       chosenFoci: s.foci.map((f, i) => ({ ...f, index: i })),
-      skills: resolved.skills,
+      skills: resolved.skills.map(k => ({ ...k, uuid: skillUuid(k.name) })),
       pendingSkills: resolved.pending.map(p => ({
         ...p,
+        chosenUuid: p.chosen ? skillUuid(p.chosen) : null,
         label: game.i18n.format(p.replaces ? "WWN.Builder.skillReplace" : `WWN.Builder.source.${p.source}`, { skill: p.replaces ?? "" })
       })),
       spellChoices: spellChoices.map(sp => ({ ...sp, selected: s.spells.some(x => x.uuid === sp.uuid) })),
@@ -208,7 +215,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       grantedArts: summary.grantedArts,
       hpFormula: final && s.classes.length ? hitPointFormula(1, s.classes, final.con) : "",
       silverFormula: STARTING_SILVER_FORMULA,
-      noContent: !content.backgrounds.length && !content.classes.length
+      noContent: !content.backgrounds.length && !content.classes.length,
+      allowMaxHp: game.settings.get("wwn-auto", "maxHpFirstLevel"),
+      info: await itemInfo(this.infoUuid)
     });
     return context;
   }
@@ -224,6 +233,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     if (data.assign) Object.assign(s.attributes.assign, data.assign);
     if (data.background !== undefined && data.background !== s.background?.uuid) {
       await this.#setBackground(data.background);
+      this.infoUuid = data.background || null;
     }
     if (data.skillMethod && data.skillMethod !== s.skillMethod) {
       s.skillMethod = data.skillMethod;
@@ -396,6 +406,20 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       flavor: game.i18n.format("WWN.Builder.rolledHp", { hp: this.build.hp })
     });
+    this.render();
+  }
+
+  /** Take the most the starting hit point roll could give, when the world allows it. */
+  static async #onMaxHp() {
+    const final = finalAttributes(this.build);
+    if (!final || !this.build.classes.length || !game.settings.get("wwn-auto", "maxHpFirstLevel")) return;
+    const roll = await new Roll(hitPointFormula(1, this.build.classes, final.con)).evaluate({ maximize: true });
+    this.build.hp = startingHp(roll.total);
+    this.render();
+  }
+
+  static #onShowInfo(event, target) {
+    this.infoUuid = target.dataset.uuid || null;
     this.render();
   }
 

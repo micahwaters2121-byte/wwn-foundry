@@ -11,7 +11,8 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       itemCreate: WwnActorSheet.#onItemCreate,
       itemEdit: WwnActorSheet.#onItemEdit,
       itemDelete: WwnActorSheet.#onItemDelete,
-      rollSave: WwnActorSheet.#onRollSave
+      rollSave: WwnActorSheet.#onRollSave,
+      toggleSummary: WwnActorSheet.#onToggleSummary
     }
   };
 
@@ -83,6 +84,18 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       content: `<p>${game.i18n.format("WWN.Item.deleteConfirm", { name: item.name })}</p>`
     });
     if (ok) await item.delete();
+  }
+
+  /** Show or hide an item's description under its row, remembered across re-renders. */
+  static #onToggleSummary(event, target) {
+    const row = target.closest("[data-item-id]");
+    if (!row) return;
+    this._expanded ??= new Set();
+    const id = row.dataset.itemId;
+    const open = !this._expanded.has(id);
+    if (open) this._expanded.add(id);
+    else this._expanded.delete(id);
+    row.querySelector(".item-summary")?.classList.toggle("open", open);
   }
 
   static #onRollSave(event, target) {

@@ -8,11 +8,6 @@
     <label class="effort-slot">{{localize "WWN.Effort.day"}} <input type="number" name="system.effort.day" value="{{system.effort.day}}" min="0"></label>
     <label class="effort-slot">{{localize "WWN.Effort.indefinite"}} <input type="number" name="system.effort.indefinite" value="{{system.effort.indefinite}}" min="0">
       {{#if system.effort.indefinite}}<a data-action="reclaimEffort" data-tooltip="{{localize 'WWN.Effort.reclaim'}}"><i class="fa-solid fa-hand-holding"></i></a>{{/if}}</label>
-    <div class="rest-controls">
-      <button type="button" data-action="endScene"><i class="fa-solid fa-hourglass-end"></i> {{localize "WWN.Rest.endScene"}}</button>
-      <button type="button" data-action="rest"><i class="fa-solid fa-bed"></i> {{localize "WWN.Rest.night"}}</button>
-      <label class="check"><input type="checkbox" name="system.frail" {{checked system.frail}}> {{localize "WWN.Frail"}}</label>
-    </div>
   </div>
   {{#if system.casting}}
   <div class="casting-panel">
@@ -34,7 +29,7 @@
       {{#each spells}}
       <li class="item-row" data-item-id="{{id}}">
         <img class="item-img rollable" src="{{img}}" alt="" data-action="castSpell" data-tooltip="{{localize 'WWN.Spell.cast'}}">
-        <a class="item-name" data-action="castSpell" data-tooltip="{{localize 'WWN.Spell.cast'}}">{{name}}</a>
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
         <span class="col strong">{{system.level}}</span>
         <span class="col wide"><a data-action="togglePrepared" data-tooltip="{{localize 'WWN.Spell.togglePrepared'}}">{{#if system.prepared}}<i class="fa-solid fa-book-open gold"></i>{{else}}<i class="fa-regular fa-circle"></i>{{/if}}</a></span>
         <span class="item-controls">
@@ -42,6 +37,7 @@
           <a data-action="itemEdit" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
           <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
         </span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
       </li>
       {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
     </ol>
@@ -54,7 +50,7 @@
       {{#each arts}}
       <li class="item-row" data-item-id="{{id}}">
         <img class="item-img rollable" src="{{img}}" alt="" data-action="useArt" data-tooltip="{{localize 'WWN.Effort.use'}}">
-        <a class="item-name" data-action="useArt" data-tooltip="{{localize 'WWN.Effort.use'}}">{{name}}</a>
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
         <span class="col wide">{{system.tradition}}</span>
         <span class="col wide">{{#unless (eq system.effort "none")}}{{localize (lookup @root.config.effortCosts system.effort)}}{{else}}&mdash;{{/unless}}</span>
         <span class="item-controls">
@@ -62,6 +58,7 @@
           <a data-action="itemEdit" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
           <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
         </span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
       </li>
       {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
     </ol>

@@ -13,6 +13,14 @@ const SYSTEM = "wwn-auto";
 const COMBAT = ["punch", "shoot", "stab"];
 
 export function registerAdvancementSettings() {
+  game.settings.register(SYSTEM, "maxHpFirstLevel", {
+    name: "WWN.Settings.maxHp.name",
+    hint: "WWN.Settings.maxHp.hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true
+  });
   game.settings.register(SYSTEM, "xpTrack", {
     name: "WWN.Settings.xpTrack.name",
     hint: "WWN.Settings.xpTrack.hint",
@@ -52,7 +60,8 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       raiseSkill: WwnAdvancement.#onRaiseSkill,
       newSkill: WwnAdvancement.#onNewSkill,
       boostAttribute: WwnAdvancement.#onBoostAttribute,
-      takeFocus: WwnAdvancement.#onTakeFocus
+      takeFocus: WwnAdvancement.#onTakeFocus,
+      finish: WwnAdvancement.#onFinish
     }
   };
 
@@ -97,7 +106,11 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       boost,
       focusPicks: adv.focusPicks,
       fociToRaise: ownedFoci.filter(f => f.system.level < 2).map(f => ({ uuid: f.uuid, id: f.id, name: f.name, owned: true })),
-      fociNew: this.foci.filter(f => !ownedFoci.some(o => o.name === f.name))
+      fociNew: this.foci.filter(f => !ownedFoci.some(o => o.name === f.name)),
+      // Nothing left to spend: no focus picks, and no skill or attribute purchase is affordable.
+      allDone: !canLevelUp(sys.level, sys.xp, track) && adv.focusPicks === 0
+        && !skills.some(k => k.can) && !payFor(skillRaiseCost(-1), pools).ok
+        && !(boostPay?.ok)
     });
     return context;
   }
@@ -197,6 +210,10 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** Spend a Focus pick: raise an owned Focus to level 2, or add a new one. */
+  static #onFinish() {
+    return this.close();
+  }
+
   static async #onTakeFocus(event, target) {
     const actor = this.actor;
     if (actor.system.advancement.focusPicks < 1) return ui.notifications.warn(game.i18n.localize("WWN.Advance.noFocus"));

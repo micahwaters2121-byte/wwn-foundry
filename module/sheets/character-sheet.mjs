@@ -13,9 +13,10 @@ export class WwnCharacterSheet extends WwnActorSheet {
     actions: {
       rollSkill: WwnCharacterSheet.#onRollSkill,
       rollAttack: WwnCharacterSheet.#onRollAttack,
-      toggleLocation: WwnCharacterSheet.#onToggleLocation,
+      setLocation: WwnCharacterSheet.#onSetLocation,
       useArt: WwnCharacterSheet.#onUseArt,
       castSpell: WwnCharacterSheet.#onCastSpell,
+      toggleFrail: WwnCharacterSheet.#onToggleFrail,
       togglePrepared: WwnCharacterSheet.#onTogglePrepared,
       reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
       endScene: WwnCharacterSheet.#onEndScene,
@@ -46,6 +47,26 @@ export class WwnCharacterSheet extends WwnActorSheet {
       labelPrefix: "WWN.Tab"
     }
   };
+
+  /** Characters with no spellcasting or Effort class, spells or arts don't need the Magic tab. */
+  get hasMagic() {
+    const items = this.document.items;
+    return !!this.document.system.casting
+      || items.some(i => i.type === "spell" || i.type === "art" || (i.type === "class" && (i.system.spellcaster || i.system.effortSkill)));
+  }
+
+  _configureRenderParts(options) {
+    const parts = super._configureRenderParts(options);
+    if (!this.hasMagic) delete parts.magic;
+    return parts;
+  }
+
+  _prepareTabs(group) {
+    if (group === "primary" && !this.hasMagic && this.tabGroups.primary === "magic") this.tabGroups.primary = "main";
+    const tabs = super._prepareTabs(group);
+    if (group === "primary" && !this.hasMagic) delete tabs.magic;
+    return tabs;
+  }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -81,6 +102,14 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.canLevelUp = canLevelUp(context.system.level, context.system.xp, xpTrack());
     context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;
     context.enrichedBiography = await this._enrich(context.system.details.biography);
+    // Descriptions shown when a spell, art, focus or feature name is clicked.
+    context.summaries = {};
+    for (const item of [...context.spells, ...context.arts, ...context.foci, ...context.features]) {
+      let html = item.system.description ?? "";
+      if (item.type === "focus") html += [item.system.levels?.one, item.system.levels?.two].filter(Boolean).join("");
+      context.summaries[item.id] = await this._enrich(html || `<p>${game.i18n.localize("WWN.NoDescription")}</p>`);
+    }
+    context.expanded = Object.fromEntries([...(this._expanded ?? [])].map(id => [id, true]));
     return context;
   }
 
@@ -98,6 +127,10 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   static #onCastSpell(event, target) {
     return this.document.castSpell(this._itemFromEvent(target)?.id);
+  }
+
+  static #onToggleFrail() {
+    return this.document.update({ "system.frail": !this.document.system.frail });
   }
 
   static #onTogglePrepared(event, target) {
@@ -129,10 +162,11 @@ export class WwnCharacterSheet extends WwnActorSheet {
     return new WwnCharacterBuilder(this.document).render(true);
   }
 
-  static #onToggleLocation(event, target) {
+  static #onSetLocation(event, target) {
     const item = this._itemFromEvent(target);
-    if (!item) return;
-    const next = { readied: "stowed", stowed: "other", other: "readied" }[item.system.location] ?? "stowed";
-    return item.update({ "system.location": next });
+    const location = target.dataset.location;
+    if (!item || !location || item.system.location === location) return;
+    return item.update({ "system.location": location });
   }
+
 }

@@ -12,11 +12,13 @@ import { registerAttackCards } from "./combat/attack-card.mjs";
 import { registerCombat } from "./combat/combat.mjs";
 import { registerSecrecySetting } from "./secrecy.mjs";
 import { registerAnimationBridge } from "./animation/bridge.mjs";
+import { registerDefeat } from "./combat/defeat.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 
 const PARTIALS = [
   "systems/wwn-auto/templates/actor/inventory-list.hbs",
-  "systems/wwn-auto/templates/actor/sheet-search.hbs"
+  "systems/wwn-auto/templates/actor/sheet-search.hbs",
+  "systems/wwn-auto/templates/actor/item-summary.hbs"
 ];
 
 Hooks.once("init", async () => {
@@ -27,6 +29,7 @@ Hooks.once("init", async () => {
   registerCombat();
   registerSecrecySetting();
   registerAnimationBridge();
+  registerDefeat();
   registerAdvancementSettings();
   CONFIG.Actor.documentClass = WwnActor;
 

@@ -472,3 +472,81 @@
 .wwn-auto .casting-panel .pill.over { border-color: var(--wwn-bad); }
 .wwn-card .card-body { margin-top: 6px; }
 .wwn-card .card-body summary { cursor: pointer; color: var(--wwn-gold); }
+
+/* Header quick buttons */
+.wwn-auto .header-buttons .button-gap { width: 6px; }
+.wwn-auto .icon-button.toggle.on { background: var(--wwn-bad); border-color: #e07a6a; color: #fff; }
+
+/* Item descriptions that open under their row */
+.wwn-auto .item-row { flex-wrap: wrap; }
+.wwn-auto .item-summary {
+  display: none; flex-basis: 100%; margin: 2px 6px 6px 0; padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.3); border-left: 2px solid var(--wwn-gold); border-radius: 0 4px 4px 0;
+  font-size: 13px; line-height: 1.4; white-space: normal;
+}
+.wwn-auto .item-summary.open { display: block; }
+.wwn-auto .item-summary p { margin: 0 0 6px; }
+
+/* Item sheets scroll as a whole */
+.wwn-auto.item .window-content { overflow: hidden; }
+.wwn-auto.item .item-sheet-inner { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.wwn-auto.item .item-body { flex: 1; min-height: 0; overflow-y: auto; }
+.wwn-auto.item prose-mirror { min-height: 120px; height: auto; }
+
+/* Every chat message in a WWN world gets the black-and-gold card look,
+   including plain dice rolls, initiative and whispers from other modules. */
+body.system-wwn-auto #chat .chat-message,
+body.system-wwn-auto .chat-popout .chat-message,
+body.system-wwn-auto #chat-notifications .chat-message {
+  --wwn-gold: #c9a34a; --wwn-gold-bright: #ecc979; --wwn-gold-deep: #7a5c1e; --wwn-gold-line: rgba(201, 163, 74, 0.35);
+  background: linear-gradient(180deg, #1b1a1f, #0e0e10);
+  color: #ece6d6; border: 1px solid var(--wwn-gold-deep); border-radius: 6px;
+}
+body.system-wwn-auto .chat-message .message-header .message-sender { color: var(--wwn-gold-bright); }
+body.system-wwn-auto .chat-message .message-header { color: #a39b88; }
+body.system-wwn-auto .chat-message.whisper { border-style: dashed; }
+body.system-wwn-auto .chat-message .flavor-text {
+  margin: 0 0 6px; padding: 4px 8px; border-radius: 4px;
+  background: linear-gradient(90deg, #8c6a22, #3a2c10); color: #fff6dd;
+  font-family: "Modesto Condensed", "Palatino Linotype", serif; font-variant: small-caps; font-size: 16px;
+}
+body.system-wwn-auto .chat-message .dice-roll .dice-formula,
+body.system-wwn-auto .chat-message .dice-roll .dice-total {
+  background: rgba(0, 0, 0, 0.35); color: #fff; border: 1px solid var(--wwn-gold-line); border-radius: 6px; box-shadow: none;
+}
+body.system-wwn-auto .chat-message .dice-roll .dice-total { font-size: 22px; font-weight: 700; }
+body.system-wwn-auto .chat-message .dice-roll .dice-total.critical { color: var(--wwn-gold-bright); }
+body.system-wwn-auto .chat-message .dice-roll .dice-total.fumble { color: #e07a6a; }
+body.system-wwn-auto .chat-message .dice-tooltip .part-header,
+body.system-wwn-auto .chat-message .dice-tooltip .tooltip-part { background: rgba(0, 0, 0, 0.3); border-color: var(--wwn-gold-line); }
+body.system-wwn-auto .chat-message a.content-link,
+body.system-wwn-auto .chat-message a.inline-roll { background: rgba(201, 163, 74, 0.15); border-color: var(--wwn-gold-line); color: #ece6d6; }
+
+/* Builder info panel */
+.wwn-builder .builder-main { flex: 1; min-height: 0; display: flex; }
+.wwn-builder .builder-main .builder-step { flex: 1; min-width: 0; }
+.wwn-builder .builder-info {
+  flex: 0 0 270px; overflow-y: auto; padding: 12px; background: var(--wwn-black); border-left: 1px solid var(--wwn-gold-deep);
+}
+.wwn-builder .builder-info header { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.wwn-builder .builder-info header img { width: 40px; height: 40px; border: 1px solid var(--wwn-gold-line); border-radius: 4px; }
+.wwn-builder .builder-info header div { flex: 1; min-width: 0; }
+.wwn-builder .builder-info h3 { margin: 0; border: none; color: var(--wwn-gold-bright); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 18px; }
+.wwn-builder .builder-info h4 { color: var(--wwn-gold); margin: 8px 0 2px; }
+.wwn-builder .info-body { font-size: 13px; line-height: 1.45; }
+.wwn-builder .pick-list .info { color: var(--wwn-gold); padding: 0 4px; }
+.wwn-builder .pick-list .info:hover { color: var(--wwn-gold-bright); }
+.wwn-builder a.info.inline { color: var(--wwn-gold); font-size: 12px; }
+.wwn-builder a.pill[data-action] { cursor: pointer; }
+.wwn-builder .current-scores { margin: 0 0 4px; }
+
+/* Inventory: pick where an item is kept */
+.wwn-auto .location-picker { display: inline-flex; border: 1px solid var(--wwn-gold-line); border-radius: 4px; overflow: hidden; }
+.wwn-auto .location-picker a { padding: 0 5px; line-height: 20px; color: var(--wwn-muted); }
+.wwn-auto .location-picker a + a { border-left: 1px solid var(--wwn-gold-line); }
+.wwn-auto .location-picker a.active { background: var(--wwn-gold); color: var(--wwn-black); }
+.wwn-auto .inventory .item-controls, .wwn-auto [data-tab="inventory"] .item-controls { width: auto; opacity: 1; }
+
+/* Advancement finish */
+.wwn-advancement .advance-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px;
+  background: var(--wwn-black); border-top: 1px solid var(--wwn-gold-deep); }

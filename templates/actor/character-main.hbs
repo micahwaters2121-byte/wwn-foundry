@@ -46,9 +46,10 @@
       <ol class="item-list">
         {{#each foci}}
         <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="itemEdit">{{name}}</a>
+          <a class="item-name" data-action="toggleSummary">{{name}}</a>
           <span class="col strong">{{system.level}}</span>
-          <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+          <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
         </li>
         {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
       </ol>
@@ -64,8 +65,9 @@
         {{/each}}
         {{#each features}}
         <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="itemEdit">{{name}}</a>
-          <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+          <a class="item-name" data-action="toggleSummary">{{name}}</a>
+          <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
         </li>
         {{/each}}
       </ol>
