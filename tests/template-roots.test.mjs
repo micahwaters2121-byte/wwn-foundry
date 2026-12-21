@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+/**
+ * Foundry's HandlebarsApplicationMixin requires every template part to render
+ * exactly one root element. Count top-level elements after removing
+ * Handlebars expressions.
+ */
+const VOID = new Set(["img", "input", "br", "hr", "meta", "link"]);
+
+function topLevelElements(source) {
+  const html = source.replace(/{{!--[\s\S]*?--}}/g, "").replace(/{{[\s\S]*?}}/g, "");
+  let depth = 0;
+  let roots = 0;
+  for (const [, closing, name, selfClose] of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)[^>]*?(\/?)>/g)) {
+    if (closing) { depth--; continue; }
+    if (depth === 0) roots++;
+    if (!VOID.has(name.toLowerCase()) && !selfClose) depth++;
+  }
+  return roots;
+}
+
+const PARTS = [
+  "templates/actor/character-header.hbs",
+  "templates/actor/character-main.hbs",
+  "templates/actor/character-inventory.hbs",
+  "templates/actor/character-magic.hbs",
+  "templates/actor/character-biography.hbs",
+  "templates/actor/npc-sheet.hbs",
+  "templates/item/item-sheet.hbs"
+];
+
+describe("template parts", () => {
+  for (const file of PARTS) {
+    it(`${file} has a single root element`, () => {
+      expect(topLevelElements(readFileSync(file, "utf8"))).toBe(1);
+    });
+  }
+});
