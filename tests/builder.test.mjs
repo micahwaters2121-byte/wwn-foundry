@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addSkillPick, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
+  addSkillPick, bonusSkillOptions, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
   parseTableEntry, startingFocusPicks, startingHp, validFocusPicks, validStatAllocation
 } from "../module/rules/builder.mjs";
 import {
@@ -227,5 +227,16 @@ describe("starting arts", () => {
     const s = initialState();
     s.classes = [healer, pWarrior];
     expect(stepErrors("magic", s, { artsAvailable: 0 })).toEqual([]);
+  });
+});
+
+describe("bonusSkillOptions", () => {
+  it("is null for a single skill", () => expect(bonusSkillOptions("Notice", SKILLS)).toBeNull());
+  it("splits X or Y", () => expect(bonusSkillOptions("Punch or Stab", SKILLS)).toEqual(["Punch", "Stab"]));
+  it("lists non-combat skills", () => {
+    const o = bonusSkillOptions("Any Non-combat", [...SKILLS, "Magic"]);
+    expect(o).toContain("Notice");
+    expect(o).not.toContain("Magic");
+    expect(o).not.toContain("Shoot");
   });
 });

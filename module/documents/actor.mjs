@@ -1,6 +1,6 @@
 import { rollAttack } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
-import { parseShock } from "../rules/attack.mjs";
+import { parseShock, resolveWeaponShock } from "../rules/attack.mjs";
 import {
   commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, reclaimEffort,
   saveSucceeds, skillCheckSucceeds
@@ -130,35 +130,39 @@ export class WwnActor extends Actor {
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */
   async rollNpcAttack() {
-    const damageFormula = await this.npcDamageFormula();
-    if (!damageFormula) return null;
+    const parts = await this.npcAttackParts();
+    if (!parts) return null;
     return rollAttack({
       actor: this, label: `${this.name}: ${game.i18n.localize("WWN.NPC.attack")}`,
       hitBonus: this.system.attackBonus,
-      damageFormula,
-      shock: parseShock(this.system.shock)
+      damageFormula: parts.damageFormula,
+      shock: parts.shock
     });
   }
 
   /**
-   * The stat line's damage as a rollable formula. "Wpn" means the creature's
-   * weapon: an owned weapon item's die if it has one, otherwise the GM is asked.
-   * Anything else that can't be rolled is also put to the GM. Null if cancelled.
+   * The stat line's damage and Shock, ready to roll. "Wpn" means the creature's
+   * weapon: an owned weapon item's damage and Shock if it has one, otherwise the
+   * GM is asked for them once. Damage that still can't be rolled is also put to
+   * the GM. Null if cancelled.
    */
-  async npcDamageFormula() {
+  async npcAttackParts() {
     let formula = String(this.system.damage || "1d6").trim();
-    if (/wpn/i.test(formula)) {
+    let shock = parseShock(this.system.shock);
+    if (/wpn/i.test(formula) || shock?.weapon) {
       const weapon = this.items.find(i => i.type === "weapon");
-      const die = weapon?.system.damage || await promptFormula(this.name,
-        game.i18n.format("WWN.NPC.weaponDiePrompt", { damage: formula }), "1d8");
-      if (!die) return null;
-      formula = formula.replace(/wpn/gi, `(${die})`);
+      const answer = weapon
+        ? { die: weapon.system.damage, shock: weapon.system.shock }
+        : await promptWeapon(this.name, formula, this.system.shock);
+      if (!answer) return null;
+      formula = formula.replace(/wpn/gi, `(${answer.die})`);
+      shock = resolveWeaponShock(shock, answer.shock);
     }
     if (!Roll.validate(formula)) {
       formula = await promptFormula(this.name,
         game.i18n.format("WWN.NPC.damagePrompt", { damage: this.system.damage }), "1d6");
     }
-    return formula || null;
+    return formula ? { damageFormula: formula, shock } : null;
   }
 
   /** Morale check: 2d6, the creature breaks if it rolls over its Morale. */
@@ -265,6 +269,28 @@ async function promptArtUse(art, duration, available) {
     ok: {
       label: game.i18n.localize("WWN.Effort.useButton"),
       callback: (event, button) => button.form.elements.duration.value
+    }
+  });
+}
+
+/** Ask for the weapon an NPC's "Wpn" stat line stands for: its die and Shock. */
+async function promptWeapon(title, damage, shock) {
+  return foundry.applications.api.DialogV2.prompt({
+    window: { title },
+    content: `<div class="wwn-auto wwn-dialog">
+      <p class="hint">${game.i18n.format("WWN.NPC.weaponPrompt", { damage, shock: shock || "-" })}</p>
+      <label>${game.i18n.localize("WWN.NPC.weaponDie")} <input type="text" name="die" value="1d8" autofocus></label>
+      <label>${game.i18n.localize("WWN.NPC.weaponShock")} <input type="text" name="shock" value="2/15" placeholder="2/15"></label>
+    </div>`,
+    rejectClose: false,
+    ok: {
+      label: game.i18n.localize("WWN.Check.roll"),
+      callback: (event, button) => {
+        const die = button.form.elements.die.value.trim();
+        if (!Roll.validate(die)) return null;
+        const parsed = parseShock(button.form.elements.shock.value);
+        return { die, shock: parsed && !parsed.weapon ? parsed : null };
+      }
     }
   });
 }

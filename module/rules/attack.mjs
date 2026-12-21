@@ -12,10 +12,18 @@
 /**
  * Parse an NPC Shock entry such as "2/13", "2/AC 13", "1/-" or "-".
  * A dash after the slash means the Shock applies against any AC (ac: null).
- * @returns {{value:number, ac:number|null}|null}
+ * "Wpn", "Wpn+1" or "Wpn+4/-" mean the creature's weapon Shock plus a bonus:
+ * those return {weapon: true, bonus, ac} with ac only when the entry gives one.
+ * @returns {{value:number, ac:number|null}|{weapon:true, bonus:number, ac?:number|null}|null}
  */
 export function parseShock(text) {
-  const str = String(text ?? "");
+  const str = String(text ?? "").trim();
+  const wpn = str.match(/^wpn\s*([+-]\s*\d+)?\s*(?:\/\s*(?:AC\s*)?(\d+|[-\u2013\u2014]))?$/i);
+  if (wpn) {
+    const out = { weapon: true, bonus: wpn[1] ? Number(wpn[1].replace(/\s/g, "")) : 0 };
+    if (wpn[2]) out.ac = /\d/.test(wpn[2]) ? Number(wpn[2]) : null;
+    return out;
+  }
   const match = str.match(/(\d+)\s*\/\s*(?:AC\s*)?(\d+)/i);
   if (match) return { value: Number(match[1]), ac: Number(match[2]) };
   const any = str.match(/(\d+)\s*\/\s*[-–—]/);
@@ -59,4 +67,15 @@ export function scaleDamage(amount, multiplier) {
 /** New HP after damage (positive) or healing (negative), clamped to 0..max. */
 export function applyHp({ value, max }, amount) {
   return Math.min(max, Math.max(0, value - amount));
+}
+
+/**
+ * Turn a weapon-based NPC Shock into a plain one, using the weapon's Shock.
+ * @param {{weapon:true, bonus:number, ac?:number|null}} shock
+ * @param {{value:number, ac:number}|null} weaponShock
+ */
+export function resolveWeaponShock(shock, weaponShock) {
+  if (!shock?.weapon) return shock;
+  if (!weaponShock || weaponShock.value <= 0) return null;
+  return { value: weaponShock.value + shock.bonus, ac: "ac" in shock ? shock.ac : weaponShock.ac };
 }

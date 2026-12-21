@@ -5,7 +5,7 @@ import {
   attributeBoostCost, canLevelUp, focusSkillGrant, gainsFocus, payFor, skillPointsGained,
   skillRaiseCost, xpForLevel
 } from "../rules/advancement.mjs";
-import { classSummary, hitPointFormula, levelUpHp, skillKey } from "../rules/builder.mjs";
+import { bonusSkillOptions, classSummary, hitPointFormula, levelUpHp, skillKey } from "../rules/builder.mjs";
 import { gatherItems } from "./builder-app.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -216,7 +216,20 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
-  async #grantFocusSkill(name) {
+  async #grantFocusSkill(entry) {
+    // A choice ("Punch or Stab", "Any Non-combat") asks which skill to take.
+    let name = entry;
+    const options = bonusSkillOptions(entry, CONFIG.WWN.skills);
+    if (options) {
+      name = await foundry.applications.api.DialogV2.prompt({
+        window: { title: game.i18n.localize("WWN.Focus.bonusSkill") },
+        content: `<div class="wwn-auto wwn-dialog"><label>${game.i18n.localize("WWN.Focus.chooseSkill")}
+          <select name="skill">${options.map(o => `<option value="${o}">${o}</option>`).join("")}</select></label></div>`,
+        rejectClose: false,
+        ok: { callback: (event, button) => button.form.elements.skill.value }
+      });
+      if (!name) return;
+    }
     const skill = this.actor.items.find(i => i.type === "skill" && skillKey(i.name) === skillKey(name));
     const { level, credit } = focusSkillGrant(skill?.system.level ?? -1);
     if (skill) await skill.update({ "system.level": level });
