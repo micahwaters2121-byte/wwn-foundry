@@ -1,4 +1,4 @@
-import { int, pool, str } from "./fields.mjs";
+import { int, num, pool, str } from "./fields.mjs";
 
 const { HTMLField } = foundry.data.fields;
 
@@ -9,7 +9,7 @@ const { HTMLField } = foundry.data.fields;
 export class NpcData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
-      hd: int(1, { min: 0 }),
+      hd: num(1, { min: 0 }),
       hp: pool(4, 4),
       ac: int(10),
       attackBonus: int(1),
