@@ -107,7 +107,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const lists = new Set(this.build.classes.map(c => artList(c)).filter(Boolean));
     const granted = new Set(classSummary(this.build.classes).grantedArts.map(n => n.toLowerCase()));
     return (this.content?.arts ?? []).filter(a =>
-      lists.has(String(a.system.tradition ?? "").toLowerCase()) && !granted.has(a.name.toLowerCase()));
+      lists.has(String(a.system.tradition ?? "").toLowerCase()) && !granted.has(baseArtName(a.name)));
   }
 
   get #errorContext() {
@@ -416,6 +416,11 @@ function artList(c) {
   return String(c.artTradition || c.name.replace(/^Partial\s+/i, "")).trim().toLowerCase();
 }
 
+/** An art's name without a "(Tradition)" suffix, lower-cased: "Healing Touch (Healer)" → "healing touch". */
+function baseArtName(name) {
+  return String(name).replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase();
+}
+
 /** Copy a compendium or world item into plain creation data. */
 async function itemData(uuid, overrides = {}) {
   const doc = await fromUuid(uuid);
@@ -441,7 +446,7 @@ export async function applyBuild(actor, state, allSkills) {
   const artDocs = await gatherItems("art");
   for (const c of state.classes) {
     for (const name of splitList(c.grantedArts)) {
-      const candidates = artDocs.filter(a => a.name.toLowerCase() === name.toLowerCase());
+      const candidates = artDocs.filter(a => baseArtName(a.name) === name.toLowerCase());
       const match = candidates.find(a => String(a.system.tradition ?? "").toLowerCase() === artList(c)) ?? candidates[0];
       if (match) items.push(await itemData(match.uuid));
     }
