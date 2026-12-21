@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addSkillPick, bonusSkillOptions, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
+  addSkillPick, artPicksByList, bonusSkillOptions, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
   parseTableEntry, startingFocusPicks, startingHp, validFocusPicks, validStatAllocation
 } from "../module/rules/builder.mjs";
 import {
@@ -220,13 +220,23 @@ describe("starting arts", () => {
     const s = initialState();
     s.classes = [healer, pWarrior];
     expect(stepErrors("magic", s)).toContain("WWN.Builder.error.arts");
-    s.arts = [{ uuid: "a", name: "Purge Ailment" }];
+    s.arts = [{ uuid: "a", name: "Purge Ailment", list: "healer" }];
     expect(stepErrors("magic", s)).toEqual([]);
   });
   it("needs no more arts than the list holds", () => {
     const s = initialState();
     s.classes = [healer, pWarrior];
-    expect(stepErrors("magic", s, { artsAvailable: 0 })).toEqual([]);
+    expect(stepErrors("magic", s, { artsAvailable: { healer: 0 } })).toEqual([]);
+  });
+  it("gives each partial class its own pick", () => {
+    const s = initialState();
+    const elementalist = { ...pMage, name: "Partial Elementalist", grantedArts: "Elemental Sparks", artPicks: 1 };
+    s.classes = [healer, elementalist];
+    expect(artPicksByList(s.classes)).toEqual({ healer: 1, elementalist: 1 });
+    s.arts = [{ uuid: "e1", list: "elementalist" }, { uuid: "e2", list: "elementalist" }];
+    expect(stepErrors("magic", s)).toContain("WWN.Builder.error.arts");
+    s.arts = [{ uuid: "e1", list: "elementalist" }, { uuid: "h1", list: "healer" }];
+    expect(stepErrors("magic", s, { spellsAvailable: 0 })).toEqual([]);
   });
 });
 

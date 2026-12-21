@@ -174,11 +174,12 @@
       {{#if grantedArts.length}}
       <p><strong>{{localize "WWN.Builder.grantedArts"}}:</strong> {{#each grantedArts}}<span class="pill">{{this}}</span> {{/each}}</p>
       {{/if}}
-      {{#if artsNeeded}}
-      <p class="hint">{{localize "WWN.Builder.artsHint" count=artsNeeded}}</p>
-      <p><strong>{{state.arts.length}} / {{artsNeeded}}</strong></p>
+      {{#each artGroups}}
+      <h3>{{label}}</h3>
+      <p class="hint">{{localize "WWN.Builder.artsHint" count=needed}}</p>
+      <p><strong>{{chosen}} / {{needed}}</strong></p>
       <ul class="pick-list">
-        {{#each artChoices}}
+        {{#each choices}}
         <li class="{{#if selected}}selected{{/if}}" data-uuid="{{uuid}}" data-action="toggleArt">
           <img src="{{img}}" alt="">
           <span class="name">{{name}}</span>
@@ -186,7 +187,7 @@
         </li>
         {{/each}}
       </ul>
-      {{/if}}
+      {{/each}}
     {{/if}}
 
     {{#if step.finish}}
