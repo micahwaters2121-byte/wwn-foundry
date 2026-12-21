@@ -16,6 +16,7 @@ import { registerDefeat } from "./combat/defeat.mjs";
 import { registerCombatActionExpiry } from "./combat/actions.mjs";
 import { registerSpellCards } from "./combat/spell-card.mjs";
 import { registerSplatter } from "./integrations/splatter.mjs";
+import { registerOrigins } from "./builder/origins.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 
 const PARTIALS = [
@@ -36,6 +37,7 @@ Hooks.once("init", async () => {
   registerCombatActionExpiry();
   registerSpellCards();
   registerSplatter();
+  registerOrigins();
   registerAdvancementSettings();
   CONFIG.Actor.documentClass = WwnActor;
 
@@ -53,7 +55,8 @@ Hooks.once("init", async () => {
     spell: models.SpellData,
     art: models.ArtData,
     feature: models.FeatureData,
-    background: models.BackgroundData
+    background: models.BackgroundData,
+    package: models.PackageData
   });
 
   const { DocumentSheetConfig } = foundry.applications.apps;

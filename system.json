@@ -91,6 +91,11 @@
         "htmlFields": [
           "description"
         ]
+      },
+      "package": {
+        "htmlFields": [
+          "description"
+        ]
       }
     }
   },

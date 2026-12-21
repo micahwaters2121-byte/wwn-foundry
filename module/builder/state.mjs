@@ -4,7 +4,8 @@
  */
 import {
   ATTRIBUTE_ORDER, STANDARD_ARRAY, addSkillPick, applyStatBonus, classSummary,
-  artPicksByList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation
+  artPicksByList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation,
+  silverAfterShopping
 } from "../rules/builder.mjs";
 
 export const STEPS = ["attributes", "background", "class", "foci", "skills", "magic", "finish"];
@@ -25,6 +26,9 @@ export function initialState() {
     arts: [],
     hp: null,
     silver: null,
+    gearMethod: "package",
+    packageUuid: "",
+    cart: [],
     name: "",
     goal: ""
   };
@@ -93,11 +97,13 @@ export function skillSlots(state) {
       if (slot) slots.push(slot);
     });
   }
+  // A bonus skill field may list several grants separated by ";" (e.g. "Know; Magic").
+  const grants = text => String(text ?? "").split(";").map(t => t.trim()).filter(Boolean);
   state.classes.forEach((c, i) => {
-    if (c.bonusSkill) slots.push(entryToSlot(`class${i}`, "class", c.bonusSkill));
+    grants(c.bonusSkill).forEach((g, j) => slots.push(entryToSlot(j ? `class${i}-${j}` : `class${i}`, "class", g)));
   });
   state.foci.forEach((f, i) => {
-    if (f.bonusSkill) slots.push(entryToSlot(`focus${i}`, "focus", f.bonusSkill));
+    grants(f.bonusSkill).forEach((g, j) => slots.push(entryToSlot(j ? `focus${i}-${j}` : `focus${i}`, "focus", g)));
   });
   slots.push({ id: "hobby", source: "hobby", choose: "any" });
   return slots.filter(Boolean);
@@ -142,7 +148,8 @@ export function resolveSkills(state, allSkills, combatSkills = ["Punch", "Shoot"
 }
 
 /** Problems that stop the player leaving a step. Empty when the step is done. */
-export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infinity, artsAvailable = {} } = {}) {
+export function stepErrors(step, state, ctx = {}) {
+  const { allSkills = [], spellsAvailable = Infinity, artsAvailable = {} } = ctx;
   const errors = [];
   switch (step) {
     case "attributes":
@@ -193,6 +200,8 @@ export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infi
     case "finish":
       if (state.hp === null) errors.push("WWN.Builder.error.hp");
       if (!state.name.trim()) errors.push("WWN.Builder.error.name");
+      if (state.gearMethod === "package" && ctx.packagesAvailable && !state.packageUuid) errors.push("WWN.Builder.error.package");
+      if (state.gearMethod === "silver" && state.silver !== null && !silverAfterShopping(state.silver, state.cart).affordable) errors.push("WWN.Builder.error.cart");
       break;
   }
   return errors;

@@ -81,6 +81,8 @@ export class FocusData extends BaseItemData {
       level: int(1, { min: 1, max: 2 }),
       combat: new BooleanField({ initial: false }),
       bonusSkill: str(),
+      // Ancestry for origin foci (e.g. "Elf"); blank for ordinary foci.
+      origin: str(),
       levels: new SchemaField({
         one: new HTMLField({ required: true, blank: true }),
         two: new HTMLField({ required: true, blank: true })
@@ -153,6 +155,22 @@ export class BackgroundData extends BaseItemData {
       quickSkills: entries(2),
       growth: entries(6),
       learning: entries(8)
+    };
+  }
+}
+
+/** A starting equipment package: items (by compendium uuid where known) and cash. */
+export class PackageData extends BaseItemData {
+  static defineSchema() {
+    return {
+      ...super.defineSchema(),
+      contents: new ArrayField(new SchemaField({
+        name: str(),
+        uuid: str(),
+        quantity: int(1, { min: 1 }),
+        location: choice(LOCATIONS, "stowed")
+      })),
+      silver: int(0, { min: 0 })
     };
   }
 }

@@ -206,16 +206,70 @@
     {{#if step.finish}}
       <h2>{{localize "WWN.Builder.step.finish"}}</h2>
       <label class="wide">{{localize "Name"}} <input type="text" name="name" value="{{state.name}}"></label>
+      {{#if nameCultures.length}}
+      <div class="choice-row name-roller">
+        <select name="nameCulture">{{#each nameCultures}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        <select name="nameKind">{{#each nameKinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        <button type="button" data-action="rollName"><i class="fa-solid fa-dice"></i> {{localize "WWN.Builder.rollName"}}</button>
+      </div>
+      {{/if}}
       <label class="wide">{{localize "WWN.Goal"}} <input type="text" name="goal" value="{{state.goal}}"></label>
       <div class="choice-row">
         <button type="button" data-action="rollHp"><i class="fa-solid fa-heart"></i> {{localize "WWN.Builder.rollHp"}} ({{hpFormula}})</button>
         {{#if allowMaxHp}}<button type="button" data-action="maxHp"><i class="fa-solid fa-heart-circle-plus"></i> {{localize "WWN.Builder.maxHp"}}</button>{{/if}}
         <strong>{{#if state.hp}}{{state.hp}} {{localize "WWN.HP"}}{{/if}}</strong>
       </div>
-      <div class="choice-row">
-        <button type="button" data-action="rollSilver"><i class="fa-solid fa-coins"></i> {{localize "WWN.Builder.rollSilver"}} ({{silverFormula}})</button>
-        <strong>{{#if state.silver}}{{state.silver}} sp{{/if}}</strong>
-      </div>
+      <fieldset class="gear-choice">
+        <legend>{{localize "WWN.Builder.startingGear"}}</legend>
+        <div class="choice-row">
+          {{#if hasPackages}}<label><input type="radio" name="gearMethod" value="package" {{checked gearPackage}}> {{localize "WWN.Builder.gearPackage"}}</label>{{/if}}
+          <label><input type="radio" name="gearMethod" value="silver" {{#unless gearPackage}}checked{{/unless}}> {{localize "WWN.Builder.gearSilver"}}</label>
+        </div>
+        {{#if gearPackage}}
+          <select name="packageUuid">
+            <option value="">{{localize "WWN.Builder.choosePackage"}}</option>
+            {{#each packages}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+          {{#if chosenPackage}}
+          <ul class="package-contents">
+            {{#each chosenPackage.contents}}<li>{{#if (gt quantity 1)}}{{quantity}} × {{/if}}{{name}}</li>{{/each}}
+            {{#if chosenPackage.silver}}<li><strong>{{chosenPackage.silver}} sp</strong></li>{{/if}}
+          </ul>
+          {{/if}}
+        {{else}}
+          <div class="choice-row">
+            <button type="button" data-action="rollSilver"><i class="fa-solid fa-coins"></i> {{localize "WWN.Builder.rollSilver"}} ({{silverFormula}})</button>
+            <strong>{{#if state.silver}}{{state.silver}} sp{{/if}}</strong>
+          </div>
+          {{#if state.silver}}
+          <div class="shop">
+            <div class="shop-list">
+              <input type="search" name="shopFilter" value="{{shopFilter}}" placeholder="{{localize 'WWN.Builder.shopSearch'}}">
+              <ol>
+                {{#each shop}}
+                <li class="{{#unless affordable}}dim{{/unless}}">
+                  <a class="info" data-action="showInfo" data-uuid="{{uuid}}"><i class="fa-solid fa-circle-info"></i></a>
+                  <span class="name">{{name}}</span><span class="hint">{{type}}</span>
+                  <span class="cost">{{cost}} sp</span>
+                  <button type="button" data-action="addToCart" data-uuid="{{uuid}}" {{#unless affordable}}disabled{{/unless}}><i class="fa-solid fa-plus"></i></button>
+                </li>
+                {{/each}}
+              </ol>
+            </div>
+            <div class="shop-cart">
+              <h4>{{localize "WWN.Builder.cart"}}</h4>
+              <ol>
+                {{#each cart}}
+                <li><span class="name">{{#if (gt quantity 1)}}{{quantity}} × {{/if}}{{name}}</span><span class="cost">{{cost}} sp</span>
+                  <button type="button" data-action="removeFromCart" data-index="{{index}}"><i class="fa-solid fa-minus"></i></button></li>
+                {{else}}<li class="hint">{{localize "WWN.Builder.cartEmpty"}}</li>{{/each}}
+              </ol>
+              <p><strong>{{localize "WWN.Builder.spent" total=shopping.total left=shopping.left}}</strong></p>
+            </div>
+          </div>
+          {{/if}}
+        {{/if}}
+      </fieldset>
       <p class="hint">{{localize "WWN.Builder.gearHint"}}</p>
       <table class="builder-table">
         {{#each attributes}}<tr><th>{{localize label}}</th><td>{{score}} ({{numberFormat mod sign=true}})</td></tr>{{/each}}

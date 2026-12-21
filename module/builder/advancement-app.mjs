@@ -1,6 +1,7 @@
 /**
  * Level-up guide and skill point spending. Opened from the character sheet.
  */
+import { allowedFoci, enabledOrigins } from "./origins.mjs";
 import {
   attributeBoostCost, canLevelUp, focusSkillGrant, gainsFocus, payFor, skillPointsGained,
   skillRaiseCost, xpForLevel
@@ -106,7 +107,7 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       boost,
       focusPicks: adv.focusPicks,
       fociToRaise: ownedFoci.filter(f => f.system.level < 2).map(f => ({ uuid: f.uuid, id: f.id, name: f.name, owned: true })),
-      fociNew: this.foci.filter(f => !ownedFoci.some(o => o.name === f.name)),
+      fociNew: allowedFoci(this.foci, enabledOrigins()).filter(f => !ownedFoci.some(o => o.name === f.name)),
       // Nothing left to spend: no focus picks, and no skill or attribute purchase is affordable.
       allDone: !canLevelUp(sys.level, sys.xp, track) && adv.focusPicks === 0
         && !skills.some(k => k.can) && !payFor(skillRaiseCost(-1), pools).ok
