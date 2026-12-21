@@ -77,5 +77,15 @@ export function applyHp({ value, max }, amount) {
 export function resolveWeaponShock(shock, weaponShock) {
   if (!shock?.weapon) return shock;
   if (!weaponShock || weaponShock.value <= 0) return null;
-  return { value: weaponShock.value + shock.bonus, ac: "ac" in shock ? shock.ac : weaponShock.ac };
+  return { value: weaponShock.value + shock.bonus, ac: "ac" in shock ? shock.ac : (weaponShock.ac > 0 ? weaponShock.ac : null) };
+}
+
+/**
+ * A weapon item's Shock as an attack uses it. Shock AC 0 stands for "-" (any AC),
+ * since no real weapon has a Shock AC of 0. Null when the weapon has no Shock.
+ * @param {{value:number, ac:number}} shock
+ */
+export function weaponItemShock(shock) {
+  if (!shock || shock.value <= 0) return null;
+  return { value: shock.value, ac: shock.ac > 0 ? shock.ac : null };
 }

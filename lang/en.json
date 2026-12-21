@@ -375,5 +375,6 @@
   "WWN.Effect.key.evasion": "Evasion save bonus",
   "WWN.Effect.key.mental": "Mental save bonus",
   "WWN.Effect.key.luck": "Luck save bonus",
-  "WWN.Effect.key.attribute": "An attribute score (swap str for dex, con, int, wis or cha)"
+  "WWN.Effect.key.attribute": "An attribute score (swap str for dex, con, int, wis or cha)",
+  "WWN.NPC.statAttack": "Attack (stat line)"
 }
