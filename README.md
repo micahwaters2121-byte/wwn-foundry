@@ -38,4 +38,4 @@ Push a tag such as `v0.1.0`. The Release workflow lints, tests, builds, zips the
 
 ## License
 
-Code is MIT licensed. *Worlds Without Number* is a trademark of Sine Nomine Publishing.
+All rights reserved. You may view the source and install the system for personal, non-commercial play; copying, modifying, redistributing or selling it is not permitted. See [LICENSE](LICENSE). *Worlds Without Number* is a trademark of Sine Nomine Publishing.
