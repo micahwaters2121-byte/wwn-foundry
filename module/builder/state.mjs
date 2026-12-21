@@ -4,7 +4,8 @@
  */
 import {
   ATTRIBUTE_ORDER, STANDARD_ARRAY, addSkillPick, applyStatBonus, classSummary,
-  artPicksByList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation
+  artPicksByList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation,
+  silverAfterShopping
 } from "../rules/builder.mjs";
 
 export const STEPS = ["attributes", "background", "class", "foci", "skills", "magic", "finish"];
@@ -25,6 +26,9 @@ export function initialState() {
     arts: [],
     hp: null,
     silver: null,
+    gearMethod: "package",
+    packageUuid: "",
+    cart: [],
     name: "",
     goal: ""
   };
@@ -142,7 +146,8 @@ export function resolveSkills(state, allSkills, combatSkills = ["Punch", "Shoot"
 }
 
 /** Problems that stop the player leaving a step. Empty when the step is done. */
-export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infinity, artsAvailable = {} } = {}) {
+export function stepErrors(step, state, ctx = {}) {
+  const { allSkills = [], spellsAvailable = Infinity, artsAvailable = {} } = ctx;
   const errors = [];
   switch (step) {
     case "attributes":
@@ -193,6 +198,8 @@ export function stepErrors(step, state, { allSkills = [], spellsAvailable = Infi
     case "finish":
       if (state.hp === null) errors.push("WWN.Builder.error.hp");
       if (!state.name.trim()) errors.push("WWN.Builder.error.name");
+      if (state.gearMethod === "package" && ctx.packagesAvailable && !state.packageUuid) errors.push("WWN.Builder.error.package");
+      if (state.gearMethod === "silver" && state.silver !== null && !silverAfterShopping(state.silver, state.cart).affordable) errors.push("WWN.Builder.error.cart");
       break;
   }
   return errors;

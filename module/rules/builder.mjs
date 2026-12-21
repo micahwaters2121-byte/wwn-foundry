@@ -233,3 +233,16 @@ export function bonusSkillOptions(text, allSkills, combatSkills = COMBAT_SKILLS)
   const options = parsed.name.split(/\s+or\s+|\s*\/\s*/i).map(s => s.trim()).filter(Boolean);
   return options.length > 1 ? options : null;
 }
+
+/**
+ * Silver left after buying a cart of {cost, quantity} lines, and whether the
+ * purchase is affordable.
+ */
+export function cartTotal(cart = []) {
+  return Math.round(cart.reduce((sum, line) => sum + (Number(line.cost) || 0) * (Number(line.quantity) || 1), 0) * 100) / 100;
+}
+
+export function silverAfterShopping(silver, cart = []) {
+  const left = Math.round(((Number(silver) || 0) - cartTotal(cart)) * 100) / 100;
+  return { total: cartTotal(cart), left, affordable: left >= 0 };
+}

@@ -582,3 +582,17 @@ body.system-wwn-auto .chat-message a.inline-roll { background: rgba(201, 163, 74
 .animation-picker .picker-preview audio { width: 150px; }
 .animation-picker .picker-selected { flex: 1; word-break: break-all; }
 .animation-picker .picker-buttons { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* Builder: starting gear */
+.wwn-builder .gear-choice { border: 1px solid var(--wwn-gold-deep); border-radius: 4px; padding: 6px 8px; }
+.wwn-builder .gear-choice legend { color: var(--wwn-gold); padding: 0 4px; }
+.wwn-builder .package-contents { columns: 2; margin: 6px 0; padding-left: 18px; }
+.wwn-builder .name-roller select { flex: 1; }
+.wwn-builder .shop { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; margin-top: 6px; }
+.wwn-builder .shop ol { list-style: none; margin: 4px 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.wwn-builder .shop li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.wwn-builder .shop li.dim { opacity: 0.45; }
+.wwn-builder .shop .name { flex: 1; }
+.wwn-builder .shop .cost { color: var(--wwn-gold); white-space: nowrap; }
+.wwn-builder .shop button { flex: 0 0 24px; height: 22px; padding: 0; line-height: 1; }
+.wwn-builder .shop-cart h4 { margin: 0; color: var(--wwn-gold); }

@@ -214,7 +214,7 @@
   "WWN.Builder.rolledHp": "Starting hit points: {hp}",
   "WWN.Builder.rollSilver": "Roll starting silver",
   "WWN.Builder.rolledSilver": "Starting silver",
-  "WWN.Builder.gearHint": "Take an equipment package from your content modules, or roll silver and buy gear. Gear already on the character is kept.",
+  "WWN.Builder.gearHint": "Gear already on the character is kept. Packages and the shop come from your content modules.",
   "WWN.Builder.back": "Back",
   "WWN.Builder.next": "Next",
   "WWN.Builder.finish": "Create character",
@@ -479,5 +479,16 @@
   "WWN.Builder.rollName": "Roll a name",
   "WWN.Builder.nameKind.any": "Any",
   "WWN.Builder.nameKind.male": "Male",
-  "WWN.Builder.nameKind.female": "Female"
+  "WWN.Builder.nameKind.female": "Female",
+  "TYPES.Item.package": "Equipment Package",
+  "WWN.Builder.startingGear": "Starting gear",
+  "WWN.Builder.gearPackage": "Take an equipment package",
+  "WWN.Builder.gearSilver": "Roll silver and buy gear",
+  "WWN.Builder.choosePackage": "Choose a package…",
+  "WWN.Builder.shopSearch": "Search gear",
+  "WWN.Builder.cart": "Bought",
+  "WWN.Builder.cartEmpty": "Nothing yet",
+  "WWN.Builder.spent": "Spent {total} sp, {left} sp left",
+  "WWN.Builder.error.package": "Choose an equipment package, or roll silver instead.",
+  "WWN.Builder.error.cart": "That costs more silver than you have."
 }

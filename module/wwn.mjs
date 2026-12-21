@@ -53,7 +53,8 @@ Hooks.once("init", async () => {
     spell: models.SpellData,
     art: models.ArtData,
     feature: models.FeatureData,
-    background: models.BackgroundData
+    background: models.BackgroundData,
+    package: models.PackageData
   });
 
   const { DocumentSheetConfig } = foundry.applications.apps;

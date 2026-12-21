@@ -23,3 +23,13 @@ describe("builder name tables", () => {
     expect(givenTableFor({ male: "c" }, "female")).toBe("c");
   });
 });
+
+import { cartTotal, silverAfterShopping } from "../module/rules/builder.mjs";
+describe("starting silver shop", () => {
+  it("totals a cart and checks it is affordable", () => {
+    const cart = [{ cost: 10, quantity: 2 }, { cost: 0.2, quantity: 3 }];
+    expect(cartTotal(cart)).toBe(20.6);
+    expect(silverAfterShopping(100, cart)).toEqual({ total: 20.6, left: 79.4, affordable: true });
+    expect(silverAfterShopping(20, cart).affordable).toBe(false);
+  });
+});

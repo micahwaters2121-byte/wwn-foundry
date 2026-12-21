@@ -156,3 +156,19 @@ export class BackgroundData extends BaseItemData {
     };
   }
 }
+
+/** A starting equipment package: items (by compendium uuid where known) and cash. */
+export class PackageData extends BaseItemData {
+  static defineSchema() {
+    return {
+      ...super.defineSchema(),
+      contents: new ArrayField(new SchemaField({
+        name: str(),
+        uuid: str(),
+        quantity: int(1, { min: 1 }),
+        location: choice(LOCATIONS, "stowed")
+      })),
+      silver: int(0, { min: 0 })
+    };
+  }
+}

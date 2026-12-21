@@ -6,7 +6,7 @@
 import {
   ATTRIBUTE_ORDER, COMBAT_SKILLS, STANDARD_ARRAY, STARTING_SILVER_FORMULA,
   classSummary, focusLevelsAvailable, hitPointFormula, parseTableEntry, poolAttributes, allocationPoints, allocationFromPicks,
-  artList, artPicksByList, splitList, startingFocusPicks, startingHp
+  artList, artPicksByList, splitList, startingFocusPicks, startingHp, silverAfterShopping
 } from "../rules/builder.mjs";
 import { attributeModifier } from "../rules/attributes.mjs";
 import {
@@ -19,7 +19,8 @@ const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applicat
 
 const INDEX_FIELDS = [
   "system.partial", "system.archetype", "system.spellcaster", "system.tradition",
-  "system.combat", "system.bonusSkill", "system.level", "system.artTradition", "system.grantedArts", "system.artPicks"
+  "system.combat", "system.bonusSkill", "system.level", "system.artTradition", "system.grantedArts", "system.artPicks",
+  "system.contents", "system.silver", "system.cost"
 ];
 
 /** Every Item of a type in the world and in Item compendiums the user can see. */
@@ -71,6 +72,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       showInfo: WwnCharacterBuilder.#onShowInfo,
       rollSilver: WwnCharacterBuilder.#onRollSilver,
       rollName: WwnCharacterBuilder.#onRollName,
+      addToCart: WwnCharacterBuilder.#onAddToCart,
+      removeFromCart: WwnCharacterBuilder.#onRemoveFromCart,
       finish: WwnCharacterBuilder.#onFinish
     }
   };
@@ -89,7 +92,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       ["background", "class", "focus", "spell", "art", "skill"].map(t => gatherItems(t))
     );
     const nameTables = await gatherNameTables();
-    this.content = { backgrounds, classes, foci, spells, arts, skills, nameTables };
+    const [packages, weapons, armor, gear] = await Promise.all(["package", "weapon", "armor", "gear"].map(t => gatherItems(t)));
+    const shop = [...weapons, ...armor, ...gear].filter(i => Number(i.system?.cost) > 0);
+    this.content = { backgrounds, classes, foci, spells, arts, skills, nameTables, packages, shop };
     return this.content;
   }
 
@@ -127,7 +132,10 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   }
 
   get #errorContext() {
-    return { allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length, artsAvailable: this.#artsAvailable() };
+    return {
+      allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length, artsAvailable: this.#artsAvailable(),
+      packagesAvailable: (this.content?.packages.length ?? 0) > 0
+    };
   }
 
   async _prepareContext(options) {
@@ -151,6 +159,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     this.nameCulture ??= content.nameTables[0]?.culture ?? "";
     this.nameKind ??= "any";
     Object.assign(context, {
+      ...this.#gearContext(content),
       nameCultures: content.nameTables.map(c => ({ value: c.culture, label: c.culture, selected: c.culture === this.nameCulture })),
       nameKinds: ["any", "male", "female"].map(k => ({ value: k, label: game.i18n.localize(`WWN.Builder.nameKind.${k}`), selected: k === this.nameKind })),
       state: s,
@@ -260,6 +269,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     if (data.skill) Object.assign(s.skillChoices, data.skill);
     if (data.name !== undefined) s.name = data.name;
     if (data.nameCulture !== undefined) this.nameCulture = data.nameCulture;
+    if (data.gearMethod !== undefined) s.gearMethod = data.gearMethod;
+    if (data.packageUuid !== undefined) s.packageUuid = data.packageUuid;
+    if (data.shopFilter !== undefined) this.shopFilter = data.shopFilter;
     if (data.nameKind !== undefined) this.nameKind = data.nameKind;
     if (data.goal !== undefined) s.goal = data.goal;
     this.render();
@@ -285,6 +297,47 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const steps = activeSteps(this.build);
     const i = steps.indexOf(this.build.step) + delta;
     if (i >= 0 && i < steps.length) this.build.step = steps[i];
+    this.render();
+  }
+
+  #gearContext(content) {
+    const s = this.build;
+    if (!content.packages.length) s.gearMethod = "silver";
+    const pkg = content.packages.find(p => p.uuid === s.packageUuid);
+    const filter = (this.shopFilter ?? "").toLowerCase();
+    const shopping = silverAfterShopping(s.silver, s.cart);
+    const typeLabel = t => game.i18n.localize(`TYPES.Item.${t}`);
+    return {
+      hasPackages: content.packages.length > 0,
+      gearPackage: s.gearMethod === "package",
+      packages: content.packages.map(p => ({ uuid: p.uuid, name: p.name, selected: p.uuid === s.packageUuid })),
+      chosenPackage: pkg ? {
+        uuid: pkg.uuid, silver: pkg.system?.silver ?? 0,
+        contents: (pkg.system?.contents ?? []).map(c => ({ name: c.name, quantity: c.quantity }))
+      } : null,
+      shopFilter: this.shopFilter ?? "",
+      shop: content.shop
+        .filter(i => !filter || i.name.toLowerCase().includes(filter))
+        .map(i => ({ uuid: i.uuid, name: i.name, cost: i.system.cost, type: typeLabel(i.type), affordable: i.system.cost <= shopping.left })),
+      cart: s.cart.map((c, index) => ({ ...c, index })),
+      shopping
+    };
+  }
+
+  static #onAddToCart(event, target) {
+    const item = this.content?.shop.find(i => i.uuid === target.dataset.uuid);
+    if (!item) return;
+    const line = this.build.cart.find(c => c.uuid === item.uuid);
+    if (line) line.quantity += 1;
+    else this.build.cart.push({ uuid: item.uuid, name: item.name, cost: Number(item.system.cost), quantity: 1 });
+    this.render();
+  }
+
+  static #onRemoveFromCart(event, target) {
+    const line = this.build.cart[Number(target.dataset.index)];
+    if (!line) return;
+    line.quantity -= 1;
+    if (line.quantity <= 0) this.build.cart.splice(Number(target.dataset.index), 1);
     this.render();
   }
 
@@ -491,6 +544,33 @@ async function itemData(uuid, overrides = {}) {
   return foundry.utils.mergeObject(data, overrides);
 }
 
+/**
+ * Starting gear: a package's contents and cash, or what was bought with rolled
+ * silver. Package lines without a compendium match become plain gear.
+ */
+async function startingGear(state) {
+  const gearItems = [];
+  if (state.gearMethod === "package" && state.packageUuid) {
+    const pkg = await fromUuid(state.packageUuid);
+    if (!pkg) return { gearItems, silver: state.silver };
+    for (const line of pkg.system.contents ?? []) {
+      const overrides = { system: { quantity: line.quantity, location: line.location } };
+      const data = line.uuid ? await itemData(line.uuid, overrides) : null;
+      gearItems.push(data ?? { name: line.name, type: "gear", system: { quantity: line.quantity, location: line.location } });
+    }
+    return { gearItems, silver: pkg.system.silver ?? 0 };
+  }
+  for (const line of state.cart ?? []) {
+    const data = await itemData(line.uuid);
+    if (!data) continue;
+    // Bundles such as "Arrows, 20" stay one item; buying two doubles the quantity.
+    data.system.quantity = (data.system.quantity ?? 1) * line.quantity;
+    gearItems.push(data);
+  }
+  const silver = state.silver === null ? null : silverAfterShopping(state.silver, state.cart).left;
+  return { gearItems, silver };
+}
+
 /** Write the finished build onto the actor. */
 export async function applyBuild(actor, state, allSkills) {
   const scores = finalAttributes(state);
@@ -523,6 +603,9 @@ export async function applyBuild(actor, state, allSkills) {
     }
   }
 
+  const { gearItems, silver } = await startingGear(state);
+  items.push(...gearItems);
+
   // Replace earlier class/background/focus/skill/spell/art items; keep gear.
   const replaced = ["background", "class", "focus", "skill", "spell", "art"];
   const old = actor.items.filter(i => replaced.includes(i.type)).map(i => i.id);
@@ -534,7 +617,7 @@ export async function applyBuild(actor, state, allSkills) {
     "system.xp": 0,
     "system.attributes": Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, { value: v }])),
     "system.hp": { value: state.hp, max: state.hp },
-    "system.currency.sp": state.silver ?? actor.system.currency.sp,
+    "system.currency.sp": silver ?? actor.system.currency.sp,
     "system.details.background": state.background?.name ?? "",
     "system.details.goal": state.goal
   });
