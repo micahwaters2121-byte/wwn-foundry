@@ -1,5 +1,7 @@
 import { WwnActorSheet } from "./base-actor-sheet.mjs";
 import { WwnCharacterBuilder } from "../builder/builder-app.mjs";
+import { WwnAdvancement, xpTrack } from "../builder/advancement-app.mjs";
+import { canLevelUp } from "../rules/advancement.mjs";
 
 const T = "systems/wwn-auto/templates/actor";
 
@@ -16,7 +18,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
       reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
       endScene: WwnCharacterSheet.#onEndScene,
       rest: WwnCharacterSheet.#onRest,
-      openBuilder: WwnCharacterSheet.#onOpenBuilder
+      openBuilder: WwnCharacterSheet.#onOpenBuilder,
+      openAdvancement: WwnCharacterSheet.#onOpenAdvancement
     }
   };
 
@@ -69,6 +72,9 @@ export class WwnCharacterSheet extends WwnActorSheet {
       readied: Math.min(100, Math.round((enc.readied.value / Math.max(1, enc.readied.max)) * 100)),
       stowed: Math.min(100, Math.round((enc.stowed.value / Math.max(1, enc.stowed.max)) * 100))
     };
+    const adv = context.system.advancement;
+    context.canLevelUp = canLevelUp(context.system.level, context.system.xp, xpTrack());
+    context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;
     context.enrichedBiography = await this._enrich(context.system.details.biography);
     return context;
   }
@@ -99,6 +105,10 @@ export class WwnCharacterSheet extends WwnActorSheet {
       content: `<p>${game.i18n.localize("WWN.Rest.confirm")}</p>`
     });
     if (ok) return this.document.rest();
+  }
+
+  static #onOpenAdvancement() {
+    return new WwnAdvancement(this.document).render(true);
   }
 
   static #onOpenBuilder() {

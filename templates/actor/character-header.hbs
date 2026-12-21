@@ -8,6 +8,7 @@
       <label class="pill">{{localize "WWN.XP"}} <input type="number" name="system.xp" value="{{system.xp}}" min="0"></label>
       {{#each classes}}<span class="pill class-pill" data-item-id="{{id}}" data-action="itemEdit">{{name}}</span>{{/each}}
       <span class="pill quiet">{{system.details.background}}</span>
+      {{#if editable}}<button type="button" class="pill builder-button {{#if canLevelUp}}glow{{/if}}" data-action="openAdvancement" data-tooltip="{{#if canLevelUp}}{{localize 'WWN.Advance.ready'}}{{else}}{{localize 'WWN.Advance.title'}}{{/if}}"><i class="fa-solid fa-arrow-up-right-dots"></i> {{localize "WWN.Advance.open"}}{{#if hasPoints}} •{{/if}}</button>{{/if}}
       {{#if editable}}<button type="button" class="pill builder-button" data-action="openBuilder" data-tooltip="{{localize 'WWN.Builder.title'}}"><i class="fa-solid fa-hat-wizard"></i> {{localize "WWN.Builder.open"}}</button>{{/if}}
     </div>
     <div class="vitals">

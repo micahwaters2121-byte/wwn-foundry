@@ -10,6 +10,7 @@ import { WwnItemSheet } from "./sheets/item-sheet.mjs";
 import { registerNoticeSetting, showFanNotice } from "./notice.mjs";
 import { registerAttackCards } from "./combat/attack-card.mjs";
 import { registerCombat } from "./combat/combat.mjs";
+import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 
 const PARTIALS = ["systems/wwn-auto/templates/actor/inventory-list.hbs"];
 
@@ -19,6 +20,7 @@ Hooks.once("init", async () => {
   registerNoticeSetting();
   registerAttackCards();
   registerCombat();
+  registerAdvancementSettings();
   CONFIG.Actor.documentClass = WwnActor;
 
   Object.assign(CONFIG.Actor.dataModels, {
