@@ -12,7 +12,11 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       itemEdit: WwnActorSheet.#onItemEdit,
       itemDelete: WwnActorSheet.#onItemDelete,
       rollSave: WwnActorSheet.#onRollSave,
-      toggleSummary: WwnActorSheet.#onToggleSummary
+      toggleSummary: WwnActorSheet.#onToggleSummary,
+      effectCreate: WwnActorSheet.#onEffectCreate,
+      effectEdit: WwnActorSheet.#onEffectEdit,
+      effectDelete: WwnActorSheet.#onEffectDelete,
+      effectToggle: WwnActorSheet.#onEffectToggle
     }
   };
 
@@ -98,6 +102,43 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     row.querySelector(".item-summary")?.classList.toggle("open", open);
   }
 
+  async _effectFromEvent(target) {
+    const uuid = target.closest("[data-effect-uuid]")?.dataset.effectUuid;
+    return uuid ? fromUuid(uuid) : null;
+  }
+
+  static async #onEffectCreate(event, target) {
+    const kind = target.dataset.kind;
+    const data = {
+      name: game.i18n.localize("WWN.Effect.new"),
+      img: "icons/svg/aura.svg",
+      origin: this.document.uuid,
+      disabled: kind === "inactive",
+      duration: kind === "temporary" ? { rounds: 1 } : {}
+    };
+    const [effect] = await this.document.createEmbeddedDocuments("ActiveEffect", [data]);
+    effect?.sheet.render(true);
+  }
+
+  static async #onEffectEdit(event, target) {
+    (await this._effectFromEvent(target))?.sheet.render(true);
+  }
+
+  static async #onEffectDelete(event, target) {
+    const effect = await this._effectFromEvent(target);
+    if (!effect) return;
+    const ok = await foundry.applications.api.DialogV2.confirm({
+      window: { title: game.i18n.format("WWN.Item.deleteTitle", { name: effect.name }) },
+      content: `<p>${game.i18n.format("WWN.Item.deleteConfirm", { name: effect.name })}</p>`
+    });
+    if (ok) await effect.delete();
+  }
+
+  static async #onEffectToggle(event, target) {
+    const effect = await this._effectFromEvent(target);
+    return effect?.update({ disabled: !effect.disabled });
+  }
+
   static #onRollSave(event, target) {
     return this.document.rollSave(target.dataset.save);
   }
@@ -110,4 +151,37 @@ export function filterRows(root, text) {
     const name = row.querySelector(".item-name")?.textContent.toLowerCase() ?? "";
     row.hidden = !!needle && !name.includes(needle);
   }
+}
+
+/** Fields an Active Effect can usefully change, for the hint table on the Effects tab. */
+export const EFFECT_KEYS = [
+  ["system.bonuses.ac", "WWN.Effect.key.ac"],
+  ["system.bonuses.attack", "WWN.Effect.key.attack"],
+  ["system.bonuses.saves.physical", "WWN.Effect.key.physical"],
+  ["system.bonuses.saves.evasion", "WWN.Effect.key.evasion"],
+  ["system.bonuses.saves.mental", "WWN.Effect.key.mental"],
+  ["system.bonuses.saves.luck", "WWN.Effect.key.luck"],
+  ["system.attributes.str.value", "WWN.Effect.key.attribute"]
+];
+
+/** Effects on the actor and its items, grouped the way the Effects tab shows them. */
+export function effectContext(actor) {
+  const groups = { temporary: [], passive: [], inactive: [] };
+  for (const effect of actor.allApplicableEffects()) {
+    const kind = effect.disabled ? "inactive" : (effect.isTemporary ? "temporary" : "passive");
+    const parent = effect.parent;
+    groups[kind].push({
+      uuid: effect.uuid, name: effect.name, img: effect.img, disabled: effect.disabled,
+      sourceName: parent === actor ? game.i18n.localize("WWN.Effect.self") : (parent?.name ?? ""),
+      duration: effect.duration?.label ?? ""
+    });
+  }
+  return {
+    effectGroups: [
+      { kind: "temporary", label: "WWN.Effect.temporary", effects: groups.temporary },
+      { kind: "passive", label: "WWN.Effect.passive", effects: groups.passive },
+      { kind: "inactive", label: "WWN.Effect.inactive", effects: groups.inactive }
+    ],
+    effectKeys: EFFECT_KEYS.map(([key, label]) => ({ key, label }))
+  };
 }

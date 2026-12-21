@@ -1,0 +1,24 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="combat">
+  <div class="combat-weapon">
+    <label>{{localize "WWN.Combat.weapon"}}
+      <select class="combat-weapon-select" data-no-submit>
+        {{#each combatWeapons}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} ({{damage}})</option>{{else}}<option value="">{{localize "WWN.Combat.noneReadied"}}</option>{{/each}}
+      </select></label>
+    <label class="check"><input type="checkbox" class="combat-in-melee" data-no-submit {{checked combatInMelee}}> {{localize "WWN.Combat.inMelee"}}</label>
+  </div>
+  {{#each combatGroups}}
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize label}}</span><span class="col controls"></span></h3>
+    <ol class="item-list">
+      {{#each actions}}
+      <li class="item-row" data-item-id="combat-{{id}}">
+        <img class="item-img rollable" src="{{img}}" alt="" data-action="combatAction" data-combat="{{id}}" data-tooltip="{{localize 'WWN.Combat.do'}}">
+        <a class="item-name" data-action="toggleSummary">{{localize name}}</a>
+        <span class="item-controls"><a data-action="combatAction" data-combat="{{id}}" data-tooltip="{{localize 'WWN.Combat.do'}}"><i class="fa-solid fa-play"></i></a></span>
+        <div class="item-summary{{#if open}} open{{/if}}"><p>{{localize desc}}</p></div>
+      </li>
+      {{/each}}
+    </ol>
+  </div>
+  {{/each}}
+</section>

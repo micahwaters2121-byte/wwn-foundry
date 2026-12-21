@@ -13,6 +13,7 @@ import { registerCombat } from "./combat/combat.mjs";
 import { registerSecrecySetting } from "./secrecy.mjs";
 import { registerAnimationBridge } from "./animation/bridge.mjs";
 import { registerDefeat } from "./combat/defeat.mjs";
+import { registerCombatActionExpiry } from "./combat/actions.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 
 const PARTIALS = [
@@ -30,6 +31,7 @@ Hooks.once("init", async () => {
   registerSecrecySetting();
   registerAnimationBridge();
   registerDefeat();
+  registerCombatActionExpiry();
   registerAdvancementSettings();
   CONFIG.Actor.documentClass = WwnActor;
 

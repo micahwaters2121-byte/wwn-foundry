@@ -7,6 +7,8 @@ import { hideEnemyInfo } from "../secrecy.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
+/** Status set by the Total Defense combat action. */
+export const TOTAL_DEFENSE = "wwn-total-defense";
 
 /**
  * Roll an attack and post its chat card.
@@ -20,14 +22,20 @@ const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
  * @param {number} [opts.shockBonus]
  * @param {boolean} [opts.melee]
  */
-export async function rollAttack({ actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true }) {
+export async function rollAttack({
+  actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true,
+  shockAnyAC = false, note = ""
+}) {
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
   const dmgRoll = await new Roll(damageFormula).evaluate();
   const natural = hitRoll.dice[0]?.total ?? null;
+  if (shock && shockAnyAC) shock = { ...shock, ac: null };
   const targets = [...game.user.targets].map(token => {
     const ac = token.actor?.system.ac ?? 10;
+    // Total Defense makes the target immune to Shock for the round.
+    const immune = token.actor?.statuses?.has(TOTAL_DEFENSE);
     const result = resolveAttack({
-      hitTotal: hitRoll.total, targetAC: ac, damageTotal: dmgRoll.total, shock, shockBonus, melee, natural
+      hitTotal: hitRoll.total, targetAC: ac, damageTotal: dmgRoll.total, shock: immune ? null : shock, shockBonus, melee, natural
     });
     return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, applied: null };
   });
@@ -38,7 +46,7 @@ export async function rollAttack({ actor, item = null, label, hitBonus, damageFo
     label,
     hit: { total: hitRoll.total, formula: hitRoll.formula, natural },
     damage: { total: dmgRoll.total, formula: dmgRoll.formula },
-    shock, shockBonus, melee,
+    shock, shockBonus, melee, note,
     targets
   };
 

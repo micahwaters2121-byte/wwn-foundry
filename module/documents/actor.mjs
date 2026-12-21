@@ -2,7 +2,8 @@ import { rollAttack } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { isSecretCreature } from "../secrecy.mjs";
 import { castBlocker } from "../rules/spellcasting.mjs";
-import { parseShock, resolveWeaponShock } from "../rules/attack.mjs";
+import { npcWeaponParts } from "../rules/npc.mjs";
+import { parseShock, resolveWeaponShock, weaponItemShock } from "../rules/attack.mjs";
 import {
   commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, reclaimEffort,
   saveSucceeds, skillCheckSucceeds
@@ -102,16 +103,20 @@ export class WwnActor extends Actor {
     });
   }
 
-  /** Attack with a weapon against the user's targeted tokens. */
-  async rollAttack(itemId) {
+  /**
+   * Attack with a weapon against the user's targeted tokens.
+   * @param {string} itemId
+   * @param {object} [mods]  from combat actions: hit and damage modifiers, Shock that ignores AC, a note for the card
+   */
+  async rollAttack(itemId, { hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "" } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
     const { hit, damage, attrMod } = this.attackParts(weapon);
-    const shock = weapon.system.shock.value > 0 ? { ...weapon.system.shock } : null;
+    const shock = weaponItemShock(weapon.system.shock);
     return rollAttack({
       actor: this, item: weapon, label: weapon.name,
-      hitBonus: hit, damageFormula: damage,
-      shock, shockBonus: attrMod,
+      hitBonus: hit + hitMod, damageFormula: damageBonus ? `${damage} + ${damageBonus}` : damage,
+      shock, shockBonus: attrMod, shockAnyAC, note,
       melee: weapon.system.skill !== "shoot"
     });
   }
@@ -131,14 +136,22 @@ export class WwnActor extends Actor {
   }
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */
-  async rollNpcAttack() {
-    const parts = await this.npcAttackParts();
+  /**
+   * A creature's attack: with one of its weapon items when given, otherwise its
+   * stat line's attack.
+   * @param {string} [itemId]
+   */
+  async rollNpcAttack(itemId) {
+    const weapon = itemId ? this.items.get(itemId) : null;
+    const parts = await this.npcAttackParts(weapon);
     if (!parts) return null;
     return rollAttack({
-      actor: this, label: `${this.name}: ${game.i18n.localize("WWN.NPC.attack")}`,
+      actor: this, item: weapon,
+      label: `${this.name}: ${weapon?.name ?? game.i18n.localize("WWN.NPC.attack")}`,
       hitBonus: this.system.attackBonus,
       damageFormula: parts.damageFormula,
-      shock: parts.shock
+      shock: parts.shock,
+      melee: weapon ? weapon.system.skill !== "shoot" : true
     });
   }
 
@@ -148,7 +161,8 @@ export class WwnActor extends Actor {
    * GM is asked for them once. Damage that still can't be rolled is also put to
    * the GM. Null if cancelled.
    */
-  async npcAttackParts() {
+  async npcAttackParts(weapon = null) {
+    if (weapon) return npcWeaponParts(this.system, weapon.system);
     let formula = String(this.system.damage || "1d6").trim();
     let shock = parseShock(this.system.shock);
     if (/wpn/i.test(formula) || shock?.weapon) {

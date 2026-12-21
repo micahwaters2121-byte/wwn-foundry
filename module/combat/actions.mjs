@@ -1,0 +1,175 @@
+/**
+ * Common combat actions (WWN core rules, "Common Combat Actions"): the list
+ * shown on the character sheet's Combat tab and what each one does.
+ */
+import { postNotice } from "./check-card.mjs";
+import { TOTAL_DEFENSE } from "./attack-card.mjs";
+
+const SYSTEM = "wwn-auto";
+
+/** Action types in the order the tab lists them. */
+export const ACTION_TYPES = ["main", "move", "instant", "onTurn", "special"];
+
+/**
+ * Every action: its type, and how it is automated.
+ * attack: rolls the chosen weapon with modifiers; effect: adds a short-lived
+ * Active Effect; status: toggles a token status; notice: posts the action to chat.
+ */
+export const COMBAT_ACTIONS = [
+  { id: "melee", type: "main", run: "attack", melee: true },
+  { id: "ranged", type: "main", run: "attack", ranged: true },
+  { id: "snap", type: "instant", run: "attack", hitMod: -4 },
+  { id: "swarm", type: "main", run: "swarm" },
+  { id: "charge", type: "special", run: "charge" },
+  { id: "execution", type: "main", run: "execution" },
+  { id: "shatter", type: "main", run: "attack", hitMod: 0, note: "WWN.Combat.shatter.note" },
+  { id: "castSpell", type: "main", run: "magic" },
+  { id: "totalDefense", type: "instant", run: "totalDefense" },
+  { id: "screen", type: "move", run: "notice" },
+  { id: "withdraw", type: "main", run: "notice" },
+  { id: "run", type: "move", run: "notice" },
+  { id: "useSkill", type: "main", run: "notice" },
+  { id: "readyStow", type: "main", run: "notice" },
+  { id: "reload", type: "main", run: "notice" },
+  { id: "drop", type: "instant", run: "notice" },
+  { id: "pickUp", type: "move", run: "notice" },
+  { id: "prone", type: "onTurn", run: "prone" },
+  { id: "standUp", type: "move", run: "standUp" },
+  { id: "hold", type: "move", run: "notice" },
+  { id: "delay", type: "onTurn", run: "notice" }
+];
+
+/**
+ * Swarm Attack bonus: +2 to hit and +1 damage for each other surviving attacker,
+ * up to +6/+3.
+ * @param {number} others
+ */
+export function swarmBonus(others) {
+  const n = Math.max(0, Math.min(3, Math.floor(others)));
+  return { hit: n * 2, damage: n };
+}
+
+/** Effects that end at the start of the actor's next turn or at the end of the round. */
+export function registerCombatActionExpiry() {
+  Hooks.on("updateCombat", async (combat, change) => {
+    if (!game.user.isActiveGM) return;
+    if (!("turn" in change) && !("round" in change)) return;
+    const expired = [];
+    for (const c of combat.combatants) {
+      const actor = c.actor;
+      if (!actor) continue;
+      for (const effect of actor.effects) {
+        const when = effect.getFlag(SYSTEM, "expires");
+        if (when === "endOfRound" && "round" in change) expired.push(effect);
+        else if (when === "nextTurn" && c.id === combat.combatant?.id) expired.push(effect);
+      }
+    }
+    for (const effect of expired) await effect.delete();
+  });
+}
+
+async function addEffect(actor, { name, img, changes = [], statuses = [], expires }) {
+  return actor.createEmbeddedDocuments("ActiveEffect", [{
+    name, img, changes, statuses,
+    origin: actor.uuid,
+    duration: { rounds: 1 },
+    flags: { [SYSTEM]: { expires } }
+  }]);
+}
+
+function addAc(value) {
+  return { key: "system.bonuses.ac", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: String(value) };
+}
+
+/** Ask how many other attackers are swarming the target. */
+async function promptSwarm() {
+  const options = [0, 1, 2, 3].map(n => `<option value="${n}">${n}</option>`).join("");
+  return foundry.applications.api.DialogV2.prompt({
+    window: { title: game.i18n.localize("WWN.Combat.swarm.name") },
+    content: `<div class="wwn-auto wwn-dialog"><p class="hint">${game.i18n.localize("WWN.Combat.swarm.prompt")}</p>
+      <label>${game.i18n.localize("WWN.Combat.swarm.others")} <select name="others">${options}</select></label></div>`,
+    ok: { callback: (event, button) => Number(button.form.elements.others.value) },
+    rejectClose: false
+  });
+}
+
+/**
+ * Run a combat action for a character.
+ * @param {Actor} actor
+ * @param {string} id               action id
+ * @param {object} opts
+ * @param {Item|null} opts.weapon   the weapon chosen on the Combat tab
+ * @param {boolean} opts.inMelee    a melee enemy is adjacent (ranged attacks take -4)
+ * @param {Function} [opts.showMagic]
+ */
+export async function runCombatAction(actor, id, { weapon = null, inMelee = false, showMagic } = {}) {
+  const action = COMBAT_ACTIONS.find(a => a.id === id);
+  if (!action) return null;
+  const name = game.i18n.localize(`WWN.Combat.${id}.name`);
+  const needWeapon = () => {
+    if (weapon) return true;
+    ui.notifications.warn(game.i18n.localize("WWN.Combat.noWeapon"));
+    return false;
+  };
+  switch (action.run) {
+    case "attack": {
+      if (!needWeapon()) return null;
+      let hitMod = action.hitMod ?? 0;
+      const notes = [name];
+      if (action.ranged && inMelee) {
+        hitMod -= 4;
+        notes.push(game.i18n.localize("WWN.Combat.inMeleePenalty"));
+      }
+      if (action.note) notes.push(game.i18n.localize(action.note));
+      return actor.rollAttack(weapon.id, { hitMod, note: notes.join(" · ") });
+    }
+    case "swarm": {
+      if (!needWeapon()) return null;
+      const others = await promptSwarm();
+      if (others === null || others === undefined) return null;
+      const bonus = swarmBonus(others);
+      return actor.rollAttack(weapon.id, {
+        hitMod: bonus.hit, damageBonus: bonus.damage, shockAnyAC: true,
+        note: game.i18n.format("WWN.Combat.swarm.note", { hit: bonus.hit, damage: bonus.damage })
+      });
+    }
+    case "charge": {
+      if (!needWeapon()) return null;
+      await addEffect(actor, {
+        name, img: "icons/svg/wingfoot.svg", changes: [addAc(-2)], expires: "endOfRound"
+      });
+      return actor.rollAttack(weapon.id, { hitMod: 2, note: game.i18n.localize("WWN.Combat.charge.note") });
+    }
+    case "execution": {
+      if (!needWeapon()) return null;
+      const skill = actor.items.find(i => i.type === "skill" && i.name.toLowerCase() === weapon.system.skill);
+      const level = Math.max(0, skill?.system.level ?? 0);
+      const ranged = weapon.system.skill === "shoot";
+      const lines = [
+        game.i18n.localize(ranged ? "WWN.Combat.execution.ranged" : "WWN.Combat.execution.melee"),
+        game.i18n.format("WWN.Combat.execution.save", { penalty: level })
+      ];
+      await postNotice({ actor, label: `${name}: ${weapon.name}`, lines, hook: "wwn.combatAction", data: { action: id, item: weapon } });
+      if (ranged && skill) return actor.rollSkill(skill.id);
+      return null;
+    }
+    case "totalDefense":
+      await addEffect(actor, {
+        name, img: "icons/svg/shield.svg", changes: [addAc(2)], statuses: [TOTAL_DEFENSE], expires: "nextTurn"
+      });
+      return postNotice({ actor, label: name, lines: [game.i18n.localize("WWN.Combat.totalDefense.note")], hook: "wwn.combatAction", data: { action: id } });
+    case "prone":
+      await actor.toggleStatusEffect("prone", { active: true });
+      return postNotice({ actor, label: name, lines: [game.i18n.localize("WWN.Combat.prone.note")], hook: "wwn.combatAction", data: { action: id } });
+    case "standUp":
+      await actor.toggleStatusEffect("prone", { active: false });
+      return postNotice({ actor, label: name, lines: [], hook: "wwn.combatAction", data: { action: id } });
+    case "magic":
+      return showMagic?.();
+    default:
+      return postNotice({
+        actor, label: name, lines: [game.i18n.localize(`WWN.Combat.${id}.note`)],
+        hook: "wwn.combatAction", data: { action: id }
+      });
+  }
+}
