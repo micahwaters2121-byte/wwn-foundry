@@ -158,5 +158,14 @@
   "WWN.Check.moraleTarget": "Morale {value}",
   "WWN.Check.instinctTarget": "Instinct {value}",
   "WWN.Check.keepsHead": "Keeps its head",
-  "WWN.Check.actsOnInstinct": "Acts on instinct"
+  "WWN.Check.actsOnInstinct": "Acts on instinct",
+  "WWN.Initiative.side": "Initiative: {side}",
+  "WWN.Initiative.party": "The party",
+  "WWN.Initiative.hostile": "Enemies",
+  "WWN.Initiative.neutral": "Others",
+  "WWN.Initiative.bonus": "Initiative bonus",
+  "WWN.Settings.initiative.name": "Initiative",
+  "WWN.Settings.initiative.hint": "By side (the book's default): each side rolls 1d8 plus its best Dexterity modifier, and the party wins ties. Individually: each combatant rolls 1d8 plus their own modifier.",
+  "WWN.Settings.initiative.group": "By side",
+  "WWN.Settings.initiative.individual": "Individually"
 }
