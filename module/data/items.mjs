@@ -97,6 +97,7 @@ export class ClassData extends BaseItemData {
       archetype: choice({ warrior: "WWN.Class.warrior", expert: "WWN.Class.expert", mage: "WWN.Class.mage", other: "WWN.Class.other" }, "other"),
       spellcaster: new BooleanField({ initial: false }),
       tradition: str(),
+      bonusSkill: str(),
       hitDie: str("1d6"),
       progression: new ArrayField(new SchemaField({
         level: int(1, { min: 1, max: 10 }),

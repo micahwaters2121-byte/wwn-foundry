@@ -17,7 +17,7 @@ const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applicat
 
 const INDEX_FIELDS = [
   "system.partial", "system.archetype", "system.spellcaster", "system.tradition",
-  "system.combat", "system.bonusSkill", "system.level", "system.attribute"
+  "system.combat", "system.bonusSkill", "system.level"
 ];
 
 /** Every Item of a type in the world and in Item compendiums the user can see. */
@@ -91,7 +91,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   }
 
   #spellChoices() {
-    const traditions = new Set(this.state.classes.filter(c => c.spellcaster).map(c => c.tradition.toLowerCase()).filter(Boolean));
+    // A class's tradition may list several spell lists, e.g. "High Magic, Elementalist".
+    const traditions = new Set(this.state.classes.filter(c => c.spellcaster)
+      .flatMap(c => c.tradition.split(",")).map(t => t.trim().toLowerCase()).filter(Boolean));
     return (this.content?.spells ?? []).filter(s => {
       if (Number(s.system.level ?? 1) !== 1) return false;
       const t = String(s.system.tradition ?? "").toLowerCase();
@@ -296,7 +298,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       if (!doc) return;
       const entry = {
         uuid, name: doc.name, partial: doc.system.partial, archetype: doc.system.archetype,
-        spellcaster: doc.system.spellcaster, tradition: doc.system.tradition
+        spellcaster: doc.system.spellcaster, tradition: doc.system.tradition, bonusSkill: doc.system.bonusSkill
       };
       // Picking a full class replaces everything; partials stack up to two.
       if (!entry.partial) s.classes = [entry];

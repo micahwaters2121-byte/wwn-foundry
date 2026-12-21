@@ -238,5 +238,9 @@
   "WWN.Builder.error.skills": "Make every skill choice.",
   "WWN.Builder.error.spells": "Choose your starting spells.",
   "WWN.Builder.error.hp": "Roll hit points.",
-  "WWN.Builder.error.name": "Give your character a name."
+  "WWN.Builder.error.name": "Give your character a name.",
+  "WWN.Class.spellLists": "Spell lists",
+  "WWN.Class.traditionHint": "Spell traditions this class can learn from, separated by commas, e.g. High Magic, Elementalist.",
+  "WWN.Class.bonusSkill": "Bonus skill",
+  "WWN.Builder.source.class": "Class bonus skill"
 }
