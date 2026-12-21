@@ -26,6 +26,12 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         indefinite: int(0, { min: 0 })
       }),
       frail: new BooleanField({ initial: false }),
+      advancement: new SchemaField({
+        skillPoints: int(0, { min: 0 }),
+        expertPoints: int(0, { min: 0 }),
+        attributeBoosts: int(0, { min: 0, max: 5 }),
+        focusPicks: int(0, { min: 0 })
+      }),
       bonuses: new SchemaField({
         ac: int(0),
         attack: int(0),

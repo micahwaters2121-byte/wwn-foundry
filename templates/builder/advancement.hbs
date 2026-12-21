@@ -1,0 +1,59 @@
+<div class="builder-body">
+  <section class="builder-step">
+    <h2>{{localize "WWN.Level"}} {{sys.level}}</h2>
+    <p>{{localize "WWN.XP"}} {{sys.xp}}{{#if nextXp}} / {{nextXp}}{{/if}}</p>
+    {{#if canLevel}}
+      <button type="button" class="primary" data-action="levelUp"><i class="fa-solid fa-arrow-up"></i> {{localize "WWN.Advance.levelUpTo" level=nextLevel}}</button>
+      <p class="hint">{{localize "WWN.Advance.levelUpHint"}}</p>
+    {{else}}
+      {{#if nextXp}}<p class="hint">{{localize "WWN.Advance.notYet"}}</p>{{/if}}
+    {{/if}}
+
+    <h2>{{localize "WWN.Advance.points"}}</h2>
+    <p>
+      <span class="pill">{{localize "WWN.Advance.skillPoints"}} {{adv.skillPoints}}</span>
+      {{#if adv.expertPoints}}<span class="pill" data-tooltip="{{localize 'WWN.Advance.expertHint'}}">{{localize "WWN.Advance.expertPoints"}} {{adv.expertPoints}}</span>{{/if}}
+    </p>
+    <table class="builder-table">
+      <thead><tr><th>{{localize "WWN.Section.skills"}}</th><th>{{localize "WWN.Level"}}</th><th>{{localize "WWN.Advance.cost"}}</th><th></th></tr></thead>
+      <tbody>
+        {{#each skills}}
+        <tr data-item-id="{{id}}">
+          <td>{{name}}</td><td>{{level}}</td>
+          <td>{{#unless max}}{{cost}}{{#if (gt minLevel 1)}} ({{localize "WWN.Advance.minLevel" level=minLevel}}){{/if}}{{/unless}}</td>
+          <td>{{#unless max}}<button type="button" data-action="raiseSkill" {{#unless can}}disabled{{/unless}}><i class="fa-solid fa-plus"></i></button>{{/unless}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    <div class="choice-row new-skill">
+      <select>{{#each newSkills}}<option value="{{this}}">{{this}}</option>{{/each}}</select>
+      <button type="button" data-action="newSkill" {{#unless newSkillPay}}disabled{{/unless}}>{{localize "WWN.Advance.learnSkill"}}</button>
+    </div>
+
+    <h2>{{localize "WWN.Advance.attributes"}}</h2>
+    {{#if boost}}
+      <p class="hint">{{localize "WWN.Advance.boostHint" cost=boost.cost level=boost.minLevel count=adv.attributeBoosts}}</p>
+      <div class="choice-row">
+        {{#each attributes}}
+        <button type="button" data-action="boostAttribute" data-attribute="{{key}}" {{#unless can}}disabled{{/unless}}>{{localize label}} {{value}} <i class="fa-solid fa-plus"></i></button>
+        {{/each}}
+      </div>
+    {{else}}
+      <p class="hint">{{localize "WWN.Advance.noBoosts"}}</p>
+    {{/if}}
+
+    <h2>{{localize "WWN.Section.foci"}}</h2>
+    <p><span class="pill">{{localize "WWN.Advance.focusPicks"}} {{focusPicks}}</span></p>
+    {{#if focusPicks}}
+      <ul class="pick-list">
+        {{#each fociToRaise}}
+        <li data-uuid="{{uuid}}" data-item-id="{{id}}" data-action="takeFocus"><span class="name">{{name}}</span><span class="source">{{localize "WWN.Focus.levelTwo"}}</span></li>
+        {{/each}}
+        {{#each fociNew}}
+        <li data-uuid="{{uuid}}" data-action="takeFocus"><img src="{{img}}" alt=""><span class="name">{{name}}</span><span class="source">{{source}}</span></li>
+        {{/each}}
+      </ul>
+    {{/if}}
+  </section>
+</div>
