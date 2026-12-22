@@ -1,6 +1,6 @@
 import { int, num, pool, str } from "./fields.mjs";
 
-const { HTMLField } = foundry.data.fields;
+const { HTMLField, SchemaField } = foundry.data.fields;
 
 /**
  * Data model for creatures and NPCs, matching the WWN stat line:
@@ -25,6 +25,8 @@ export class NpcData extends foundry.abstract.TypeDataModel {
       save: int(15),
       effort: int(0, { min: 0 }),
       initiativeBonus: int(0),
+      // Coins a creature carries; loot piles are npc actors too.
+      currency: new SchemaField({ cp: int(0, { min: 0 }), sp: int(0, { min: 0 }), gp: int(0, { min: 0 }) }),
       notes: new HTMLField({ required: true, blank: true })
     };
   }
