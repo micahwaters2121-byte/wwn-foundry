@@ -3,7 +3,7 @@
  * attacks, spells and arts. Needs the Sequencer module; does nothing without it.
  */
 import { ANIMATIONS, ON_TOKEN, isFilePath, spellCategory, weaponCategory } from "./catalog.mjs";
-import { MAGIC_WORDS, SEARCH_WORDS, SOUND_EXCLUDE, bestMatch, isSoundEntry } from "./discovery.mjs";
+import { CREATURE_WORDS, MAGIC_WORDS, SEARCH_WORDS, SOUND_EXCLUDE, bestMatch, isSoundEntry } from "./discovery.mjs";
 
 const SYSTEM = "wwn-auto";
 
@@ -131,7 +131,8 @@ function soundFor(category, item) {
   if (!game.settings.get(SYSTEM, "animationSounds")) return null;
   const sounds = databaseIndex().sounds;
   const wanted = SEARCH_WORDS[category] ?? [];
-  const exclude = [...SOUND_EXCLUDE, ...(MUNDANE.has(category) ? MAGIC_WORDS : [])];
+  const exclude = [...SOUND_EXCLUDE, ...(MUNDANE.has(category) ? MAGIC_WORDS : []),
+    ...(MUNDANE.has(category) && category !== "natural" ? CREATURE_WORDS : [])];
   return bestMatch(sounds, wanted, ["psfx"], exclude) ?? bestMatch(sounds, wanted, [], exclude);
 }
 

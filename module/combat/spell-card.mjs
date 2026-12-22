@@ -84,9 +84,17 @@ async function rollTargetSave(message, index) {
   const target = data?.targets[index];
   const actor = target && await fromUuid(target.actorUuid);
   if (!actor || !data.save) return;
-  const saveMessage = await actor.rollSave(data.save);
-  const check = saveMessage?.getFlag(SYSTEM, "check");
-  if (!check || !game.user.isGM) return;
+  // The save card names the spell card it answers; the GM's client records it there,
+  // so a player's own save still updates the card.
+  await actor.rollSave(data.save, { spellMessage: message.id, spellTarget: index });
+}
+
+/** Record a save on its spell card. Runs on the active GM's client. */
+async function recordSave(check) {
+  const message = game.messages.get(check.spellMessage);
+  const data = message?.getFlag(SYSTEM, "spell");
+  const index = Number(check.spellTarget);
+  if (!data?.targets[index] || data.targets[index].saved !== null) return;
   await updateCard(message, d => {
     d.targets[index].saved = !!check.success;
     d.targets[index].saveTotal = check.total;
@@ -136,6 +144,11 @@ async function applyEffects(message, index) {
 }
 
 export function registerSpellCards() {
+  Hooks.on("createChatMessage", message => {
+    const check = message.getFlag(SYSTEM, "check");
+    if (!check?.spellMessage || !game.users.activeGM?.isSelf) return;
+    recordSave(check);
+  });
   // Spells without a save apply their damage at once when automatic damage is on.
   Hooks.on("createChatMessage", async message => {
     const data = message.getFlag(SYSTEM, "spell");

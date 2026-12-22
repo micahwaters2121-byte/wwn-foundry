@@ -56,3 +56,12 @@ describe("level-up spells and arts", () => {
     expect(levelUpMagic([{ name: "Warrior" }], 2)).toEqual({ spells: 0, arts: {} });
   });
 });
+
+import { missedMagic } from "../module/migrations.mjs";
+describe("backfill of missed level-up magic", () => {
+  it("adds up spells and arts for levels already gained", () => {
+    const hm = { name: "High Mage", spellcaster: true, spellsPerLevel: 2, artTradition: "High Mage", artLevels: "2, 4, 6, 8, 10" };
+    expect(missedMagic([hm], 3)).toEqual({ spells: 4, arts: { "high mage": 1 } });
+    expect(missedMagic([hm], 1)).toEqual({ spells: 0, arts: {} });
+  });
+});
