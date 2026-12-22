@@ -39,6 +39,17 @@ export const COMBAT_ACTIONS = [
   { id: "delay", type: "onTurn", run: "notice" }
 ];
 
+/** Core icons for the actions on the Combat tab and the token HUD. */
+export const COMBAT_ICONS = {
+  melee: "icons/svg/sword.svg", ranged: "icons/svg/target.svg", snap: "icons/svg/lightning.svg",
+  swarm: "icons/svg/combat.svg", charge: "icons/svg/wingfoot.svg", execution: "icons/svg/skull.svg",
+  shatter: "icons/svg/hazard.svg", castSpell: "icons/svg/book.svg", totalDefense: "icons/svg/shield.svg",
+  screen: "icons/svg/shield.svg", withdraw: "icons/svg/door-exit.svg", run: "icons/svg/wingfoot.svg",
+  useSkill: "icons/svg/dice-target.svg", readyStow: "icons/svg/item-bag.svg", reload: "icons/svg/upgrade.svg",
+  drop: "icons/svg/falling.svg", pickUp: "icons/svg/item-bag.svg", prone: "icons/svg/falling.svg",
+  standUp: "icons/svg/up.svg", hold: "icons/svg/clockwork.svg", delay: "icons/svg/clockwork.svg"
+};
+
 /**
  * Swarm Attack bonus: +2 to hit and +1 damage for each other surviving attacker,
  * up to +6/+3.
