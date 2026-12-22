@@ -88,6 +88,32 @@ export function planCustom({ days = WEEK, difficulty = null, skill = "Craft", co
   return plan({ days, difficulty: difficulty || null, skill, materials: cost, attributes: ["str", "dex", "con", "int", "wis", "cha"] });
 }
 
+/**
+ * Does a modification suit an item? `applies` lists what it goes on: weapon,
+ * melee, ranged (thrown or projectile), thrown, projectile, armor, shield or gear.
+ * Without a list, its bonuses say whether it is for weapons or armor.
+ */
+export function modificationFits(mod, item) {
+  let applies = Array.from(mod?.applies ?? []);
+  if (!applies.length) {
+    if (mod?.hitBonus || mod?.damageBonus) applies = ["weapon"];
+    else if (mod?.ac || mod?.encumbrance) applies = ["armor"];
+    else return true;
+  }
+  const s = item.system ?? {};
+  const kinds = [item.type];
+  if (item.type === "weapon") {
+    if (s.skill === "shoot") kinds.push("projectile", "ranged");
+    else {
+      kinds.push("melee");
+      if (s.range?.max > 0) kinds.push("thrown", "ranged");
+    }
+  }
+  // A shield is not a suit of armor.
+  if (item.type === "armor" && s.category === "shield") kinds[0] = "shield";
+  return applies.some(a => kinds.includes(a));
+}
+
 /** Modifications a crafter can keep working. */
 export function maintenanceScore({ craft = -1, intMod = 0, conMod = 0, expert = false }) {
   if (!expert || craft < 0) return 0;

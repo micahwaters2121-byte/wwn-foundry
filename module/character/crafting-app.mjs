@@ -4,7 +4,7 @@
  */
 import { gatherItems } from "../builder/builder-app.mjs";
 import {
-  MAGIC_TYPES, maintenanceScore, payFromPurse, planCustom, planLearn, planMagic, planModification, planMundane,
+  MAGIC_TYPES, maintenanceScore, modificationFits, payFromPurse, planCustom, planLearn, planMagic, planModification, planMundane,
   planResearch, UNUSUAL_DIFFICULTIES
 } from "../rules/projects.mjs";
 import { PROJECT_KINDS } from "./data.mjs";
@@ -51,7 +51,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(actor, options = {}) {
     super(options);
     this.actor = actor;
-    this.form = { ...DEFAULTS, kind: options.kind ?? DEFAULTS.kind };
+    // Not `form`: ApplicationV2 has a read-only property of that name.
+    this.choices = { ...DEFAULTS, kind: options.kind ?? DEFAULTS.kind };
     this.content = null;
   }
 
@@ -101,7 +102,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Fill in what the player has not chosen yet, so the summary always describes something real. */
   #settle() {
-    const { form: f, content: c } = this;
+    const { choices: f, content: c } = this;
     const first = (list, key, value = "uuid") => {
       if (!list.some(i => i[value] === f[key])) f[key] = list[0]?.[value] ?? "";
     };
@@ -115,7 +116,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     first(this.#learnable, "spellUuid");
     first(this.#targets, "targetId", "id");
     // Blank means the player's own design; null means nothing picked yet.
-    f.modUuid ??= c.mods[0]?.uuid ?? "";
+    const fitting = this.#mods;
+    if (f.modUuid === null || (f.modUuid && !fitting.some(m => m.uuid === f.modUuid))) f.modUuid = fitting[0]?.uuid ?? "";
     f.tier = Math.min(f.tier, MAGIC_TYPES[f.magicType].cost.length - 1);
   }
 
@@ -135,9 +137,15 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.actor.items.filter(i => ["weapon", "armor", "gear"].includes(i.type)).map(i => ({ id: i.id, name: i.name }));
   }
 
+  /** Listed modifications that suit the chosen item. */
+  get #mods() {
+    const item = this.actor.items.get(this.choices.targetId);
+    return this.content.mods.filter(m => !item || modificationFits(m.flags.modification, item));
+  }
+
   /** The plan for the current form: {name, kind, plan, data} or an error to show. */
   #draft() {
-    const { form: f, content: c } = this;
+    const { choices: f, content: c } = this;
     const find = (list, uuid) => list.find(i => i.uuid === uuid);
     switch (f.kind) {
       case "mundane": {
@@ -202,7 +210,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Reasons the book would not normally allow this. The GM may still say yes, so they only warn. */
   #warnings(draft) {
-    const { form: f, actor } = this;
+    const { choices: f, actor } = this;
     const has = (type, test) => actor.items.some(i => i.type === type && test(i));
     const artisan = has("focus", i => i.name.toLowerCase().startsWith("artisan"));
     const expert = has("class", i => i.system.archetype === "expert");
@@ -234,7 +242,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     await this.#load();
     this.#settle();
-    const { form: f, content: c, actor } = this;
+    const { choices: f, content: c, actor } = this;
     const draft = this.#draft();
     const p = draft.plan;
     const total = p ? p.materials + p.lab : 0;
@@ -260,7 +268,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
       doses: { 1: loc("WWN.Craft.doses.one"), 2: loc("WWN.Craft.doses.two"), 4: loc("WWN.Craft.doses.four") },
       bonuses: { 0: loc("WWN.Craft.noBonus"), 1: "+1", 2: "+2", 3: "+3" },
       targets: Object.fromEntries(this.#targets.map(t => [t.id, t.name])),
-      mods: named(c.mods), hasMods: c.mods.length > 0, ownMod: !f.modUuid,
+      mods: named(this.#mods), hasMods: this.#mods.length > 0, ownMod: !f.modUuid,
       craftLevels: { 1: "Craft-1", 2: "Craft-2", 3: "Craft-3" },
       salvages: { 0: loc("WWN.Craft.noSalvage"), 1: "1", 2: "2", 3: "3" },
       modCosts: choices([1000, 2500, 4000, 5000, 10000, 20000], v => sp(Number(v))),
@@ -286,7 +294,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onChange(event, form, formData) {
     const data = { ...formData.object };
     for (const key of NUMBERS) if (key in data) data[key] = Number(data[key]) || 0;
-    const { form: f, content: c } = this;
+    const { choices: f, content: c } = this;
     const newSource = data.sourceUuid && data.sourceUuid !== f.sourceUuid;
     Object.assign(f, data);
     if (newSource) f.size = guessSize(c.goods.find(i => i.uuid === f.sourceUuid) ?? {});
@@ -296,7 +304,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onPickKind(event, target) {
-    this.form.kind = target.dataset.kind;
+    this.choices.kind = target.dataset.kind;
     this.render();
   }
 
@@ -306,7 +314,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     this._starting = true;
     try {
       const started = await startProject(this.actor, {
-        name: draft.name, kind: this.form.kind, plan: draft.plan, data: draft.data, pay: this.form.pay
+        name: draft.name, kind: this.choices.kind, plan: draft.plan, data: draft.data, pay: this.choices.pay
       });
       if (started) this.close();
     } finally {
