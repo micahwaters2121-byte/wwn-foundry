@@ -225,6 +225,11 @@
 .wwn-auto nav.tabs > a.active { color: #fff; border-bottom-color: var(--wwn-gold); text-shadow: none; }
 .wwn-auto nav.tabs > a i { color: var(--wwn-gold); margin-right: 4px; }
 .wwn-auto section.tab { padding: 10px 14px; }
+/* Sheet tabs fill the space under the header and scroll on their own, so nothing is cut off in small windows. */
+.wwn-auto.character .window-content { display: flex; flex-direction: column; overflow: hidden; }
+.wwn-auto.character .window-content > :not(section.tab) { flex: 0 0 auto; }
+.wwn-auto.character .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.wwn-auto.character .window-content > section.tab:not(.active) { display: none; }
 
 /* Search bar */
 .wwn-auto .sheet-search {
