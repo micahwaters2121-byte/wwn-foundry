@@ -111,6 +111,14 @@
         {{/each}}{{/each}}
       </ol>
     </div>
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.NPC.coins"}}</span></h3>
+      <div class="coins">
+        <label>{{localize "WWN.Currency.gp"}} <input type="number" name="system.currency.gp" value="{{system.currency.gp}}" min="0"></label>
+        <label>{{localize "WWN.Currency.sp"}} <input type="number" name="system.currency.sp" value="{{system.currency.sp}}" min="0"></label>
+        <label>{{localize "WWN.Currency.cp"}} <input type="number" name="system.currency.cp" value="{{system.currency.cp}}" min="0"></label>
+      </div>
+    </div>
     <prose-mirror name="system.notes" value="{{system.notes}}" toggled>{{{enrichedNotes}}}</prose-mirror>
   </div>
 </div>
