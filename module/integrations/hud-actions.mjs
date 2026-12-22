@@ -253,7 +253,7 @@ function promptWeapon(weapons, action) {
 function confirmRest() {
   return foundry.applications.api.DialogV2.confirm({
     window: { title: t("WWN.Rest.night") },
-    content: `<p>${t("WWN.Rest.confirm")}</p>`,
+    content: `<div class="wwn-auto wwn-dialog"><p>${t("WWN.Rest.confirm")}</p></div>`,
     rejectClose: false
   });
 }

@@ -352,7 +352,7 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onCancel() {
     const ok = await foundry.applications.api.DialogV2.confirm({
-      window: { title: L("turn.cancel") }, content: `<p>${L("turn.cancelConfirm")}</p>`
+      window: { title: L("turn.cancel") }, content: `<div class="wwn-auto wwn-dialog"><p>${L("turn.cancelConfirm")}</p></div>`
     });
     if (!ok) return;
     this._turn = { number: this._turn.number - 1, active: false };

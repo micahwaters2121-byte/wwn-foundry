@@ -22,7 +22,7 @@
     {{#each rows}}
     <li class="card-target {{#if saved}}outcome-miss{{else}}outcome-hit{{/if}}">
       <span class="target-name">{{name}}</span>
-      <span class="target-outcome">{{saveLabel}}{{#if ../damage}} · {{damage}}{{/if}}</span>
+      <span class="target-outcome">{{saveLabel}}{{#if ../damage}}{{#if saveLabel}} · {{/if}}{{damage}}{{/if}}</span>
       <span class="target-buttons">
         {{#if ../save}}{{#unless saveLabel}}<button type="button" data-wwn-spell="save" data-index="{{index}}" data-tooltip="{{localize 'WWN.Spell.rollSave'}}"><i class="fa-solid fa-shield"></i></button>{{/unless}}{{/if}}
         <span class="gm-only">

@@ -246,7 +246,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
   static async #onRest() {
     const ok = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.localize("WWN.Rest.night") },
-      content: `<p>${game.i18n.localize("WWN.Rest.confirm")}</p>`
+      content: `<div class="wwn-auto wwn-dialog"><p>${game.i18n.localize("WWN.Rest.confirm")}</p></div>`
     });
     if (ok) return this.document.rest();
   }

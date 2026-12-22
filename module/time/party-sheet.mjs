@@ -261,7 +261,7 @@ export class WwnPartySheet extends WwnActorSheet {
     const { name } = regionById(id) ?? {};
     const ok = await foundry.applications.api.DialogV2.confirm({
       window: { title: F("WWN.Item.deleteTitle", { name }) },
-      content: `<p>${F("WWN.Region.deleteConfirm", { name: foundry.utils.escapeHTML(name ?? "") })}</p>`
+      content: `<div class="wwn-auto wwn-dialog"><p>${F("WWN.Region.deleteConfirm", { name: foundry.utils.escapeHTML(name ?? "") })}</p></div>`
     });
     if (ok) await deleteRegion(id);
   }

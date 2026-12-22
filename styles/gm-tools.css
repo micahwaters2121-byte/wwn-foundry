@@ -1,112 +1,109 @@
 /* GM tools: reference screen, generators, treasure, creature builder and factions. */
 .wwn-gm .builder-body { min-height: 0; }
 .wwn-gm .builder-step { min-height: 0; }
-.wwn-gm .builder-step h3 { margin: 6px 0 0; font-size: 16px; }
-.wwn-gm .builder-footer { align-items: center; gap: 8px; }
 .wwn-gm .footer-group { display: flex; gap: 8px; align-items: center; }
 .wwn-gm .footer-group input { width: 180px; }
-.wwn-gm label { display: flex; align-items: center; gap: 6px; color: var(--wwn-gold); }
-.wwn-gm .field-grid label { align-items: stretch; text-transform: none; letter-spacing: 0; font-size: 13px; }
+.wwn-gm label { display: flex; align-items: center; gap: 8px; color: var(--wwn-text-2); }
+.wwn-gm .field-grid label { align-items: stretch; gap: 4px; }
 .wwn-gm label.check { color: var(--wwn-text); }
 .wwn-gm .choice-row label { flex: 0 1 auto; min-width: 0; }
 .wwn-gm .choice-row select { width: auto; max-width: 260px; }
 .wwn-gm .choice-row input[type="text"], .wwn-gm .choice-row input[type="search"] { width: 180px; }
 .wwn-gm .choice-row input[type="number"] { width: 64px; }
-.wwn-gm .choice-row button, .wwn-gm .pick-list button, .wwn-gm .ability button { flex: 0 0 auto; width: auto; padding: 0 10px; }
-.wwn-gm button:disabled { opacity: 0.45; cursor: not-allowed; }
-.wwn-gm .empty { color: var(--wwn-muted); font-style: normal; }
+.wwn-gm .choice-row button, .wwn-gm .pick-list button, .wwn-gm .ability button { flex: 0 0 auto; width: auto; padding: 0 12px; }
 
 /* A row of choices, such as the turn's action or what to generate */
-.wwn-gm .action-choices { display: flex; flex-wrap: wrap; gap: 6px; }
-.wwn-gm .action-choices button { flex: 1 1 auto; width: auto; padding: 0 12px; }
-.wwn-gm .action-choices button.selected { background: var(--wwn-gold); border-color: var(--wwn-gold-bright); color: var(--wwn-black); font-weight: 700; }
+.wwn-gm .action-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.wwn-gm .action-choices button { flex: 0 1 auto; width: auto; }
+.wwn-gm .action-choices button.selected:hover:not(:disabled),
+.wwn-gm .action-choices button.selected { background: var(--wwn-gold-soft); border-color: var(--wwn-gold); color: var(--wwn-gold-bright); }
 
 /* Reference screen */
 .wwn-gm .gm-columns, .faction-turn .turn-columns { flex: 1; display: flex; min-height: 0; }
 .wwn-gm .gm-side, .faction-turn .turn-order {
-  flex: 0 0 220px; overflow-y: auto; padding: 12px; background: var(--wwn-black); border-right: 1px solid var(--wwn-gold-deep);
+  flex: 0 0 224px; overflow-y: auto; padding: 12px; background: var(--wwn-black); border-right: 1px solid var(--wwn-row-line);
 }
-.wwn-gm .gm-side h4, .faction-turn .turn-order h4 { margin: 14px 0 4px; color: var(--wwn-gold); }
-.wwn-gm .screen-nav { list-style: none; margin: 0; padding: 0; }
-.wwn-gm .screen-nav li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-radius: 4px; }
-.wwn-gm .screen-nav li > a:first-child { flex: 1; padding: 6px 8px; }
-.wwn-gm .screen-nav li.active { background: var(--wwn-gold-soft); }
+.wwn-gm .gm-side h4, .faction-turn .turn-order h4 { margin: 20px 0 4px; font-family: var(--wwn-body-font); font-size: 13px; font-weight: 500; line-height: 16px; color: var(--wwn-text-2); }
+.wwn-gm .screen-nav { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.wwn-gm .screen-nav li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; border-radius: var(--wwn-radius-small); }
+.wwn-gm .screen-nav li > a:first-child { flex: 1; padding: 6px 8px; line-height: 20px; }
+.wwn-gm .screen-nav li > a i { width: 16px; margin-right: 8px; text-align: center; color: var(--wwn-muted); }
+.wwn-gm .screen-nav li:not(.active):hover { background: var(--wwn-panel); }
+.wwn-gm .screen-nav li.active { background: var(--wwn-panel-2); }
 .wwn-gm .screen-nav li.active > a:first-child { color: var(--wwn-gold-bright); }
-.wwn-gm .screen-result { flex: 1 0 100%; margin: 0; padding: 0 8px 6px; }
-.wwn-gm .gm-side .hint { margin-top: 14px; }
-.wwn-gm .screen-page { gap: 6px; line-height: 1.5; }
-.wwn-gm .screen-page .plain { margin: 0; padding-left: 18px; }
-.wwn-gm .action-ref { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; margin: 0; }
-.wwn-gm .action-ref dt { color: #fff; font-weight: 700; }
+.wwn-gm .screen-result { flex: 1 0 100%; margin: 0; padding: 0 8px 8px 32px; font-size: 13px; color: var(--wwn-text-2); }
+.wwn-gm .gm-side .hint { margin-top: 16px; }
+.wwn-gm .screen-page { gap: 8px; }
+.wwn-gm .screen-page .plain { margin: 0; padding-left: 20px; }
+.wwn-gm .action-ref { display: grid; grid-template-columns: 172px 1fr; gap: 12px 16px; margin: 0; line-height: 20px; }
+.wwn-gm .action-ref dt { color: var(--wwn-title); font-weight: 500; }
 .wwn-gm .action-ref dd { margin: 0; }
 
 /* Generated results */
 .wwn-gm .gen-sections { display: flex; flex-direction: column; }
-.wwn-gm .gen-section { display: grid; grid-template-columns: 230px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--wwn-row-line); }
-.wwn-gm .gen-section header { display: flex; align-items: baseline; gap: 10px; }
-.wwn-gm .gen-section header strong { flex: 1; color: var(--wwn-gold); font-weight: 400; }
-.wwn-gm .gen-section header a { color: var(--wwn-muted); }
-.wwn-gm .gen-results { display: flex; flex-direction: column; gap: 6px; }
-.wwn-gm .gen-result dl { display: grid; grid-template-columns: 110px 1fr; gap: 2px 10px; margin: 4px 0 6px; }
-.wwn-gm .gen-result dt { color: var(--wwn-muted); }
+.wwn-gm .gen-section { display: grid; grid-template-columns: 232px 1fr; gap: 16px; padding: 8px 0; line-height: 20px; border-bottom: 1px solid var(--wwn-row-line); }
+.wwn-gm .gen-section header { display: flex; align-items: flex-start; gap: 4px; }
+.wwn-gm .gen-section header strong { flex: 1; color: var(--wwn-text-2); font-weight: 400; }
+.wwn-gm .gen-section header a { width: 20px; text-align: center; color: var(--wwn-muted); }
+.wwn-gm .gen-results { display: flex; flex-direction: column; gap: 8px; }
+.wwn-gm .gen-result dl { display: grid; grid-template-columns: 112px 1fr; gap: 4px 12px; margin: 8px 0; }
+.wwn-gm .gen-result dt { font-weight: 400; color: var(--wwn-muted); }
 .wwn-gm .gen-result dd { margin: 0; }
-.wwn-gm .pick-list .name small { display: block; font-weight: 400; color: var(--wwn-muted); }
+.wwn-gm .pick-list .name small { display: block; font-size: 12px; font-weight: 400; line-height: 16px; color: var(--wwn-muted); }
 .wwn-gm .pick-list.chosen input { width: 110px; }
 
 /* Creature builder */
-.wwn-gm .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; }
-.wwn-gm .stat-grid label { flex-direction: column; align-items: stretch; gap: 2px; }
+.wwn-gm .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.wwn-gm .stat-grid label { flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; line-height: 16px; }
 
 /* Faction turn */
-.faction-turn .turn-order h3 { margin: 0 0 8px; border: none; color: var(--wwn-gold-bright); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 20px; }
+.faction-turn .turn-order h3 { margin: 0 0 12px; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 20px; font-weight: 400; line-height: 24px; }
 .faction-turn .turn-order ol, .faction-turn .turn-log { list-style: none; margin: 0; padding: 0; }
-.faction-turn .turn-order li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px; }
+.faction-turn .turn-order li { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 4px 8px; border-radius: var(--wwn-radius-small); }
 .faction-turn .turn-order li a:first-of-type { flex: 1; }
-.faction-turn .turn-order li.current { background: var(--wwn-gold-soft); }
+.faction-turn .turn-order li.current { background: var(--wwn-panel-2); }
 .faction-turn .turn-order li.current a { color: var(--wwn-gold-bright); }
 .faction-turn .turn-order li.done { opacity: 0.5; }
-.faction-turn .turn-order .init { flex: 0 0 22px; text-align: center; color: var(--wwn-gold); }
-.faction-turn .turn-order .turn-log li { display: block; padding: 3px 0; border-radius: 0; color: var(--wwn-muted); }
-.faction-turn .turn-order button { margin-top: 16px; }
+.faction-turn .turn-order .init { flex: 0 0 20px; text-align: center; color: var(--wwn-text-2); }
+.faction-turn .turn-order .turn-log li { display: block; min-height: 0; padding: 4px 0; border-radius: 0; font-size: 13px; line-height: 16px; color: var(--wwn-muted); }
+.faction-turn .turn-order button { margin-top: 20px; }
 .faction-turn .turn-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.faction-turn .turn-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; }
-.faction-turn .turn-header img { width: 34px; height: 34px; object-fit: cover; border: 1px solid var(--wwn-gold-line); border-radius: 4px; }
-.faction-turn .turn-header h2 { flex: 1; min-width: 140px; margin: 0; border: none; color: #fff; font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 24px; }
-.faction-turn .pill strong { color: #fff; }
-.faction-turn .pill.treasure a { color: var(--wwn-gold); padding: 0 2px; }
-.faction-turn .pick-label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.faction-turn .builder-table tr.total th, .faction-turn .builder-table tr.total td { border-top: 1px solid var(--wwn-gold-line); font-weight: 700; }
-.faction-turn .ability { padding: 8px 10px; background: var(--wwn-panel); border: 1px solid var(--wwn-row-line); border-radius: 4px; }
-.faction-turn .ability.used { opacity: 0.55; }
+.faction-turn .turn-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 12px 16px; }
+.faction-turn .turn-header img { width: 32px; height: 32px; margin-right: 8px; object-fit: cover; border: none; border-radius: var(--wwn-radius-small); }
+.faction-turn .turn-header h2 { flex: 1; min-width: 180px; margin: 0; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 24px; font-weight: 400; line-height: 28px; }
+.faction-turn .pill.treasure a { color: var(--wwn-text-2); padding: 0 4px; }
+.faction-turn .pick-label { flex: 1; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.faction-turn .builder-table tr.total th, .faction-turn .builder-table tr.total td { border-top: 1px solid var(--wwn-gold-line); font-weight: 600; }
+.faction-turn .ability { padding: 8px 12px; background: var(--wwn-panel); border-radius: var(--wwn-radius-small); }
+.faction-turn .ability.used { opacity: 0.6; }
 .faction-turn .ability header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .faction-turn .ability header img { width: 28px; height: 28px; }
-.faction-turn .ability header strong { flex: 1; color: #fff; }
+.faction-turn .ability header strong { flex: 1; color: var(--wwn-title); }
 .faction-turn .ability header input { width: 130px; }
-.faction-turn .ability-text { color: var(--wwn-muted); }
-.faction-turn .attack-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
-.faction-turn .attack-form label { flex-direction: column; align-items: stretch; gap: 2px; }
+.faction-turn .ability-text { margin-top: 8px; line-height: 20px; color: var(--wwn-text-2); }
+.faction-turn .attack-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.faction-turn .attack-form label { flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; line-height: 16px; }
 .faction-turn .attack-form .wide { grid-column: 1 / -1; }
-.faction-turn .contest { display: flex; flex-direction: column; gap: 10px; }
+.faction-turn .contest { display: flex; flex-direction: column; gap: 12px; }
 .faction-turn .pick-list li { cursor: default; }
 .faction-turn .pick-list input[type="text"] { width: 190px; }
-.faction-turn .catalogue li.dim { opacity: 0.55; }
+.faction-turn .catalogue li.dim { opacity: 0.5; }
 .wwn-gm .bar { flex: none; }
 
 /* Faction sheet */
-.faction-sheet .faction-setup { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 8px 10px; background: var(--wwn-gold-soft); border: 1px solid var(--wwn-gold-line); border-radius: 4px; }
+.faction-sheet { --wwn-controls: 104px; }
+.faction-sheet .faction-setup { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px; background: var(--wwn-panel); border-radius: var(--wwn-radius-small); }
 .faction-sheet .faction-setup button { flex: 0 0 auto; width: auto; }
-.faction-sheet .faction-goal { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--wwn-panel); border: 1px solid var(--wwn-row-line); border-top: none; }
+.faction-sheet .faction-goal { display: flex; flex-direction: column; gap: 12px; padding: 12px; background: var(--wwn-panel); border-radius: 0 0 var(--wwn-radius-small) var(--wwn-radius-small); }
 .faction-sheet .goal-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .faction-sheet .goal-line > input { flex: 1 1 160px; }
 .faction-sheet .goal-line select { flex: 0 1 190px; }
-.faction-sheet .goal-line label { display: flex; align-items: center; gap: 4px; color: var(--wwn-gold); }
+.faction-sheet .goal-line label { display: flex; align-items: center; gap: 8px; color: var(--wwn-text-2); }
 .faction-sheet .goal-line label input { width: 44px; }
 .faction-sheet .goal-text p { margin: 0; }
-.faction-sheet .section-title .col.controls, .faction-sheet .item-controls { width: 104px; }
-.faction-sheet .count.over { color: #f0a090; }
+.faction-sheet .count.over { color: var(--wwn-bad); }
 .faction-sheet .asset-off .item-name { text-decoration: line-through; color: var(--wwn-muted); }
 .faction-sheet .item-controls a.gold { color: var(--wwn-gold-bright); }
 .faction-sheet .subtitle select { width: auto; height: 24px; }
-.faction-sheet .faction-history { margin-bottom: 12px; }
-.faction-sheet .faction-history summary { cursor: pointer; color: var(--wwn-gold); }
+.faction-sheet .faction-history { margin-bottom: 16px; }
 .wwn-gm-button { white-space: nowrap; }
