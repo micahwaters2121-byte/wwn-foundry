@@ -25,3 +25,27 @@
 
 /* Coins carried by a creature */
 .wwn-auto .npc-body .coins { gap: 24px; padding: 12px; background: var(--wwn-panel); }
+
+/* Item Piles chat cards. They follow Foundry's light theme in chat, but our messages are always dark. */
+body.system-wwn-auto .chat-message :is(.item-piles-chat-card, .item-piles-welcome) {
+  --item-piles-chat-row-odd: var(--wwn-panel-2);
+  --item-piles-border-light-primary: var(--wwn-line);
+  --item-piles-disabled-overlay: var(--wwn-panel);
+  --item-piles-welcome-link: var(--wwn-gold-bright);
+  --item-piles-welcome-link-hover: var(--wwn-title);
+  color: var(--wwn-text);
+}
+body.system-wwn-auto .item-piles-chat-card { padding: 0; }
+body.system-wwn-auto .item-piles-chat-card :is(p, label, summary) { color: var(--wwn-text); }
+body.system-wwn-auto .item-piles-chat-card :is(small, .item-piles-chat-price) { font-size: 12px; color: var(--wwn-text-2); }
+body.system-wwn-auto .item-piles-chat-card .item-piles-chat-price { flex: none; margin-left: 8px; white-space: nowrap; }
+body.system-wwn-auto .item-piles-chat-card li { box-sizing: border-box; padding: 4px 8px; }
+body.system-wwn-auto .item-piles-chat-card hr { height: 0; margin: 8px 0; border: none; border-top: 1px solid var(--wwn-line); }
+body.system-wwn-auto .item-piles-chat-card li img { flex: none; width: 20px; height: 20px; margin-right: 8px; object-fit: contain; }
+/* Who dealt with whom: portraits and the arrow or handshake in one row. */
+body.system-wwn-auto .item-piles-chat-card-title p:has(> img) { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+body.system-wwn-auto .item-piles-chat-card-title p > img { flex: none; width: 32px; height: 32px; margin: 0; object-fit: contain; }
+body.system-wwn-auto .item-piles-chat-card-title p > i { margin: 0; color: var(--wwn-gold); }
+body.system-wwn-auto .item-piles-chat-card button { background: var(--wwn-panel-2); color: var(--wwn-text); border: 1px solid var(--wwn-line); }
+body.system-wwn-auto .item-piles-chat-card button:hover:not(:disabled) { color: var(--wwn-gold-bright); border-color: var(--wwn-gold); }
+body.system-wwn-auto .item-piles-chat-card button:disabled { color: var(--wwn-muted); }
