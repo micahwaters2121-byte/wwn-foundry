@@ -4,19 +4,24 @@
  */
 
 /** The kinds the Generators tab offers. Monster and treasure tables feed the other tabs. */
-export const SANDBOX_KINDS = ["ruin", "court", "settlement", "npc"];
+export const SANDBOX_KINDS = ["ruin", "court", "settlement", "npc", "iterum"];
 export const TAG_PARTS = ["enemies", "friends", "complications", "things", "places"];
 
 const order = (a, b) => ((a.flag.order ?? 0) - (b.flag.order ?? 0)) || String(a.flag.label ?? a.name).localeCompare(String(b.flag.label ?? b.name));
 
 /** Variants of a kind, such as each type of court, in alphabetical order. */
 export function variantsOf(tables, kind) {
-  return [...new Set(tables.filter(t => t.flag.kind === kind && t.flag.variant).map(t => t.flag.variant))].sort();
+  return [...new Set(tables.filter(t => t.flag.kind === kind).flatMap(t => t.flag.variant || t.flag.variants || []))].sort();
 }
 
-/** The tables to roll for a kind and variant: that variant's own, plus the shared ones. */
+/**
+ * The tables to roll for a kind and variant: that variant's own, plus the
+ * shared ones. A table listing `variants` is shared by those alone.
+ */
 export function tablesFor(tables, kind, variant = "") {
-  return tables.filter(t => t.flag.kind === kind && (!t.flag.variant || t.flag.variant === variant)).sort(order);
+  return tables.filter(({ flag }) => flag.kind === kind
+    && (!flag.variant || flag.variant === variant)
+    && (!flag.variants?.length || flag.variants.includes(variant))).sort(order);
 }
 
 /**

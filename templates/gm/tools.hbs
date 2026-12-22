@@ -70,6 +70,7 @@
       <label>{{localize "WWN.GM.treasure.share"}} <select data-field="loot.share">{{selectOptions treasure.shares selected=treasure.share localize=true}}</select></label>
       <label>{{localize "WWN.GM.treasure.grade"}} <select data-field="loot.grade">{{selectOptions treasure.grades selected=treasure.grade localize=true}}</select></label>
     </div>
+    <label class="check"><input type="checkbox" data-field="loot.curses" {{checked treasure.curses}}> {{localize "WWN.GM.treasure.curses"}}</label>
     <div class="choice-row">
       <label>{{localize "WWN.GM.treasure.addOne"}} <select data-field="loot.category">{{selectOptions treasure.categories selected=treasure.category localize=true}}</select></label>
       <button type="button" data-action="addMagic"><i class="fa-solid fa-plus"></i> {{localize "WWN.GM.treasure.add"}}</button>
@@ -78,7 +79,7 @@
     <h3>{{localize "WWN.GM.treasure.total" total=treasure.total}}</h3>
     <ol class="pick-list chosen">
       <li><i class="fa-solid fa-coins gold"></i><span class="name">{{localize "WWN.GM.treasure.coin"}}</span><input type="number" min="0" data-field="loot.result.coin" value="{{treasure.result.coin}}" aria-label="{{localize 'WWN.GM.treasure.coin'}}"></li>
-      {{#each treasure.rows}}<li><img src="{{data.img}}" alt=""><span class="name">{{name}}{{#if detail}}<small>{{detail}}</small>{{/if}}</span>
+      {{#each treasure.rows}}<li><img src="{{data.img}}" alt=""><span class="name">{{name}}{{#if detail}}<small>{{detail}}</small>{{/if}}{{#if curse}}<small class="warn">{{localize "WWN.GM.treasure.cursed" curse=curse.name}}</small>{{/if}}</span>
         <span class="source">{{localize kindLabel}}{{#if value}}, {{value}} {{localize "WWN.GM.treasure.sp"}}{{/if}}</span>
         <a data-action="dropLoot" data-id="{{id}}" data-tooltip="{{localize 'WWN.GM.generate.remove'}}" aria-label="{{localize 'WWN.GM.generate.remove'}}"><i class="fa-solid fa-xmark"></i></a></li>{{/each}}
     </ol>

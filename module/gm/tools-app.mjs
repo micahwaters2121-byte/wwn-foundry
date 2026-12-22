@@ -69,7 +69,7 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
   page = "checks";
   rolled = {};
   gen = { kind: "ruin", variant: "", name: "", culture: "", sections: [] };
-  loot = { site: "", formula: "", trove: "", count: "", share: "0.5", grade: "Minor", category: "elixir", name: "", result: null };
+  loot = { site: "", formula: "", trove: "", count: "", share: "0.5", grade: "Minor", curses: false, category: "elixir", name: "", result: null };
   npc = { template: "", weapon: "", name: "", rollHp: true, details: "npc", variant: "", sections: [], stat: { ...BLANK_STAT } };
 
   /** Open the window on a tab, or switch the one already open. */
@@ -337,7 +337,7 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async #onAddMagic() {
-    const item = await magicItem(await this._loadTreasure(), this.loot.category, this.loot.grade);
+    const item = await magicItem(await this._loadTreasure(), this.loot.category, this.loot.grade, this.loot.curses);
     if (!item) return ui.notifications.warn(L("treasure.noneOfKind"));
     this.loot.result ??= { coin: 0, rows: [] };
     this.loot.result.rows.push(item);

@@ -3,6 +3,7 @@
  * picked from flagged items or built from a weapon or armor and flagged
  * abilities. Nothing touches the world until the trove is placed.
  */
+import { gmOnly } from "../secrecy.mjs";
 import { splitValue, weightedPick } from "../rules/generators.mjs";
 import { copyData, drawResults, ensureFolder, escapeHtml, gatherFlagged, gatherType, resultText } from "./content.mjs";
 
@@ -13,7 +14,8 @@ const FORGED = ["weapon", "armor", "shield"];
 
 export async function gatherTreasure(tables) {
   const own = tables.filter(t => t.flag.kind === "treasure");
-  const variants = field => own.filter(t => t.flag.field === field && t.flag.variant).map(t => t.flag.variant);
+  const variants = field => own.filter(t => t.flag.field === field && t.flag.variant)
+    .sort((a, b) => (a.flag.order ?? 0) - (b.flag.order ?? 0)).map(t => t.flag.variant);
   return {
     tables: own,
     sites: variants("value"),
@@ -56,12 +58,14 @@ async function valuable(content, value) {
 }
 
 /** Raise a mundane weapon, armor or shield to a magic one with abilities. */
-async function forge(content, category, grade) {
+async function forge(content, category, grade, curses) {
   const type = category === "weapon" ? "weapon" : "armor";
   const pool = (await gatherType(type, ["system.category", `flags.${SYSTEM}.magicItem`]))
     .filter(i => type === "weapon" || (i.system.category === "shield") === (category === "shield"))
     .filter(i => !content.items.some(m => m.uuid === i.uuid));
-  const base = pool[Math.floor(Math.random() * pool.length)];
+  // A base type table names the weapon or suit; without one, any will do.
+  const named = resultText(await draw(content, `${category}Type`)).toLowerCase();
+  const base = pool.find(i => i.name.toLowerCase() === named) ?? pool[Math.floor(Math.random() * pool.length)];
   const data = base && await copyData(base.uuid);
   if (!data) return null;
   // Shields carry abilities instead of a bonus.
@@ -69,7 +73,7 @@ async function forge(content, category, grade) {
     : (await total(resultText(await draw(content, category === "weapon" ? "weaponBonus" : "armorBonus", grade)))) || 1;
   const drawn = await total(resultText(await draw(content, `${category}Abilities`, grade)));
   const count = category === "shield" ? Math.max(1, drawn) : drawn;
-  const choices = content.abilities.filter(a => a.flag.applies?.includes(category));
+  const choices = content.abilities.filter(a => a.flag.applies?.includes(category) && !a.flag.curse);
   const abilities = [];
   while (abilities.length < count && choices.length) {
     abilities.push(await fromUuid(choices.splice(Math.floor(Math.random() * choices.length), 1)[0].uuid));
@@ -81,14 +85,17 @@ async function forge(content, category, grade) {
   data.system.description = `${data.system.description ?? ""}${abilities.map(a =>
     `<p><strong>${escapeHtml(a.name)}.</strong></p>${a.system.description}`).join("")}`;
   foundry.utils.setProperty(data, `flags.${SYSTEM}.magicItem`, { category });
-  return row({ kind: category, name: data.name, detail: "", data });
+  // One in twenty is cursed. Only the GM is told, so nothing on the item gives it away.
+  const drawbacks = content.abilities.filter(a => a.flag.applies?.includes(category) && a.flag.curse);
+  const curse = curses && drawbacks.length && Math.random() < 0.05 ? drawbacks[Math.floor(Math.random() * drawbacks.length)] : null;
+  return row({ kind: category, name: data.name, detail: "", curse: curse && { name: curse.name, uuid: curse.uuid }, data });
 }
 
 /** One magic item of a category, or null when the content has none. */
-export async function magicItem(content, category, grade = "Minor") {
-  const matches = content.items.filter(i => i.flag.category === category);
+export async function magicItem(content, category, grade = "Minor", curses = false) {
+  const matches = content.items.filter(i => i.flag.category === category && (!i.flag.grade || i.flag.grade === grade));
   if (FORGED.includes(category) && (!matches.length || Math.random() < 0.8)) {
-    const made = await forge(content, category, grade);
+    const made = await forge(content, category, grade, curses);
     if (made) return made;
   }
   const pick = weightedPick(matches);
@@ -119,8 +126,9 @@ async function randomCategory(content) {
  * @param {string} choice.count     number of magic items, used instead of the trove when given
  * @param {number} choice.share     part of the value held in valuables, 0 to 1
  * @param {string} choice.grade     strength of magic weapons and armor
+ * @param {boolean} choice.curses   whether magic weapons and armor may be cursed
  */
-export async function generateTreasure(content, { site, formula, trove, count, share, grade }) {
+export async function generateTreasure(content, { site, formula, trove, count, share, grade, curses }) {
   const silver = await total(formula || resultText(site && await draw(content, "value", site)));
   const pieces = share > 0 && silver > 0 ? await total("1d4") : 0;
   const { coin, values } = splitValue(silver, share, pieces);
@@ -131,12 +139,20 @@ export async function generateTreasure(content, { site, formula, trove, count, s
   for (let i = 0; i < Math.min(items, 20); i++) {
     const { category, quantity } = await randomCategory(content);
     for (let n = 0; n < quantity; n++) {
-      const item = await magicItem(content, category, grade);
+      const item = await magicItem(content, category, grade, curses);
       if (item) rows.push(item);
       else missing++;
     }
   }
   return { coin, rows, missing };
+}
+
+/** Whisper the GMs which pieces of a trove are cursed, since the items don't say. */
+async function reportCurses(name, rows) {
+  const cursed = rows.filter(r => r.curse);
+  if (!cursed.length) return;
+  const list = cursed.map(r => `<li>${escapeHtml(r.name)}: @UUID[${r.curse.uuid}]{${escapeHtml(r.curse.name)}}</li>`).join("");
+  await ChatMessage.create({ flavor: escapeHtml(game.i18n.format("WWN.GM.treasure.cursedIn", { name })), content: `<ul>${list}</ul>`, ...gmOnly() });
 }
 
 /**
@@ -145,6 +161,7 @@ export async function generateTreasure(content, { site, formula, trove, count, s
  * @returns {Promise<{pile:boolean, actor:Actor|null}>}
  */
 export async function placeTreasure(name, { coin, rows }) {
+  await reportCurses(name, rows);
   const items = rows.map(r => r.data);
   const currency = { cp: 0, sp: coin, gp: 0 };
   const createPile = CONFIG.WWN.createLootPile;
