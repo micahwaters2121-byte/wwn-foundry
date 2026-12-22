@@ -1,0 +1,76 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import "./foundry-stub.mjs";
+import { bestGreeter, groupLabel, reactionBand } from "../module/rules/reaction.mjs";
+import { ITEM_PILES_PROFILE, createLootPile, stowItem } from "../module/integrations/item-piles.mjs";
+import { wwnPortrait } from "../module/integrations/carousel.mjs";
+
+describe("reaction rolls", () => {
+  it("reads the 2d6 total in five bands", () => {
+    const at = n => reactionBand(n);
+    expect([1, 2, 3, 5, 6, 8, 9, 11, 12, 15].map(at)).toEqual([
+      "hostile", "hostile", "unfriendly", "unfriendly", "expected", "expected", "friendly", "friendly", "helpful", "helpful"
+    ]);
+  });
+  it("suggests the best greeter, but nobody who would make it worse", () => {
+    expect(bestGreeter([{ id: "a", mod: 0 }, { id: "b", mod: 2 }]).id).toBe("b");
+    expect(bestGreeter([{ id: "a", mod: -1 }])).toBeNull();
+    expect(bestGreeter([])).toBeNull();
+  });
+  it("names a group", () => {
+    expect(groupLabel(["Bandit", "Wolf", "Bandit"])).toBe("2 × Bandit, Wolf");
+  });
+});
+
+describe("Item Piles", () => {
+  afterEach(() => { delete globalThis.game; });
+
+  it("prices in silver with the book's exchange rates", () => {
+    const rates = Object.fromEntries(ITEM_PILES_PROFILE.CURRENCIES.map(c => [c.data.path, c.exchangeRate]));
+    expect(rates).toEqual({ "system.currency.gp": 10, "system.currency.sp": 1, "system.currency.cp": 0.1 });
+    expect(ITEM_PILES_PROFILE.CURRENCIES.filter(c => c.primary).map(c => c.data.path)).toEqual(["system.currency.sp"]);
+  });
+  it("stows looted gear and tolerates the empty item it is checked with", () => {
+    expect(stowItem({ system: { location: "readied" } }).system.location).toBe("stowed");
+    expect(stowItem({})).toEqual({});
+  });
+  it("makes no pile when the module is off", async () => {
+    globalThis.game = { modules: new Map() };
+    expect(await createLootPile({ items: [] })).toBeNull();
+  });
+});
+
+describe("Carousel Combat Tracker", () => {
+  class Base {
+    constructor(combatant) { this.combatant = combatant; }
+    get hasPermission() { return true; }
+    async getData() { return { initiative: "5.00", isInitiativeNaN: false, initiativeData: this.getInitiativeDisplay() }; }
+  }
+  const Portrait = wwnPortrait(Base);
+  const wolf = { initiative: 5, actor: { type: "npc", hasPlayerOwner: false } };
+  let hide;
+  let isGM;
+  beforeEach(() => {
+    hide = true;
+    isGM = false;
+    globalThis.game = { get user() { return { isGM }; }, settings: { get: () => hide } };
+  });
+  afterEach(() => { delete globalThis.game; });
+
+  it("hides a creature's initiative and stats from players", async () => {
+    const portrait = new Portrait(wolf);
+    const turn = await portrait.getData();
+    expect(turn).toMatchObject({ initiative: null, isInitiativeNaN: true, initiativeData: { value: "" } });
+    expect(portrait.hasPermission).toBe(false);
+  });
+  it("shows them to the GM, and to players when the setting is off", async () => {
+    isGM = true;
+    expect((await new Portrait(wolf).getData()).initiativeData.value).toBe("5");
+    isGM = false;
+    hide = false;
+    expect((await new Portrait(wolf).getData()).initiativeData.value).toBe("5");
+  });
+  it("shows characters to everyone, without the tie-break hundredths", async () => {
+    const pc = { initiative: 7.01, actor: { type: "character", hasPlayerOwner: true } };
+    expect((await new Portrait(pc).getData()).initiativeData.value).toBe("7");
+  });
+});

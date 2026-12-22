@@ -1,0 +1,15 @@
+<div class="wwn-auto wwn-card reaction-card reaction-{{band}}">
+  <header class="card-header"><h3>{{localize "WWN.Reaction.of" group=label}}</h3></header>
+  <div class="card-rolls">
+    <div class="card-roll" data-tooltip="{{formula}}">
+      <span class="roll-label">{{localize "WWN.Roll.total"}}</span>
+      <span class="roll-total">{{total}}</span>
+    </div>
+    <div class="card-roll outcome">
+      <span class="roll-label">{{localize "WWN.Roll.result"}}</span>
+      <span class="roll-total small">{{localize bandLabel}}</span>
+    </div>
+  </div>
+  <p class="card-hint">{{localize bandHint}}</p>
+  {{#if greeter}}<p class="card-hint">{{localize "WWN.Reaction.greetedBy" name=greeter}}</p>{{/if}}
+</div>
