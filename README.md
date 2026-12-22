@@ -37,6 +37,10 @@ Support for these is built in. Turn the module on and it works; no extra system 
 
 The GM can make a reaction roll for the selected creatures from Token Action HUD or from Foundry's own token HUD.
 
+## GM tools
+
+Press Shift+G, or use the wizard-hat button in the token controls, for the GM tools window: a reference screen, sandbox generators, treasure, a creature builder and factions. The tables and assets come from a content module, or from your own tables and items carrying the same `flags.wwn-auto` flags.
+
 ## Development
 
 Requires Node 24.

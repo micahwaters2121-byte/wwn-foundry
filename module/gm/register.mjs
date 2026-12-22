@@ -35,6 +35,15 @@ export function registerGmTools() {
     onDown: () => { GmTools.open(); return true; }
   });
 
+  // Keep the open windows current when a faction is edited on its sheet.
+  const refresh = foundry.utils.debounce(() => {
+    const tools = foundry.applications.instances.get("wwn-gm-tools");
+    if (tools?.tab === "factions") tools.render();
+    foundry.applications.instances.get("wwn-faction-turn")?.render();
+  }, 100);
+  for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(hook, actor => actor.type === "faction" && refresh());
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, item => item.parent?.type === "faction" && refresh());
+
   Hooks.on("getSceneControlButtons", controls => {
     const tools = controls.tokens?.tools;
     if (!tools) return;

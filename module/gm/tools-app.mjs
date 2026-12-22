@@ -68,7 +68,7 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
   tab = "screen";
   page = "checks";
   rolled = {};
-  gen = { kind: "ruin", variant: "", name: "", culture: "", sections: [] };
+  gen = { kind: "ruin", variant: "", name: "", rolledName: "", culture: "", sections: [] };
   loot = { site: "", formula: "", trove: "", count: "", share: "0.5", grade: "Minor", curses: false, category: "elixir", name: "", result: null };
   npc = { template: "", weapon: "", name: "", rollHp: true, details: "npc", variant: "", sections: [], stat: { ...BLANK_STAT } };
 
@@ -101,6 +101,9 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const j of journals.sort((a, b) => (a.flag.order ?? 0) - (b.flag.order ?? 0))) addJournal(await fromUuid(j.uuid));
     const flagged = await gatherFlagged("RollTable", "gmScreen");
     for (const t of flagged.sort((a, b) => (a.flag.order ?? 0) - (b.flag.order ?? 0))) tables.push({ uuid: t.uuid, name: t.flag.label ?? t.name });
+    // The content module's Instinct tables carry their own flag.
+    const instinct = (await gatherFlagged("RollTable", "toolTable")).filter(t => t.flag === "instinct");
+    for (const t of instinct.sort((a, b) => a.name.localeCompare(b.name))) tables.push({ uuid: t.uuid, name: t.name });
     for (const uuid of game.settings.get(SYSTEM, PINS)) {
       const doc = await fromUuid(uuid);
       if (doc?.documentName === "JournalEntry") addJournal(doc, uuid);
@@ -176,8 +179,8 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
       grades: Object.fromEntries(GRADES.map(g => [g, `WWN.GM.grade.${g}`])),
       shares: { 0: "WWN.GM.share.none", 0.25: "WWN.GM.share.quarter", 0.5: "WWN.GM.share.half", 0.75: "WWN.GM.share.most" },
       categories: Object.fromEntries(MAGIC_CATEGORIES.map(c => [c, `WWN.GM.magic.${c}`])),
-      rows: result?.rows.map(r => ({ ...r, kindLabel: r.kind === "valuable" ? "WWN.GM.treasure.valuable" : `WWN.GM.magic.${r.kind}` })),
-      total: result ? result.coin + result.rows.reduce((sum, r) => sum + (r.value ?? 0), 0) : 0
+      rows: result?.rows.map(r => ({ ...r, valueText: r.value?.toLocaleString(game.i18n.lang), kindLabel: r.kind === "valuable" ? "WWN.GM.treasure.valuable" : `WWN.GM.magic.${r.kind}` })),
+      total: (result ? result.coin + result.rows.reduce((sum, r) => sum + (r.value ?? 0), 0) : 0).toLocaleString(game.i18n.lang)
     };
   }
 
@@ -277,13 +280,14 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onPickKind(event, target) {
-    Object.assign(this.gen, { kind: target.dataset.kind, variant: "", name: "", sections: [] });
+    Object.assign(this.gen, { kind: target.dataset.kind, variant: "", name: "", rolledName: "", sections: [] });
     this.render();
   }
 
   static async #onGenerate() {
     this.gen.sections = await generate(this.tables, this.gen.kind, this.gen.variant);
-    if (this.gen.kind === "npc" && !this.gen.name) this.gen.name = await this.#randomName();
+    // A new person gets a new name, unless the GM typed one.
+    if (this.gen.kind === "npc" && this.gen.name === this.gen.rolledName) await this.#rollGenName();
     this.render();
   }
 
@@ -292,8 +296,12 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
     return culture ? rollName(culture, "any") : "";
   }
 
+  async #rollGenName() {
+    this.gen.name = this.gen.rolledName = await this.#randomName();
+  }
+
   static async #onRollName() {
-    this.gen.name = await this.#randomName();
+    await this.#rollGenName();
     this.render();
   }
 

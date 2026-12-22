@@ -80,8 +80,10 @@ async function forge(content, category, grade, curses) {
   }
   if (category === "weapon") data.system.magicBonus = bonus;
   if (category === "armor") data.system.ac += bonus;
+  // "Sword, Long" reads better as "Long Sword" once abilities go in front.
+  const plain = data.name.replace(/^([^,]+), ([^,]+)$/, "$2 $1");
   const suffix = bonus ? ` +${bonus}` : "";
-  data.name = `${abilities.map(a => a.name).join(" ")} ${data.name}${suffix}`.trim();
+  data.name = `${abilities.map(a => a.name).join(" ")} ${plain}${suffix}`.trim();
   data.system.description = `${data.system.description ?? ""}${abilities.map(a =>
     `<p><strong>${escapeHtml(a.name)}.</strong></p>${a.system.description}`).join("")}`;
   foundry.utils.setProperty(data, `flags.${SYSTEM}.magicItem`, { category });

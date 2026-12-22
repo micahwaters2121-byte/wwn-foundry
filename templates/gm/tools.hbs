@@ -80,7 +80,7 @@
     <ol class="pick-list chosen">
       <li><i class="fa-solid fa-coins gold"></i><span class="name">{{localize "WWN.GM.treasure.coin"}}</span><input type="number" min="0" data-field="loot.result.coin" value="{{treasure.result.coin}}" aria-label="{{localize 'WWN.GM.treasure.coin'}}"></li>
       {{#each treasure.rows}}<li><img src="{{data.img}}" alt=""><span class="name">{{name}}{{#if detail}}<small>{{detail}}</small>{{/if}}{{#if curse}}<small class="warn">{{localize "WWN.GM.treasure.cursed" curse=curse.name}}</small>{{/if}}</span>
-        <span class="source">{{localize kindLabel}}{{#if value}}, {{value}} {{localize "WWN.GM.treasure.sp"}}{{/if}}</span>
+        <span class="source">{{localize kindLabel}}{{#if value}}, {{valueText}} {{localize "WWN.GM.treasure.sp"}}{{/if}}</span>
         <a data-action="dropLoot" data-id="{{id}}" data-tooltip="{{localize 'WWN.GM.generate.remove'}}" aria-label="{{localize 'WWN.GM.generate.remove'}}"><i class="fa-solid fa-xmark"></i></a></li>{{/each}}
     </ol>
     {{/if}}

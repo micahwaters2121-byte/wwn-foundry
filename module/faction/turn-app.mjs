@@ -182,7 +182,8 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (chosen === "attack") Object.assign(context, this._attackContext(faction, progress));
     if (chosen === "move") {
       context.places = this._places();
-      context.assets = assets.map(a => ({ id: a.id, name: a.name, location: a.system.location, subtle: a.system.subtle || a.system.stealth }));
+      context.assets = assets.filter(a => a.system.category !== "base")
+        .map(a => ({ id: a.id, name: a.name, location: a.system.location, subtle: a.system.subtle || a.system.stealth }));
     }
     if (chosen === "repair") {
       context.assets = assets.filter(a => a.system.hp.value < a.system.hp.max).map(a => ({

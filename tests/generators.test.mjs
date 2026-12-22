@@ -67,6 +67,18 @@ describe("creature stat lines", () => {
   });
 });
 
+describe("tables shared by some variants", () => {
+  const tables = [
+    { name: "Build", flag: { kind: "npc", variants: ["Gentry", "Nobility"] } },
+    { name: "Romance", flag: { kind: "npc", variant: "Story" } }
+  ];
+  it("lists every variant named and rolls the table for those alone", () => {
+    expect(variantsOf(tables, "npc")).toEqual(["Gentry", "Nobility", "Story"]);
+    expect(tablesFor(tables, "npc", "Gentry").map(t => t.name)).toEqual(["Build"]);
+    expect(tablesFor(tables, "npc", "Story").map(t => t.name)).toEqual(["Romance"]);
+  });
+});
+
 describe("weapon bonuses", () => {
   it("adds enchantment to both, flags to one, and caps each at +3", () => {
     expect(weaponBonuses({ system: { magicBonus: 1 }, flags: { "wwn-auto": { hitBonus: 1 } } })).toEqual({ hit: 2, damage: 1 });
