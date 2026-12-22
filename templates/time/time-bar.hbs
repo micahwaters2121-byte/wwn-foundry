@@ -1,0 +1,27 @@
+<div class="time-bar-body">
+  <div class="time-main">
+    <button type="button" class="time-date" data-action="openCalendar" data-tooltip="{{localize 'WWN.Calendar.open'}}">
+      <i class="{{phaseIcon}}" data-tooltip="{{phase}}"></i>
+      <strong>{{time}}</strong>
+      <span class="date">{{date}}</span>
+    </button>
+    {{#if weather}}<span class="time-weather" data-tooltip="{{season}}{{#if weather.foul}}. {{localize 'WWN.Weather.foulHint'}}{{/if}}"><i class="{{weather.icon}}"></i> {{weather.label}}, {{weather.temp}}</span>{{/if}}
+    <span class="time-buttons">
+      {{#if isGM}}
+      {{#if inDungeon}}<button type="button" data-action="nextTurn" data-tooltip="{{localize 'WWN.Dungeon.nextTurn'}}"><i class="fa-solid fa-forward-step"></i> {{localize "WWN.Bar.nextTurn"}}</button>{{/if}}
+      <button type="button" data-action="advance" data-minutes="10" data-tooltip="{{localize 'WWN.Bar.advanceHint'}}">+10m</button>
+      <button type="button" data-action="advance" data-minutes="60" data-tooltip="{{localize 'WWN.Bar.advanceHint'}}">+1h</button>
+      <button type="button" class="icon" data-action="toDawn" data-tooltip="{{localize 'WWN.Bar.toDawn'}}" aria-label="{{localize 'WWN.Bar.toDawn'}}"><i class="fa-solid fa-sun"></i></button>
+      <button type="button" class="icon" data-action="toDusk" data-tooltip="{{localize 'WWN.Bar.toDusk'}}" aria-label="{{localize 'WWN.Bar.toDusk'}}"><i class="fa-solid fa-moon"></i></button>
+      {{/if}}
+      <button type="button" class="icon" data-action="openParty" data-tooltip="{{localize 'WWN.Party.open'}}" aria-label="{{localize 'WWN.Party.open'}}"><i class="fa-solid fa-users"></i></button>
+      <button type="button" class="icon" data-action="openDungeon" data-tooltip="{{localize 'WWN.Dungeon.title'}}" aria-label="{{localize 'WWN.Dungeon.title'}}"><i class="fa-solid fa-dungeon"></i></button>
+    </span>
+  </div>
+  {{#if activity}}
+  <button type="button" class="time-activity{{#if activity.warn}} warn{{/if}}" data-action="{{activity.action}}">
+    <i class="fa-solid {{activity.icon}}"></i>{{#each activity.items}}<span>{{this}}</span>{{/each}}
+  </button>
+  {{/if}}
+  <div class="time-track" style="--rise: {{rise}}%; --set: {{set}}%"><span class="time-marker" style="left: {{at}}%"></span></div>
+</div>

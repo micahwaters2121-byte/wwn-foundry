@@ -1,0 +1,18 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="regions">
+  {{#each regions}}
+  <div class="item-section" data-region="{{id}}">
+    <h3 class="section-title"><input type="text" class="title" data-region-field="name" value="{{name}}" aria-label="{{localize 'WWN.Region.label'}}">
+      {{#if here}}<span class="tag accent">{{localize "WWN.Region.here"}}</span>{{else}}<button type="button" class="go" data-action="goToRegion">{{localize "WWN.Region.go"}}</button>{{/if}}
+      <span class="col controls"><a data-action="deleteRegion" data-tooltip="{{localize 'WWN.Region.delete'}}" aria-label="{{localize 'WWN.Region.delete'}}"><i class="fa-solid fa-trash"></i></a></span></h3>
+    <div class="field-grid three panel">
+      <label>{{localize "WWN.Terrain.label"}} <select data-region-field="terrain">{{selectOptions ../choices.terrain selected=terrain localize=true}}</select></label>
+      <label>{{localize "WWN.Climate.label"}} <select data-region-field="climate">{{selectOptions ../choices.climate selected=climate localize=true}}</select></label>
+      <label>{{localize "WWN.Danger.label"}} <select data-region-field="danger" data-number="1">{{selectOptions ../choices.danger selected=danger valueAttr="value" labelAttr="label"}}</select></label>
+      <label>{{localize "WWN.Region.dayTable"}} <select data-region-field="dayTable">{{selectOptions tables selected=dayTable}}</select></label>
+      <label>{{localize "WWN.Region.nightTable"}} <select data-region-field="nightTable">{{selectOptions tables selected=nightTable}}</select></label>
+    </div>
+  </div>
+  {{else}}<p class="empty">{{localize "WWN.Region.empty"}}</p>{{/each}}
+  <button type="button" data-action="addRegion"><i class="fa-solid fa-plus"></i> {{localize "WWN.Region.add"}}</button>
+  <p class="hint">{{localize "WWN.Region.hint"}}</p>
+</section>

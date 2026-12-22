@@ -27,6 +27,29 @@ different effect or add a sound (for example from PSFX), open the item and fill 
 its Animation fields with a Sequencer database key or a file path. Players can turn
 animations off for themselves in the system settings.
 
+## Calendar, travel and dungeon turns
+
+A bar across the top of the screen shows the date, time and weather. Click the date
+for the full calendar. The GM can choose the calendar and climate, or write a custom
+calendar, from the gear in that window. The party and dungeon buttons open:
+
+- **The party sheet.** Its Travel tab spends the day (travel, forage, scout) and makes
+  camp, using up supplies and rolling encounter checks from each region's table. When
+  an encounter comes up, the clock stops at that hour; press the button again to go on.
+- **Dungeon turns.** Counts ten-minute turns, rolls encounter checks on schedule, and
+  burns down torches and lanterns taken from each character's inventory.
+
+Modules and macros can use `game.wwn.time`:
+
+```js
+game.wwn.time.format();                                    // "Tuesday, 22 December 2026, 1:05 PM"
+await game.wwn.time.advance({ days: 3 }, { reason: "crafting" });  // GM only
+Hooks.on("wwn.timePassed", ({ seconds, days, from, to, reason }) => {});
+```
+
+`wwn.timePassed` doesn't fire when the GM corrects the date, so use it, not
+`updateWorldTime`, to measure elapsed time.
+
 ## Development
 
 Requires Node 24.
