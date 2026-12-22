@@ -95,9 +95,10 @@ export async function createLootPile({ name, items = [], currency = {}, position
   const pile = await fromUuid(made.tokenUuid ?? made.actorUuid);
   // A pile holding one kind of item is otherwise labelled with that item. This can't be passed as a
   // flag above: on first use Item Piles would copy it to the default that every dropped item follows.
+  // The token's own actor needs the name too, because the pile's window is titled with it.
   if (position) {
     const flags = { "item-piles": { data: { showItemName: false } } };
-    await pile?.update(pile.actorLink ? { name: label, flags } : { name: label, flags, delta: { flags } });
+    await pile?.update(pile.actorLink ? { name: label, flags } : { name: label, flags, delta: { name: label, flags } });
   }
   return pile;
 }

@@ -47,7 +47,7 @@ describe("Item Piles", () => {
     globalThis.fromUuid = async () => token;
     expect(await createLootPile({ name: "Goblin trove", items: [{ name: "Silver" }], position: { x: 0, y: 0 }, sceneId: "s" })).toBe(token);
     const flags = { "item-piles": { data: { showItemName: false } } };
-    expect(updates).toEqual([{ name: "Goblin trove", flags, delta: { flags } }]);
+    expect(updates).toEqual([{ name: "Goblin trove", flags, delta: { name: "Goblin trove", flags } }]);
     delete globalThis.fromUuid;
   });
 });
