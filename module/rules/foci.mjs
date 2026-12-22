@@ -20,6 +20,30 @@ export function focusLevels(foci) {
   return out;
 }
 
+/** Whether a focus stops at level 1: it describes its first level and has nothing for a second. */
+export function singleLevel(system) {
+  const blank = html => !String(html ?? "").replace(/<[^>]*>|&nbsp;/g, "").trim();
+  return !blank(system?.levels?.one) && blank(system?.levels?.two);
+}
+
+/**
+ * Whether a character may take a focus: some need an archetype, and some allow
+ * only one from their group.
+ * @param {{system:object}} focus
+ * @param {{classes:Array<{archetype:string}>, foci:Array<{exclusive?:boolean, option?:string}>}} character
+ */
+export function canTakeFocus(focus, { classes = [], foci = [] }) {
+  const { requires, exclusive, option } = focus.system ?? {};
+  if (requires && !classes.some(c => c.archetype === requires)) return false;
+  return !exclusive || !foci.some(f => f.exclusive && f.option === option);
+}
+
+/** Foci that name a combat skill let some classes use another: "Stab" → "Stab or Magic". */
+export function focusBonusSkill(focus, classes = []) {
+  const other = classes.map(c => c.combatSkill).find(Boolean);
+  return other && ["armsmaster", "deadeye"].includes(focusKey(focus.name)) ? `${focus.bonusSkill} or ${other}` : focus.bonusSkill;
+}
+
 /** Killing Blow (full Warrior): half the character level, rounded up, to damage and Shock. */
 export function killingBlow(level, fullWarrior) {
   return fullWarrior ? Math.ceil(level / 2) : 0;
@@ -32,16 +56,17 @@ const UNARMED_DICE = ["1d6", "1d8", "1d10", "1d12", "1d12 + 1"];
  * Attack changes from foci and Killing Blow.
  * @param {object} opts
  * @param {Record<string, number>} opts.foci focus key → level
- * @param {"punch"|"stab"|"shoot"} opts.skill the weapon's combat skill
+ * @param {"punch"|"stab"|"shoot"|"magic"} opts.skill the weapon's combat skill
+ * @param {boolean} opts.ranged a ranged weapon; follows from the skill unless that is Magic
  * @param {boolean} opts.thrown a melee weapon thrown at range
- * @param {Record<string, number>} opts.skills skill levels (punch, stab, shoot; -1 untrained)
+ * @param {Record<string, number>} opts.skills skill levels (punch, stab, shoot, magic; -1 untrained)
  * @param {number} opts.level character level
  * @param {boolean} opts.fullWarrior has the Killing Blow ability
  * @returns {{hit:number, damage:number, shock:number, shockAnyAC:boolean, die:string|null, unarmedShock:{value:number, ac:number}|null, notes:string[]}}
  */
-export function attackAdjustments({ foci = {}, skill, thrown = false, skills = {}, level = 1, fullWarrior = false }) {
+export function attackAdjustments({ foci = {}, skill, ranged = skill === "shoot", thrown = false, skills = {}, level = 1, fullWarrior = false }) {
   const out = { hit: 0, damage: 0, shock: 0, shockAnyAC: false, die: null, unarmedShock: null, notes: [] };
-  const melee = skill !== "shoot" && !thrown;
+  const melee = !ranged && !thrown;
   const lvl = k => Math.max(0, skills[k] ?? -1);
   const kb = killingBlow(level, fullWarrior);
   if (kb) {
@@ -49,17 +74,19 @@ export function attackAdjustments({ foci = {}, skill, thrown = false, skills = {
     out.shock += kb;
     out.notes.push("killing-blow");
   }
-  if (foci.armsmaster && skill !== "shoot") {
-    out.damage += lvl("stab");
-    out.shock += lvl("stab");
+  if (foci.armsmaster && !ranged) {
+    // Weapons used with Magic count it in place of Stab or Shoot.
+    const stab = lvl(skill === "magic" ? "magic" : "stab");
+    out.damage += stab;
+    out.shock += stab;
     out.notes.push("armsmaster");
     if (foci.armsmaster >= 2) {
       out.hit += 1;
       if (melee) out.shockAnyAC = true;
     }
   }
-  if (foci.deadeye && skill === "shoot") {
-    out.damage += lvl("shoot");
+  if (foci.deadeye && ranged) {
+    out.damage += lvl(skill);
     out.notes.push("deadeye");
   }
   if (melee && foci["close-combatant"] >= 2) {

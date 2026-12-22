@@ -48,12 +48,12 @@ import { levelUpMagic } from "../module/rules/builder.mjs";
 describe("level-up spells and arts", () => {
   it("gives the best caster's spells and each class's art picks", () => {
     const hm = { name: "High Mage", spellcaster: true, spellsPerLevel: 2, artTradition: "High Mage", artLevels: "2, 4, 6, 8, 10" };
-    expect(levelUpMagic([hm], 2)).toEqual({ spells: 2, arts: { "high mage": 1 } });
-    expect(levelUpMagic([hm], 3)).toEqual({ spells: 2, arts: {} });
+    expect(levelUpMagic([hm], 2)).toEqual({ spells: 2, arts: { "high mage": 1 }, gained: [] });
+    expect(levelUpMagic([hm], 3)).toEqual({ spells: 2, arts: {}, gained: [] });
     const pn = { name: "Partial Necromancer", partial: true, spellcaster: true, spellsPerLevel: 1, artTradition: "Necromancer", artLevels: "3, 6, 9" };
     const pe = { name: "Partial Elementalist", partial: true, spellcaster: true, spellsPerLevel: 1, artTradition: "Elementalist", artLevels: "3, 6, 9" };
-    expect(levelUpMagic([pn, pe], 3)).toEqual({ spells: 1, arts: { necromancer: 1, elementalist: 1 } });
-    expect(levelUpMagic([{ name: "Warrior" }], 2)).toEqual({ spells: 0, arts: {} });
+    expect(levelUpMagic([pn, pe], 3)).toEqual({ spells: 1, arts: { necromancer: 1, elementalist: 1 }, gained: [] });
+    expect(levelUpMagic([{ name: "Warrior" }], 2)).toEqual({ spells: 0, arts: {}, gained: [] });
   });
 });
 

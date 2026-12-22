@@ -5,6 +5,7 @@
 import { postNotice } from "./check-card.mjs";
 import { TOTAL_DEFENSE } from "./attack-card.mjs";
 import { isLeadGM } from "../lead-window.mjs";
+import { isRangedWeapon } from "../rules/attack.mjs";
 
 const SYSTEM = "wwn-auto";
 
@@ -167,7 +168,7 @@ export async function runCombatAction(actor, id, { weapon = null, inMelee = fals
       if (!needWeapon()) return null;
       const skill = actor.items.find(i => i.type === "skill" && i.name.toLowerCase() === weapon.system.skill);
       const level = Math.max(0, skill?.system.level ?? 0);
-      const ranged = weapon.system.skill === "shoot";
+      const ranged = isRangedWeapon(weapon.system);
       const lines = [
         game.i18n.localize(ranged ? "WWN.Combat.execution.ranged" : "WWN.Combat.execution.melee"),
         game.i18n.format("WWN.Combat.execution.save", { penalty: level })

@@ -23,7 +23,7 @@ export async function rollToolTable(kind, { instinctKind = null } = {}) {
   if (!table) return null;
   const { roll, results } = await table.roll();
   const r = results[0];
-  return { total: roll.total, text: r?.description || r?.name || r?.text || "" };
+  return { total: roll.total, text: r?.description || r?.name || r?.text || "", flags: r?.flags?.[SYSTEM] ?? {} };
 }
 
 /** Hirelings for hire: [{name, wage, period, skill, note}], or an empty list. */

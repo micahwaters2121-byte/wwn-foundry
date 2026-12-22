@@ -6,7 +6,7 @@
 import {
   ATTRIBUTE_ORDER, COMBAT_SKILLS, STANDARD_ARRAY, STARTING_SILVER_FORMULA,
   classSummary, focusLevelsAvailable, hitPointFormula, parseTableEntry, poolAttributes, allocationPoints, allocationFromPicks,
-  artList, artPicksByList, splitList, startingFocusPicks, startingHp, silverAfterShopping
+  artFitsPick, artKeyList, artList, artPicksByList, baseArtName, startingGrantedArts, startingFocusPicks, startingHp, silverAfterShopping
 } from "../rules/builder.mjs";
 import { attributeModifier } from "../rules/attributes.mjs";
 import {
@@ -14,22 +14,31 @@ import {
   initialState, resolveSkills, statResults, stepErrors
 } from "./state.mjs";
 import { modifierOptions } from "../rules/attributes.mjs";
-import { dieHardHp, focusLevels } from "../rules/foci.mjs";
+import { canTakeFocus, dieHardHp, focusLevels, singleLevel } from "../rules/foci.mjs";
+import { activeRules, hpPerLevel } from "../rules/effects.mjs";
+import { classFitsMagic, focusFitsMagic } from "../rules/gritty.mjs";
+import { allowedOptions } from "../rules/origins.mjs";
+import { magicLevel } from "../character/gritty.mjs";
 import { HEROIC_HP_BONUS, HEROIC_KINDS, frayKinds, heroicClassLimit } from "../rules/heroic.mjs";
 import { itemInfo } from "./info.mjs";
 import { gatherNameTables, rollName } from "./names.mjs";
-import { allowedFoci, enabledOrigins } from "./origins.mjs";
+import { allowedFoci, enabledOptions, enabledOrigins } from "./origins.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 
 const INDEX_FIELDS = [
   "system.partial", "system.archetype", "system.spellcaster", "system.tradition",
   "system.combat", "system.bonusSkill", "system.level", "system.artTradition", "system.grantedArts", "system.artPicks",
-  "system.contents", "system.silver", "system.cost", "system.origin", "system.category", "system.kind", "system.modifiers"
+  "system.contents", "system.silver", "system.cost", "system.origin", "system.category", "system.kind", "system.modifiers",
+  "system.option", "system.requires", "system.exclusive", "system.group", "system.repeatable"
 ];
 
-/** Every Item of a type in the world and in Item compendiums the user can see. */
-export async function gatherItems(type) {
+/**
+ * Every Item of a type in the world and in Item compendiums the user can see,
+ * without optional rules that are off or classes and foci the world's magic
+ * rules out. `all` leaves nothing out.
+ */
+export async function gatherItems(type, { all = false } = {}) {
   const found = game.items.filter(i => i.type === type).map(i => ({
     uuid: i.uuid, name: i.name, img: i.img, type: i.type, system: i.system, source: game.i18n.localize("WWN.Builder.world")
   }));
@@ -41,7 +50,11 @@ export async function gatherItems(type) {
       found.push({ uuid: entry.uuid, name: entry.name, img: entry.img, type: entry.type, system: entry.system ?? {}, source: pack.title });
     }
   }
-  return found.sort((a, b) => a.name.localeCompare(b.name));
+  found.sort((a, b) => a.name.localeCompare(b.name));
+  if (all) return found;
+  const level = magicLevel();
+  const fits = { class: i => classFitsMagic(i, level), focus: i => focusFitsMagic(i, level) }[type] ?? (() => true);
+  return allowedOptions(found, enabledOptions()).filter(fits);
 }
 
 export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -118,27 +131,23 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     });
   }
 
-  /** Arts the classes may pick from, leaving out the ones they gain anyway. */
-  #artChoices() {
-    const lists = new Set(this.build.classes.map(c => artList(c)).filter(Boolean));
+  /** Arts a pick can be spent on, leaving out the ones the classes gain anyway and those another pick took. */
+  #artChoices(key) {
     const granted = new Set(classSummary(this.build.classes).grantedArts.map(n => n.toLowerCase()));
-    return (this.content?.arts ?? []).filter(a =>
-      lists.has(String(a.system.tradition ?? "").toLowerCase()) && !granted.has(baseArtName(a.name)));
+    const taken = new Set((this.build.arts ?? []).filter(a => a.list !== key).map(a => a.uuid));
+    return (this.content?.arts ?? []).filter(a => artFitsPick(a, key)
+      && (a.system.repeatable || (!granted.has(baseArtName(a.name)) && !taken.has(a.uuid))));
   }
 
-  /** How many pickable arts each list has. */
+  /** How many arts each pick can choose from. */
   #artsAvailable() {
-    const counts = {};
-    for (const a of this.#artChoices()) {
-      const list = String(a.system.tradition ?? "").toLowerCase();
-      counts[list] = (counts[list] ?? 0) + 1;
-    }
-    return counts;
+    return Object.fromEntries(Object.keys(artPicksByList(this.build.classes)).map(key => [key, this.#artChoices(key).length]));
   }
 
   get #errorContext() {
     return {
       allSkills: this.#allSkills, spellsAvailable: this.#spellChoices().length, artsAvailable: this.#artsAvailable(),
+      magicLevel: magicLevel(),
       packagesAvailable: (this.content?.packages.length ?? 0) > 0
     };
   }
@@ -150,7 +159,6 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const steps = activeSteps(s);
     if (!steps.includes(s.step)) s.step = steps.at(-1);
     const spellChoices = this.#spellChoices();
-    const artChoices = this.#artChoices();
     const errorCtx = this.#errorContext;
     const currentScores = finalAttributes(s);
     const skillUuid = name => content.skills.find(k => k.name.toLowerCase() === String(name ?? "").toLowerCase())?.uuid ?? null;
@@ -216,7 +224,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       focusAvail,
       focusTotal: focusLevelsAvailable(focusAvail),
       focusSpent: s.foci.reduce((n, f) => n + f.levels, 0),
-      foci: allowedFoci(content.foci, enabledOrigins()).filter(f => !s.foci.some(x => x.uuid === f.uuid)),
+      foci: allowedFoci(content.foci, enabledOrigins()).filter(f => !s.foci.some(x => x.uuid === f.uuid)
+        && canTakeFocus(f, { classes: s.classes, foci: s.foci })),
       chosenFoci: s.foci.map((f, i) => ({
         ...f, index: i,
         pending: focusModifierPending(f),
@@ -252,12 +261,13 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       spellChoices: spellChoices.map(sp => ({ ...sp, selected: s.spells.some(x => x.uuid === sp.uuid) })),
       spellsNeeded: Math.min(summary.startingSpells, spellChoices.length),
       artGroups: Object.entries(artPicksByList(s.classes)).map(([list, picks]) => {
-        const choices = artChoices.filter(a => String(a.system.tradition ?? "").toLowerCase() === list);
+        const choices = this.#artChoices(list);
         return {
-          label: s.classes.find(c => artList(c) === list)?.name ?? list,
+          list,
+          label: s.classes.find(c => artList(c) === artKeyList(list))?.name ?? list,
           needed: Math.min(picks, choices.length),
           chosen: (s.arts ?? []).filter(a => a.list === list).length,
-          choices: choices.map(a => ({ ...a, selected: (s.arts ?? []).some(x => x.uuid === a.uuid) }))
+          choices: choices.map(a => ({ ...a, selected: (s.arts ?? []).some(x => x.uuid === a.uuid && x.list === list) }))
         };
       }).filter(g => g.needed > 0),
       grantedArts: summary.grantedArts,
@@ -469,7 +479,8 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       const entry = {
         uuid, name: doc.name, partial: doc.system.partial, archetype: doc.system.archetype,
         spellcaster: doc.system.spellcaster, tradition: doc.system.tradition, bonusSkill: doc.system.bonusSkill,
-        artTradition: doc.system.artTradition, grantedArts: doc.system.grantedArts, artPicks: doc.system.artPicks
+        artTradition: doc.system.artTradition, grantedArts: doc.system.grantedArts, artPicks: doc.system.artPicks,
+        artSchedule: doc.system.artSchedule, perks: doc.system.perks, excludes: doc.system.excludes, combatSkill: doc.system.combatSkill
       };
       if (s.heroic) s.classes = heroicClassPick(s.classes, entry, s.heroic);
       // Picking a full class replaces everything; partials stack up to two.
@@ -489,13 +500,17 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     if (!doc) return;
     this.build.foci.push({
       uuid, name: doc.name, combat: doc.system.combat, bonusSkill: doc.system.bonusSkill, levels: 1,
-      modifiers: doc.system.toObject?.().modifiers ?? doc.system.modifiers ?? [], modChoices: []
+      modifiers: doc.system.toObject?.().modifiers ?? doc.system.modifiers ?? [], modChoices: [],
+      rules: doc.system.rules ?? [], requires: doc.system.requires, exclusive: doc.system.exclusive, option: doc.system.option,
+      single: singleLevel(doc.system)
     });
+    this.build.hp = null;
     this.render();
   }
 
   static #onRemoveFocus(event, target) {
     this.build.foci.splice(Number(target.dataset.index), 1);
+    this.build.hp = null;
     this.render();
   }
 
@@ -512,14 +527,13 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   }
 
   static #onToggleArt(event, target) {
-    const uuid = target.closest("[data-uuid]").dataset.uuid;
+    const { uuid, list } = target.closest("[data-uuid]").dataset;
     const s = this.build;
     s.arts ??= [];
-    const i = s.arts.findIndex(x => x.uuid === uuid);
+    const i = s.arts.findIndex(x => x.uuid === uuid && x.list === list);
     if (i >= 0) s.arts.splice(i, 1);
     else {
-      const art = this.#artChoices().find(a => a.uuid === uuid);
-      const list = String(art?.system.tradition ?? "").toLowerCase();
+      const art = this.#artChoices(list).find(a => a.uuid === uuid);
       const picks = artPicksByList(s.classes)[list] ?? 0;
       if (art && s.arts.filter(a => a.list === list).length < picks) s.arts.push({ uuid, name: art.name, list });
     }
@@ -549,8 +563,10 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
 
   /** Hit point options: origin foci's Constitution changes and Heroic Resilience. */
   #hpOptions() {
-    const dieHard = dieHardHp(focusLevels(this.build.foci), 1);
-    return { conMod: finalModifiers(this.build)?.con ?? null, bonus: (this.build.heroic ? HEROIC_HP_BONUS : 0) + dieHard };
+    const { foci, heroic } = this.build;
+    const rules = activeRules(foci.map(f => ({ name: f.name, type: "focus", system: { level: f.levels, rules: f.rules } })));
+    const perLevel = dieHardHp(focusLevels(foci), 1) + hpPerLevel(rules);
+    return { conMod: finalModifiers(this.build)?.con ?? null, bonus: (heroic ? HEROIC_HP_BONUS : 0) + perLevel };
   }
 
   static #onShowInfo(event, target) {
@@ -590,11 +606,6 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     this.close();
     this.actor.sheet.render(true);
   }
-}
-
-/** An art's name without a "(Tradition)" suffix, lower-cased: "Healing Touch (Healer)" → "healing touch". */
-function baseArtName(name) {
-  return String(name).replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase();
 }
 
 /** Copy a compendium or world item into plain creation data. */
@@ -656,7 +667,7 @@ export async function applyBuild(actor, state, allSkills) {
   // Arts every class gains, found by name in its art list, then the picked ones.
   const artDocs = await gatherItems("art");
   for (const c of state.classes) {
-    for (const name of splitList(c.grantedArts)) {
+    for (const name of startingGrantedArts(c)) {
       const candidates = artDocs.filter(a => baseArtName(a.name) === name.toLowerCase());
       const match = candidates.find(a => String(a.system.tradition ?? "").toLowerCase() === artList(c)) ?? candidates[0];
       if (match) items.push(await itemData(match.uuid));

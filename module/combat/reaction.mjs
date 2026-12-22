@@ -3,6 +3,7 @@
  * meet. Run by the GM from Token Action HUD or from Foundry's own token HUD.
  */
 import { bestGreeter, groupLabel, reactionBand } from "../rules/reaction.mjs";
+import { ruleTotal } from "../rules/effects.mjs";
 import { gmOnly, hideEnemyInfo } from "../secrecy.mjs";
 
 const SYSTEM = "wwn-auto";
@@ -74,6 +75,8 @@ async function promptReaction(label) {
   const greeters = party.map(actor => ({ actor, id: actor.id, mod: actor.system.attributes?.cha?.mod ?? 0 }));
   const best = bestGreeter(greeters);
   const focus = party.some(a => a.items.some(i => i.type === "focus" && i.name.trim().toLowerCase() === REACTION_FOCUS));
+  // The best of anything else that helps while its owner is present.
+  const bonus = (focus ? 1 : 0) + Math.max(0, ...party.map(a => ruleTotal(a.system.rules, "reaction")));
   const signed = n => (n < 0 ? `−${-n}` : `+${n}`);
   const options = greeters.map(g =>
     `<option value="${g.id}"${g === best ? " selected" : ""}>${escape(g.actor.name)} (${signed(g.mod)})</option>`).join("");
@@ -83,8 +86,9 @@ async function promptReaction(label) {
       <p class="hint">${escape(label)}</p>
       <label>${game.i18n.localize("WWN.Reaction.greeter")} <select name="greeter">
         <option value="">${game.i18n.localize("WWN.Reaction.nobody")}</option>${options}</select></label>
-      <label>${game.i18n.localize("WWN.Check.modifier")} <input type="number" name="modifier" value="${focus ? 1 : 0}"></label>
+      <label>${game.i18n.localize("WWN.Check.modifier")} <input type="number" name="modifier" value="${bonus}"></label>
       ${focus ? `<p class="hint">${game.i18n.localize("WWN.Reaction.focusHint")}</p>` : ""}
+      ${bonus > (focus ? 1 : 0) ? `<p class="hint">${game.i18n.format("WWN.Reaction.presenceHint", { bonus: bonus - (focus ? 1 : 0) })}</p>` : ""}
     </div>`,
     rejectClose: false,
     ok: {

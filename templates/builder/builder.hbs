@@ -139,10 +139,10 @@
         <li>
           <span class="name">{{name}}</span>
           {{#if combat}}<span class="pill quiet">{{localize "WWN.Focus.combat"}}</span>{{/if}}
-          <select name="focusLevel.{{index}}">
+          {{#unless single}}<select name="focusLevel.{{index}}">
             <option value="1" {{#if (wwnEq levels 1)}}selected{{/if}}>{{localize "WWN.Focus.levelOne"}}</option>
             <option value="2" {{#if (wwnEq levels 2)}}selected{{/if}}>{{localize "WWN.Focus.levelTwo"}}</option>
-          </select>
+          </select>{{/unless}}
           {{#each modifierPicks}}
           <label class="modifier-pick{{#if ../pending}} pending{{/if}}">{{label}}
             <select name="focusMod.{{../index}}.{{entry}}">{{#each choices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
@@ -208,7 +208,7 @@
       <p><strong>{{chosen}} / {{needed}}</strong></p>
       <ul class="pick-list">
         {{#each choices}}
-        <li class="{{#if selected}}selected{{/if}}" data-uuid="{{uuid}}" data-action="toggleArt">
+        <li class="{{#if selected}}selected{{/if}}" data-uuid="{{uuid}}" data-list="{{../list}}" data-action="toggleArt">
           <img src="{{img}}" alt="">
           <span class="name">{{name}}</span>
           <span class="source">{{system.tradition}} · {{source}}</span>

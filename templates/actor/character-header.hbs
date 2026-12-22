@@ -7,7 +7,7 @@
       <span class="meter-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}"><span class="sep">/</span><input type="number" name="system.hp.max" value="{{system.hp.max}}"></span>
       <span class="meter-label">{{localize "WWN.HP"}}</span>
     </div>
-    <div class="meter strain" data-tooltip="{{localize 'WWN.Strain'}}">
+    <div class="meter strain" data-tooltip="{{#if system.strain.permanent}}{{localize 'WWN.StrainPermanent' count=system.strain.permanent}}{{else}}{{localize 'WWN.Strain'}}{{/if}}">
       <div class="meter-fill" style="width: {{strainPct}}%"></div>
       <span class="meter-value"><input type="number" name="system.strain.value" value="{{system.strain.value}}"><span class="sep">/</span>{{system.strain.max}}</span>
       <span class="meter-label">{{localize "WWN.Strain"}}</span>

@@ -4,7 +4,7 @@
  */
 import { gatherItems } from "../builder/builder-app.mjs";
 import {
-  MAGIC_TYPES, maintenanceScore, modificationFits, payFromPurse, planCustom, planLearn, planMagic, planModification, planMundane,
+  MAGIC_TYPES, maintenanceScore, modificationFits, payFromPurse, planAlchemy, planCustom, planLearn, planMagic, planModification, planMundane,
   planResearch, UNUSUAL_DIFFICULTIES
 } from "../rules/projects.mjs";
 import { PROJECT_KINDS } from "./data.mjs";
@@ -18,14 +18,14 @@ const DEFAULTS = {
   sourceUuid: "", quantity: 1, size: "crafted", masterwork: false, unusual: "", rushed: false, assistant: false,
   magicFrom: "list", magicUuid: "", baseUuid: "", magicName: "", description: "", magicType: "single", tier: 0, doses: 1, magicBonus: 0, apprentice: false,
   targetId: "", modUuid: null, modName: "", modCraft: 1, modSalvage: 1, modCost: 5000, modAssistant: false, fullTime: false,
-  spellUuid: "",
+  spellUuid: "", workUuid: "",
   researchName: "", researchLevel: 1, researchTradition: "", researchText: "", hasLab: false, doubleMaterials: false, researchApprentice: false, specialist: false,
   customName: "", customDays: 7, customSkill: "", customDifficulty: "", customUuid: ""
 };
 const NUMBERS = ["quantity", "tier", "doses", "magicBonus", "modCraft", "modSalvage", "modCost", "researchLevel", "customDays"];
 const KIND_ICONS = {
   mundane: "fa-hammer", magic: "fa-hat-wizard", modification: "fa-screwdriver-wrench", learn: "fa-book-open",
-  research: "fa-flask", custom: "fa-hourglass-half"
+  research: "fa-flask", alchemy: "fa-mortar-pestle", custom: "fa-hourglass-half"
 };
 
 const choices = (values, label) => Object.fromEntries(values.map(v => [v, label(v)]));
@@ -91,7 +91,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     this.content = {
       magic: all.filter(i => i.flags.magicItem && i.flags.magicItem.category !== "salvage"),
       mods: all.filter(i => i.flags.modification),
-      goods: all.filter(i => !i.flags.magicItem && !i.flags.modification),
+      works: all.filter(i => i.flags.alchemy),
+      goods: all.filter(i => !i.flags.magicItem && !i.flags.modification && !i.flags.alchemy),
       spells, arts
     };
   }
@@ -113,6 +114,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
       this._typedFor = f.magicUuid;
       f.magicType = guessMagicType(c.magic.find(i => i.uuid === f.magicUuid)?.flags.magicItem);
     }
+    first(c.works, "workUuid");
+    if (f.kind === "alchemy" && !c.works.length) f.kind = DEFAULTS.kind;
     first(this.#learnable, "spellUuid");
     first(this.#targets, "targetId", "id");
     // Blank means the player's own design; null means nothing picked yet.
@@ -185,6 +188,10 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!spell) return { error: "WWN.Craft.error.noSpells" };
         return { name: spell.name, plan: planLearn({ level: Number(spell.system.level), magicSkill: this.#skill("magic") }), data: { sourceUuid: spell.uuid } };
       }
+      case "alchemy": {
+        const work = find(c.works, f.workUuid);
+        return { name: work.name, plan: planAlchemy(work.flags.alchemy), data: { sourceUuid: work.uuid }, greater: !!work.flags.alchemy.greater };
+      }
       case "research": {
         const plan = planResearch({
           level: f.researchLevel, hasLab: f.hasLab, doubleMaterials: f.doubleMaterials, apprentice: f.researchApprentice, specialist: f.specialist
@@ -217,6 +224,12 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     const out = [];
     if (f.kind === "mundane" && f.masterwork && !artisan) out.push("WWN.Craft.warn.masterwork");
     if (f.kind === "magic" && !has("class", i => i.system.archetype === "mage" || i.system.spellcaster || i.system.effortSkill)) out.push("WWN.Craft.warn.mage");
+    if (f.kind === "alchemy") {
+      // The focus that teaches the skill opens the greater works at its second level.
+      const taught = level => has("focus", i => i.system.bonusSkill.trim().toLowerCase() === "alchemy" && i.system.level >= level);
+      if (this.#skill("alchemy") < 0) out.push("WWN.Craft.warn.alchemist");
+      else if (draft.greater && !taught(2)) out.push("WWN.Craft.warn.greater");
+    }
     if (f.kind === "modification") {
       const craft = this.#skill("craft");
       if (!artisan && !(expert && craft >= 1)) out.push("WWN.Craft.warn.expert");
@@ -253,7 +266,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     const sp = n => `${silver(n).toLocaleString()} sp`;
     Object.assign(context, {
       actor, f, is: { [f.kind]: true },
-      kinds: PROJECT_KINDS.map(k => ({ id: k, icon: KIND_ICONS[k], label: `WWN.ProjectKind.${k}`, active: k === f.kind })),
+      works: { lesser: named(c.works.filter(i => !i.flags.alchemy.greater)), greater: named(c.works.filter(i => i.flags.alchemy.greater)) },
+      kinds: PROJECT_KINDS.filter(k => k !== "alchemy" || c.works.length).map(k => ({ id: k, icon: KIND_ICONS[k], label: `WWN.ProjectKind.${k}`, active: k === f.kind })),
       goods: ["weapon", "armor", "gear"].map(t => ({ label: `TYPES.Item.${t}`, items: priced(type(t)) })).filter(g => Object.keys(g.items).length),
       bases: named([...type("weapon"), ...type("armor")]),
       baseTakesBonus: !!f.baseUuid,

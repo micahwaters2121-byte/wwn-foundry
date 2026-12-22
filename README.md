@@ -64,6 +64,12 @@ The GM can make a reaction roll for the selected creatures from Token Action HUD
 
 Press Shift+G, or use the wizard-hat button in the token controls, for the GM tools window: a reference screen, sandbox generators, treasure, a creature builder and factions. The tables and assets come from a content module, or from your own tables and items carrying the same `flags.wwn-auto` flags.
 
+## Optional content and grittier rules
+
+Content modules can add extra classes, foci, equipment and ancestries that not every campaign wants. They stay hidden until the GM ticks them under Game Settings → Optional content.
+
+The system settings also have grittier healing and magic rules: slow healing, maiming wounds, more System Strain, slower magic, pacifist magic, and a low-magic or no-magic world. All of them are off by default. The magic level only limits what the builder and level-up screen offer; it doesn't change characters that already exist.
+
 ## Development
 
 Requires Node 24.

@@ -1,7 +1,7 @@
 /** Saved data for projects, hirelings and the journal, added to the character's data model. */
 import { int, num, str } from "../data/fields.mjs";
 
-export const PROJECT_KINDS = ["mundane", "magic", "modification", "learn", "research", "custom"];
+export const PROJECT_KINDS = ["mundane", "magic", "modification", "learn", "research", "alchemy", "custom"];
 export const PROJECT_STATES = ["active", "paused", "failed", "done", "lost"];
 export const ATTITUDES = ["ally", "friendly", "neutral", "wary", "hostile"];
 export const QUEST_STATES = ["open", "done", "failed"];

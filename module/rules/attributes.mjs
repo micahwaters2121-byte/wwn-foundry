@@ -44,16 +44,37 @@ export function applyModifierChanges(mods, changes = []) {
  * owner's pick. Entries with no pick yet (or an optional one left off) are skipped.
  * @param {Array<{options:string, value:number, limit?:number|null, optional?:boolean}>} entries
  * @param {string[]} choices one pick per entry ("" for none)
+ * @param {number} level the focus's level: entries can start at level 2
  */
-export function resolveModifierEntries(entries = [], choices = []) {
-  const all = ["str", "dex", "con", "int", "wis", "cha"];
+export function resolveModifierEntries(entries = [], choices = [], level = 1) {
   const out = [];
   entries.forEach((e, i) => {
-    const options = modifierOptions(e.options, all);
-    let attribute = choices[i] ?? "";
-    if (!attribute && options.length === 1 && !e.optional) attribute = options[0];
-    if (!options.includes(attribute)) return;
+    if (e.raiseTo || (e.minLevel ?? 1) > level) return;
+    const attribute = pickedAttribute(e, choices[i]);
+    if (!attribute) return;
     out.push({ attribute, value: Number(e.value) || 0, limit: e.limit ?? null });
+  });
+  return out;
+}
+
+function pickedAttribute(entry, choice = "") {
+  const options = modifierOptions(entry.options);
+  const attribute = choice || (options.length === 1 && !entry.optional ? options[0] : "");
+  return options.includes(attribute) ? attribute : "";
+}
+
+/**
+ * Raise attribute scores for focus entries with raiseTo ("raise it to 14"),
+ * applied once when the focus is taken. A score already there goes to raiseHigh
+ * when the entry has one.
+ * @returns {Record<string, number>} the new scores
+ */
+export function raiseScores(scores, entries = [], choices = []) {
+  const out = { ...scores };
+  entries.forEach((e, i) => {
+    const attribute = e.raiseTo ? pickedAttribute(e, choices[i]) : "";
+    if (!attribute || !(attribute in out)) return;
+    out[attribute] = Math.max(out[attribute], out[attribute] >= e.raiseTo ? (e.raiseHigh || 0) : e.raiseTo);
   });
   return out;
 }

@@ -6,6 +6,7 @@ import { ACTION_TYPES, COMBAT_ACTIONS } from "../combat/actions.mjs";
 import { FactionTurnApp, factionTurnState } from "../faction/turn-app.mjs";
 import { gmOnly } from "../secrecy.mjs";
 import { npcAverageHp, npcHpFormula, scaleHitDice, variantsOf } from "../rules/generators.mjs";
+import { allowedOptions } from "../rules/origins.mjs";
 import { ensureFolder, escapeHtml, gatherFlagged, gatherType } from "./content.mjs";
 import {
   gatherGenerators, gatherNameTables, generate, generatorChoices, rollName, rollSection, saveJournal, writeUp
@@ -186,7 +187,7 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _npcContext() {
     this.templates ??= await gatherTemplates();
-    this.weapons ??= (await gatherType("weapon")).filter(w => w.name);
+    this.weapons ??= allowedOptions(await gatherType("weapon", ["system.option"]), game.settings.get("wwn-auto", "optionalContent")).filter(w => w.name);
     const groups = [...new Set(this.templates.map(t => t.flag.group ?? ""))].map(label => ({
       label, templates: this.templates.filter(t => (t.flag.group ?? "") === label)
         .map(t => ({ uuid: t.uuid, name: t.name, selected: t.uuid === this.npc.template }))

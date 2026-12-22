@@ -4,6 +4,7 @@
  */
 import { applyHp, resolveAttack, scaleDamage } from "../rules/attack.mjs";
 import { slayerHits } from "../rules/heroic.mjs";
+import { ruleTotal } from "../rules/effects.mjs";
 import { hideEnemyInfo } from "../secrecy.mjs";
 import { isLeadGM } from "../lead-window.mjs";
 
@@ -23,12 +24,14 @@ export const TOTAL_DEFENSE = "wwn-total-defense";
  * @param {{value:number, ac:number}|null} [opts.shock]
  * @param {number} [opts.shockBonus]
  * @param {boolean} [opts.melee]
+ * @param {number} [opts.casterBonus]  extra damage and Shock against spellcasters
  * @param {number|null} [opts.autoHitHd] Slayer: targets with this many hit dice or fewer are always hit
  */
 export async function rollAttack({
   actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true,
-  shockAnyAC = false, note = "", noDamage = false, damageCap = null, autoHitHd = null
+  shockAnyAC = false, note = "", noDamage = false, damageCap = null, casterBonus = 0, autoHitHd = null
 }) {
+  if (noDamage) casterBonus = 0;
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
   // Shatter a Shield does no damage; Swarm Attack can't push damage past the blow's usual maximum.
   const dmgRoll = await new Roll(noDamage ? "0" : damageFormula).evaluate();
@@ -42,11 +45,14 @@ export async function rollAttack({
     const immune = token.actor?.statuses?.has(TOTAL_DEFENSE);
     // Slayer (Heroic Warrior): always hits creatures with hit dice at or under the hero's level.
     const slayer = autoHitHd != null && token.actor?.type === "npc" && slayerHits(token.actor.system.hd, autoHitHd);
+    const shockTaken = ruleTotal(token.actor?.system.rules, "shockTaken");
+    const caster = !!casterBonus && isCaster(token.actor);
     const result = resolveAttack({
+      bonus: caster ? casterBonus : 0, shockTaken,
       hitTotal: slayer ? Infinity : hitRoll.total, targetAC: ac, damageTotal, shock: immune ? null : shock, shockBonus, melee,
       natural: slayer ? null : natural
     });
-    return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, slayer, applied: null };
+    return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, slayer, caster, shockTaken, immune: !!immune, applied: null };
   });
 
   const data = {
@@ -55,7 +61,7 @@ export async function rollAttack({
     label,
     hit: { total: hitRoll.total, formula: hitRoll.formula, natural },
     damage: { total: damageTotal, formula: damageCap !== null && damageTotal < dmgRoll.total ? `${dmgRoll.formula} (max ${damageCap})` : dmgRoll.formula },
-    shock, shockBonus, melee, note,
+    shock, shockBonus, melee, note, casterBonus,
     targets
   };
 
@@ -72,11 +78,38 @@ export async function rollAttack({
   return message;
 }
 
+/** Whether a creature casts spells or uses a Mage class's arts. The GM can correct this on the card. */
+function isCaster(actor) {
+  return !!actor?.items.some(i => i.type === "spell" || (i.type === "class" && (i.system.archetype === "mage" || i.system.spellcaster))
+    || (actor.type === "npc" && i.type === "art"));
+}
+
+/** A target's result again, keeping or setting whether the blow hit. */
+function resolveAgain(data, target, hit) {
+  return resolveAttack({
+    hitTotal: hit ? Infinity : -Infinity, targetAC: target.ac, damageTotal: data.damage.total,
+    shock: target.immune ? null : data.shock, shockBonus: data.shockBonus, melee: data.melee,
+    bonus: target.caster ? data.casterBonus ?? 0 : 0, shockTaken: target.shockTaken ?? 0
+  });
+}
+
+/** Count a target as a spellcaster, or stop doing so, and work out its damage again. GM only. */
+async function toggleCaster(message, index) {
+  if (!game.user.isGM) return;
+  const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
+  const target = data?.targets[index];
+  if (!target || target.applied) return;
+  target.caster = !target.caster;
+  Object.assign(target, resolveAgain(data, target, target.hit));
+  await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
+}
+
 async function renderCard(data) {
   const attacker = data.actorUuid ? await fromUuid(data.actorUuid) : null;
   const rows = data.targets.map((t, index) => ({
     ...t,
     index,
+    canCaster: !!data.casterBonus && !t.applied,
     // Veteran's Luck (full Warriors, once per scene): turn the Warrior's miss into a hit,
     // or an enemy's hit on the Warrior into a miss.
     canLuck: !t.luckBy && ((!t.hit && attacker?.system?.fullWarrior)
@@ -133,10 +166,7 @@ export async function veteransLuck(message, index) {
   if (warrior.getFlag(SYSTEM, "veteransLuck")) {
     return ui.notifications.warn(game.i18n.format("WWN.Attack.luckUsed", { name: warrior.name }));
   }
-  const result = resolveAttack({
-    hitTotal: target.hit ? -Infinity : Infinity, targetAC: target.ac, damageTotal: data.damage.total,
-    shock: data.shock, shockBonus: data.shockBonus, melee: data.melee
-  });
+  const result = resolveAgain(data, target, !target.hit);
   await warrior.setFlag(SYSTEM, "veteransLuck", true);
   // Damage already applied (by hand or automatically) is given back before the result changes,
   // and the new result's damage is applied the same way the old one was.
@@ -185,6 +215,7 @@ export function registerAttackCards() {
           undo: { index: i, undo: true }
         }[wwnAction];
         if (wwnAction === "luck") veteransLuck(message, i);
+        else if (wwnAction === "caster") toggleCaster(message, i);
         else if (change) applyAttackDamage(message, [change]);
       });
     });

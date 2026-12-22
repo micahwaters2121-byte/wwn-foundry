@@ -29,9 +29,9 @@ export function savingThrows(level, mods, bonus = {}) {
   };
 }
 
-/** Maximum System Strain equals the Constitution score. */
-export function systemStrainMax(conScore) {
-  return conScore;
+/** Maximum System Strain equals the Constitution score, plus any bonus. */
+export function systemStrainMax(conScore, bonus = 0) {
+  return conScore + bonus;
 }
 
 /**
@@ -52,18 +52,20 @@ export function armorClass({ armor = null, shield = null, dexMod, bonus = 0, nat
 
 /**
  * Encumbrance state. Readied limit is half Strength (rounded down), Stowed
- * limit is Strength. Up to +2 Readied / +4 Stowed over the limit slows to
+ * limit is Strength. bonus.readied adds to the Readied limit and bonus.move to
+ * the speed of anyone who can still move. Up to +2 Readied / +4 Stowed over the limit slows to
  * 20 ft; up to +4 / +8 slows to 15 ft; beyond that the hero cannot move.
  * @returns {{readied: {value:number,max:number}, stowed: {value:number,max:number}, move: number, overloaded: boolean}}
  */
-export function encumbrance(strScore, readied, stowed) {
-  const rMax = Math.floor(strScore / 2);
+export function encumbrance(strScore, readied, stowed, bonus = {}) {
+  const rMax = Math.floor(strScore / 2) + (bonus.readied ?? 0);
   const sMax = strScore;
   const rOver = Math.max(0, readied - rMax);
   const sOver = Math.max(0, stowed - sMax);
   // Each step allows 2 Readied or 4 Stowed extra; steps are shared.
   const steps = Math.max(Math.ceil(rOver / 2), Math.ceil(sOver / 4));
-  const move = [30, 20, 15][steps] ?? 0;
+  const pace = [30, 20, 15][steps] ?? 0;
+  const move = pace && Math.max(5, Math.floor((pace + (bonus.move ?? 0)) * (bonus.moveFactor ?? 1)));
   return {
     readied: { value: readied, max: rMax },
     stowed: { value: stowed, max: sMax },
@@ -98,12 +100,13 @@ export function hitBonus({ attackBonus, skillLevel, attributeMods }) {
 
 /**
  * Base attack bonus from class progressions. Partial classes do not stack, so
- * the best bonus offered at the character's level wins.
+ * the best bonus offered at the character's level wins. Two partial Warrior
+ * classes make a full one: the bonus is the character's level.
  * @param {number} level
  * @param {Array<Array<{level:number, attackBonus:number}>>} progressions
  */
-export function baseAttackBonus(level, progressions) {
-  let best = 0;
+export function baseAttackBonus(level, progressions, partialWarriors = 0) {
+  let best = partialWarriors >= 2 ? level : 0;
   for (const table of progressions) {
     const row = [...table].filter(r => r.level <= level).sort((a, b) => b.level - a.level)[0];
     if (row) best = Math.max(best, row.attackBonus);

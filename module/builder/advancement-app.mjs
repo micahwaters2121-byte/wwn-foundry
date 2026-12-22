@@ -7,8 +7,10 @@ import {
   skillRaiseCost, xpForLevel
 } from "../rules/advancement.mjs";
 import { HEROIC_HP_BONUS } from "../rules/heroic.mjs";
-import { dieHardHp, focusLevels } from "../rules/foci.mjs";
-import { artList, bonusSkillOptions, classSummary, hitPointFormula, levelUpHp, levelUpMagic, skillKey } from "../rules/builder.mjs";
+import { canTakeFocus, dieHardHp, focusBonusSkill, focusLevels, singleLevel } from "../rules/foci.mjs";
+import { modifierOptions, raiseScores } from "../rules/attributes.mjs";
+import { activeRules, hpPerLevel } from "../rules/effects.mjs";
+import { artFitsPick, artKeyList, artList, bonusSkillOptions, classSummary, hitPointFormula, levelUpHp, levelUpMagic, skillKey } from "../rules/builder.mjs";
 import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import { gatherItems } from "./builder-app.mjs";
 
@@ -45,7 +47,8 @@ function actorClasses(actor) {
   return actor.items.filter(i => i.type === "class").map(c => ({
     uuid: c.uuid, name: c.name, archetype: c.system.archetype, partial: c.system.partial, spellcaster: c.system.spellcaster,
     tradition: c.system.tradition, artTradition: c.system.artTradition,
-    spellsPerLevel: c.system.spellsPerLevel, artLevels: c.system.artLevels
+    spellsPerLevel: c.system.spellsPerLevel, artLevels: c.system.artLevels, artSchedule: c.system.artSchedule,
+    perks: c.system.perks, combatSkill: c.system.combatSkill
   }));
 }
 
@@ -127,8 +130,9 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       })),
       boost,
       focusPicks: adv.focusPicks,
-      fociToRaise: ownedFoci.filter(f => f.system.level < 2).map(f => ({ uuid: f.uuid, id: f.id, name: f.name, owned: true })),
-      fociNew: allowedFoci(this.foci, enabledOrigins()).filter(f => !ownedFoci.some(o => o.name === f.name)),
+      fociToRaise: ownedFoci.filter(f => f.system.level < 2 && !singleLevel(f.system)).map(f => ({ uuid: f.uuid, id: f.id, name: f.name, owned: true })),
+      fociNew: allowedFoci(this.foci, enabledOrigins()).filter(f => !ownedFoci.some(o => o.name === f.name)
+        && canTakeFocus(f, { classes: actorClasses(actor), foci: ownedFoci.map(o => o.system) })),
       ...magic,
       // Nothing left to spend: no focus, spell or art picks, and no skill or attribute purchase is affordable.
       allDone: !canLevelUp(sys.level, sys.xp, track) && adv.focusPicks === 0
@@ -147,10 +151,10 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     const classes = actorClasses(actor);
     // Origin foci can change the Constitution modifier; Heroic Resilience adds 12 to every roll (p.357).
     const roll = await new Roll(hitPointFormula(level, classes, sys.attributes.con.value, {
-      conMod: sys.attributes.con.mod, bonus: (sys.heroic ? HEROIC_HP_BONUS : 0) + dieHardHp(sys.foci, level)
+      conMod: sys.attributes.con.mod, bonus: (sys.heroic ? HEROIC_HP_BONUS : 0) + dieHardHp(sys.foci, level) + hpPerLevel(sys.rules) * level
     })).evaluate();
     const hp = levelUpHp(sys.hp.max, roll.total);
-    const gained = skillPointsGained(classSummary(classes).expert);
+    const points = skillPointsGained(classSummary(classes).expertPerks);
     const focus = gainsFocus(level) ? 1 : 0;
     const magic = levelUpMagic(classes, level);
     const artPicks = { ...(sys.advancement.artPicks ?? {}) };
@@ -159,27 +163,44 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       "system.level": level,
       "system.hp.max": hp,
       "system.hp.value": sys.hp.value + (hp - sys.hp.max),
-      "system.advancement.skillPoints": sys.advancement.skillPoints + gained.general,
-      "system.advancement.expertPoints": sys.advancement.expertPoints + gained.expert,
+      "system.advancement.skillPoints": sys.advancement.skillPoints + points.general,
+      "system.advancement.expertPoints": sys.advancement.expertPoints + points.expert,
       "system.advancement.focusPicks": sys.advancement.focusPicks + focus,
       "system.advancement.spellPicks": (sys.advancement.spellPicks ?? 0) + magic.spells,
       "system.advancement.artPicks": artPicks
     });
+    const gained = await this.#gainArts(magic.gained);
     const lines = [
       game.i18n.format("WWN.Advance.hpLine", { roll: roll.total, hp }),
-      game.i18n.format("WWN.Advance.pointsLine", { points: gained.general + gained.expert }),
+      game.i18n.format("WWN.Advance.pointsLine", { points: points.general + points.expert }),
       game.i18n.localize("WWN.Advance.savesLine")
     ];
     if (focus) lines.push(game.i18n.localize("WWN.Advance.focusLine"));
     if (magic.spells) lines.push(game.i18n.format("WWN.Advance.newSpellsLine", { n: magic.spells }));
     const artCount = Object.values(magic.arts).reduce((a, b) => a + b, 0);
     if (artCount) lines.push(game.i18n.format("WWN.Advance.newArtsLine", { n: artCount }));
+    if (gained.length) lines.push(game.i18n.format("WWN.Advance.gainedArtsLine", { names: gained.join(", ") }));
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor: `${game.i18n.format("WWN.Advance.reached", { name: actor.name, level })}<div class="flavor-lines">${lines.join("<br>")}</div>`
     });
     Hooks.callAll("wwn.levelUp", actor, level);
     this.render();
+  }
+
+  /** Add the arts a class simply gains at a level. Returns their names. */
+  async #gainArts(gained) {
+    const names = [];
+    this.arts ??= await gatherItems("art");
+    for (const { name, list } of gained) {
+      const art = this.arts.find(a => artFitsPick(a, `${list}|${name.toLowerCase()}`));
+      if (!art || (!art.system.repeatable && this.actor.items.some(i => i.type === "art" && i.name === art.name))) continue;
+      const data = (await fromUuid(art.uuid)).toObject();
+      delete data._id;
+      await this.actor.createEmbeddedDocuments("Item", [data]);
+      names.push(art.name);
+    }
+    return names;
   }
 
   /** Spend points, Expert points first where allowed. */
@@ -266,9 +287,9 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       .map(s => ({ uuid: s.uuid, name: s.name, img: s.img, level: s.system.level, source: s.source })) : [];
     const artGroups = Object.entries(adv.artPicks ?? {}).filter(([, n]) => n > 0).map(([list, count]) => ({
       list, count,
-      label: classes.find(c => artList(c) === list)?.name ?? list,
-      arts: (this.arts ?? []).filter(a => String(a.system.tradition ?? "").toLowerCase() === list
-        && !ownedNames.has(a.name.toLowerCase())).map(a => ({ uuid: a.uuid, name: a.name, img: a.img }))
+      label: classes.find(c => artList(c) === artKeyList(list))?.name ?? list,
+      arts: (this.arts ?? []).filter(a => artFitsPick(a, list)
+        && (a.system.repeatable || !ownedNames.has(a.name.toLowerCase()))).map(a => ({ uuid: a.uuid, name: a.name, img: a.img }))
     })).filter(g => g.arts.length);
     return { spellPicks: spellChoices.length ? spellPicks : 0, spellChoices, artGroups };
   }
@@ -308,18 +329,55 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       if (!data) return;
       delete data._id;
       data.system.level = 1;
+      const raised = await this.#raiseByFocus(data);
+      if (!raised) return;
+      if (Object.keys(raised).length) await actor.update(raised);
       const [created] = await actor.createEmbeddedDocuments("Item", [data]);
       // A bonus skill from a Focus taken after creation counts as 3 skill points on it.
       if (data.system.bonusSkill) {
-        const skill = await this.#grantFocusSkill(data.system.bonusSkill);
+        let skill = null;
+        const entries = focusBonusSkill({ name: data.name, bonusSkill: data.system.bonusSkill }, actorClasses(actor)).split(";");
+        for (const entry of entries.map(e => e.trim()).filter(Boolean)) {
+          const granted = await this.#grantFocusSkill(entry);
+          skill ??= granted;
+        }
         if (skill) await created?.update({ "system.skill": skill });
       }
       // Die Hard is retroactive: two maximum hit points per level already gained.
-      const hp = dieHardHp(focusLevels([data]), actor.system.level);
-      if (hp) await actor.update({ "system.hp.max": actor.system.hp.max + hp, "system.hp.value": actor.system.hp.value + hp });
+      const hp = (dieHardHp(focusLevels([data]), 1) + hpPerLevel(activeRules([data]))) * actor.system.level;
+      if (hp) {
+        await actor.update({
+          "system.hp.max": Math.max(1, actor.system.hp.max + hp), "system.hp.value": Math.max(1, actor.system.hp.value + hp)
+        });
+      }
     }
     await actor.update({ "system.advancement.focusPicks": actor.system.advancement.focusPicks - 1 });
     this.render();
+  }
+
+  /** Attribute scores a new focus raises, asking which when there is a choice. Null if the player backs out. */
+  async #raiseByFocus(data) {
+    const { attributes } = this.actor.system;
+    const entries = data.system.modifiers ?? [];
+    const picks = [...(data.system.modChoices ?? [])];
+    for (const [i, e] of entries.entries()) {
+      const options = modifierOptions(e.options);
+      if (!e.raiseTo || (options.length === 1 && !e.optional)) continue;
+      const skip = e.optional ? `<option value="">${game.i18n.localize("WWN.Focus.modSkip")}</option>` : "";
+      const pick = await foundry.applications.api.DialogV2.prompt({
+        window: { title: data.name },
+        content: `<div class="wwn-auto wwn-dialog"><label>${game.i18n.format("WWN.Focus.raiseTo", { value: e.raiseTo })}
+          <select name="attribute">${skip}${options.map(k => `<option value="${k}">${game.i18n.localize(CONFIG.WWN.attributes[k])} ${attributes[k].value}</option>`).join("")}</select></label></div>`,
+        rejectClose: false,
+        ok: { callback: (event, button) => ({ key: button.form.elements.attribute.value }) }
+      });
+      if (!pick) return null;
+      picks[i] = pick.key;
+    }
+    data.system.modChoices = Array.from(picks, p => p ?? "");
+    const scores = Object.fromEntries(Object.entries(attributes).map(([k, a]) => [k, a.value]));
+    return Object.fromEntries(Object.entries(raiseScores(scores, entries, picks))
+      .filter(([k, v]) => v !== scores[k]).map(([k, v]) => [`system.attributes.${k}.value`, v]));
   }
 
   async #grantFocusSkill(entry) {

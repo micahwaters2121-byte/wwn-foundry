@@ -9,6 +9,8 @@
  * - A hit never deals less damage than the attack would have dealt in Shock.
  */
 
+import { shockAfterResistance } from "./effects.mjs";
+
 /**
  * Parse an NPC Shock entry such as "2/13", "2/AC 13", "1/-" or "-".
  * A dash after the slash means the Shock applies against any AC (ac: null).
@@ -47,16 +49,23 @@ export function shockDamage({ shock, shockBonus = 0, targetAC }) {
  * @param {number} [opts.shockBonus]  attribute modifier and other Shock bonuses
  * @param {boolean} [opts.melee]      Shock only applies to melee attacks
  * @param {number|null} [opts.natural] the d20 result
+ * @param {number} [opts.bonus]       extra damage and Shock against this target alone
+ * @param {number} [opts.shockTaken]  the target's own change to Shock it takes, never below 1
  * @returns {{hit:boolean, damage:number, shock:boolean}}
  */
-export function resolveAttack({ hitTotal, targetAC, damageTotal, shock = null, shockBonus = 0, melee = true, natural = null }) {
+export function resolveAttack({ hitTotal, targetAC, damageTotal, shock = null, shockBonus = 0, melee = true, natural = null, bonus = 0, shockTaken = 0 }) {
   const hit = natural === 20 ? true : natural === 1 ? false : hitTotal >= targetAC;
-  const shockDmg = melee ? shockDamage({ shock, shockBonus, targetAC }) : 0;
+  const shockDmg = melee ? shockAfterResistance(shockDamage({ shock, shockBonus: shockBonus + bonus, targetAC }), shockTaken) : 0;
   if (hit) {
-    const rolled = Math.max(0, damageTotal);
+    const rolled = Math.max(0, damageTotal + bonus);
     return { hit, damage: Math.max(rolled, shockDmg), shock: shockDmg > rolled };
   }
   return { hit, damage: shockDmg, shock: shockDmg > 0 };
+}
+
+/** Whether a weapon is a ranged one: Shoot weapons, and Magic ones with a range. */
+export function isRangedWeapon(system) {
+  return system.skill === "shoot" || (system.skill === "magic" && (system.range?.max ?? 0) > 0);
 }
 
 /** Damage after a multiplier from the chat card (half rounds down). */

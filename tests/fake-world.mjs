@@ -73,18 +73,43 @@ export class FakeActor extends Doc {
   isOwner = true;
   hasPlayerOwner = true;
   tokens = [];
+  statuses = new Set();
+  effects = [];
   static async create(data) { return addActor(data); }
   prepare(system) {
     this.system = new (CONFIG.Actor.dataModels[this.type])(system, this);
     this.system.prepareDerivedData?.();
   }
+  async createEmbeddedDocuments(type, list) {
+    if (type !== "Item") return [];
+    const made = list.map(data => {
+      const item = new FakeItem(clone(data), this);
+      item.prepare(item.system);
+      this.items.push(item);
+      return item;
+    });
+    this.prepare(this.system.source);
+    for (const item of made) Hooks.callAll("createItem", item, {}, game.user.id);
+    return made;
+  }
+  async deleteEmbeddedDocuments(type, ids) {
+    if (type !== "Item") return;
+    const gone = this.items.filter(i => ids.includes(i.id));
+    for (const item of gone) this.items.splice(this.items.indexOf(item), 1);
+    this.prepare(this.system.source);
+    for (const item of gone) Hooks.callAll("deleteItem", item, {}, game.user.id);
+  }
+  async toggleStatusEffect(id, { active }) { this.statuses[active ? "add" : "delete"](id); }
+  async unsetFlag(scope, key) { delete this.flags[scope]?.[key]; }
   getDependentTokens() { return this.tokens; }
   testUserPermission() { return true; }
   get _source() { return { system: this.system.source, flags: this.flags }; }
   getRollData() { return {}; }
 }
 
-const collection = () => Object.assign([], { get(id) { return this.find(d => d.id === id); } });
+const collection = () => Object.assign([], {
+  get(id) { return this.find(d => d.id === id); }, has(id) { return this.some(d => d.id === id); }
+});
 
 /** Everything posted to chat, newest last. */
 export const chat = [];
@@ -146,7 +171,7 @@ let worldTime = 0;
 
 globalThis.game = {
   actors: collection(), tables: collection(),
-  user: { isGM: true, isActiveGM: true, name: "GM" }, users: {},
+  user: { id: "gm", isGM: true, isActiveGM: true, name: "GM" }, users: {},
   i18n: {
     localize: k => strings[k] ?? k,
     format: (k, d) => Object.entries(d).reduce((s, [n, v]) => s.replaceAll(`{${n}}`, v), strings[k] ?? k)
@@ -176,6 +201,7 @@ globalThis.foundry = {
   data: { fields: { NumberField, StringField, HTMLField, BooleanField, ObjectField, SchemaField, ArrayField, SetField }, CalendarData: class { constructor(c) { Object.assign(this, c); } } },
   utils: {
     escapeHTML: s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`),
+    getProperty: (o, path) => (path in o ? o[path] : path.split(".").reduce((v, k) => v?.[k], o)),
     randomID: () => `r${++hookId}${Math.random().toString(36).slice(2, 8)}`,
     debounce: fn => fn, deepClone: clone
   },

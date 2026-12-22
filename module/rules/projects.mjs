@@ -2,6 +2,7 @@
  * Crafting, spell research and other long projects: what each one costs, how
  * long it takes and what check finishes it. Pure functions, no Foundry APIs.
  */
+import { isRangedWeapon } from "./attack.mjs";
 
 export const HOUR = 1 / 24;
 export const WEEK = 7;
@@ -88,6 +89,11 @@ export function planCustom({ days = WEEK, difficulty = null, skill = "Craft", co
   return plan({ days, difficulty: difficulty || null, skill, materials: cost, attributes: ["str", "dex", "con", "int", "wis", "cha"] });
 }
 
+/** Brewing one dose of an alchemical work: an Int/Alchemy check at its own difficulty, cost and time. */
+export function planAlchemy({ difficulty = 10, cost = 0, days = 1 }) {
+  return plan({ days: Number(days) || 1, difficulty: Number(difficulty) || 10, skill: "Alchemy", materials: Number(cost) || 0, attributes: ["int"] });
+}
+
 /**
  * Does a modification suit an item? `applies` lists what it goes on: weapon,
  * melee, ranged (thrown or projectile), thrown, projectile, armor, shield or gear.
@@ -103,7 +109,7 @@ export function modificationFits(mod, item) {
   const s = item.system ?? {};
   const kinds = [item.type];
   if (item.type === "weapon") {
-    if (s.skill === "shoot") kinds.push("projectile", "ranged");
+    if (isRangedWeapon(s)) kinds.push("projectile", "ranged");
     else {
       kinds.push("melee");
       if (s.range?.max > 0) kinds.push("thrown", "ranged");
