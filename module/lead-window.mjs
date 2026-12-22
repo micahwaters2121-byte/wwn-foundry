@@ -6,11 +6,13 @@
  * share a Web Lock: the window that holds it leads, and the next one takes over when it
  * closes. Windows in different browsers can't see each other's locks and each still lead.
  */
-let lead = !globalThis.navigator?.locks;
+// Until a window asks for the lock (or where Web Locks don't exist), it leads.
+let lead = true;
 
 /** Ask for this user's lock. Called at init; the lock is granted long before the world is ready. */
 export function claimLeadWindow() {
   if (!globalThis.navigator?.locks) return;
+  lead = false;
   const name = `wwn-auto.lead.${game.world?.id ?? game.data?.world?.id}.${game.userId}`;
   navigator.locks.request(name, () => {
     lead = true;
