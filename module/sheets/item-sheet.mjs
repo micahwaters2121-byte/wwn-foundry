@@ -1,3 +1,4 @@
+import { modifierOptions } from "../rules/attributes.mjs";
 import { AnimationPicker } from "../animation/picker.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -15,7 +16,9 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       pickAnimation: WwnItemSheet.#onPickAnimation,
       effectCreate: WwnItemSheet.#onEffectCreate,
       effectEdit: WwnItemSheet.#onEffectEdit,
-      effectDelete: WwnItemSheet.#onEffectDelete
+      effectDelete: WwnItemSheet.#onEffectDelete,
+      addModifier: WwnItemSheet.#onAddModifier,
+      removeModifier: WwnItemSheet.#onRemoveModifier
     }
   };
 
@@ -47,7 +50,18 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         key, label, checked: item.system.attributes?.has?.(key) ?? false
       }))
     });
+    context.heroicKinds = { warrior: "WWN.Heroic.kind.warrior", expert: "WWN.Heroic.kind.expert", mage: "WWN.Heroic.kind.mage", adventurer: "WWN.Heroic.kind.adventurer" };
+    context.heroicFrays = { "": "WWN.Heroic.noFray", warrior: "WWN.Heroic.kind.warrior", expert: "WWN.Heroic.kind.expert", mage: "WWN.Heroic.kind.mage" };
+    context.writCategories = { "": "WWN.Legate.category.none", martial: "WWN.Legate.category.martial", skillful: "WWN.Legate.category.skillful", sorcerous: "WWN.Legate.category.sorcerous", universal: "WWN.Legate.category.universal" };
     if (item.type === "focus") {
+      context.modifierRows = item.system.modifiers.map((m, index) => {
+        const options = modifierOptions(m.options);
+        const choices = { "": m.optional ? "WWN.Focus.modSkip" : "WWN.Focus.modUnpicked" };
+        for (const k of options) choices[k] = CONFIG.WWN.attributes[k];
+        const picked = item.system.modChoices[index] ?? "";
+        const chosen = options.includes(picked) ? picked : (options.length === 1 && !m.optional ? options[0] : "");
+        return { index, ...m, choices, chosen };
+      });
       context.enrichedLevelOne = await enrich(item.system.levels.one);
       context.enrichedLevelTwo = await enrich(item.system.levels.two);
     }
@@ -63,13 +77,27 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       for (const k of Object.keys(CONFIG.WWN.attributes)) delete data[`attr-${k}`];
     }
     // Indexed fields such as system.progression.0.level arrive as an object.
-    for (const path of ["system.progression", "system.quickSkills", "system.growth", "system.learning"]) {
+    for (const path of ["system.progression", "system.quickSkills", "system.growth", "system.learning", "system.modifiers", "system.modChoices"]) {
       const rows = foundry.utils.getProperty(data, path);
       if (rows && typeof rows === "object" && !Array.isArray(rows)) {
         foundry.utils.setProperty(data, path, Object.keys(rows).sort((a, b) => a - b).map(k => rows[k]));
       }
     }
     return data;
+  }
+
+  static #onAddModifier() {
+    const rows = this.document.system.toObject().modifiers;
+    return this.document.update({ "system.modifiers": [...rows, { options: "any", value: 1, limit: null, optional: false }] });
+  }
+
+  static #onRemoveModifier(event, target) {
+    const index = Number(target.dataset.index);
+    const sys = this.document.system.toObject();
+    return this.document.update({
+      "system.modifiers": sys.modifiers.filter((_, i) => i !== index),
+      "system.modChoices": sys.modChoices.filter((_, i) => i !== index)
+    });
   }
 
   static #onAddRow() {

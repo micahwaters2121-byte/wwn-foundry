@@ -108,7 +108,15 @@
 
     {{#if step.class}}
       <h2>{{localize "WWN.Builder.step.class"}}</h2>
-      <p class="hint">{{localize "WWN.Builder.classHint"}}</p>
+      {{#if heroicOn}}
+      <label class="wide">{{localize "WWN.Heroic.kindLabel"}}
+        <select name="heroic">{{#each heroicKinds}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{/if}}
+      <p class="hint">{{#if heroicHint}}{{heroicHint}}{{else}}{{localize "WWN.Builder.classHint"}}{{/if}}</p>
+      {{#if heroicFrays.length}}
+      <label class="wide">{{localize "WWN.Heroic.frayLabel"}}
+        <select name="heroicFray"><option value="">{{localize "WWN.Heroic.noFray"}}</option>{{#each heroicFrays}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{/if}}
       <ul class="pick-list">
         {{#each classes}}
         <li class="{{#if selected}}selected{{/if}}" data-uuid="{{uuid}}" data-action="toggleClass">
@@ -135,6 +143,10 @@
             <option value="1" {{#if (wwnEq levels 1)}}selected{{/if}}>{{localize "WWN.Focus.levelOne"}}</option>
             <option value="2" {{#if (wwnEq levels 2)}}selected{{/if}}>{{localize "WWN.Focus.levelTwo"}}</option>
           </select>
+          {{#each modifierPicks}}
+          <label class="modifier-pick{{#if ../pending}} pending{{/if}}">{{label}}
+            <select name="focusMod.{{../index}}.{{entry}}">{{#each choices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+          {{/each}}
           <a class="info" data-action="showInfo" data-uuid="{{uuid}}"><i class="fa-solid fa-circle-info"></i></a>
           <a data-action="removeFocus" data-index="{{index}}"><i class="fa-solid fa-xmark"></i></a>
         </li>
@@ -155,6 +167,10 @@
 
     {{#if step.skills}}
       <h2>{{localize "WWN.Builder.step.skills"}}</h2>
+      {{#if heroicSkillChoices.length}}
+      <label class="wide" data-tooltip="{{localize 'WWN.Heroic.skillHint'}}">{{localize "WWN.Heroic.skill"}}
+        <select name="heroicSkill"><option value=""></option>{{#each heroicSkillChoices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{/if}}
       {{#each pendingSkills}}
       <label class="wide">{{label}}
         <select name="skill.{{id}}">

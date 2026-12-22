@@ -3,6 +3,7 @@
  * let the GM apply, halve, double or undo the damage from the card.
  */
 import { applyHp, resolveAttack, scaleDamage } from "../rules/attack.mjs";
+import { slayerHits } from "../rules/heroic.mjs";
 import { hideEnemyInfo } from "../secrecy.mjs";
 
 const SYSTEM = "wwn-auto";
@@ -21,10 +22,11 @@ export const TOTAL_DEFENSE = "wwn-total-defense";
  * @param {{value:number, ac:number}|null} [opts.shock]
  * @param {number} [opts.shockBonus]
  * @param {boolean} [opts.melee]
+ * @param {number|null} [opts.autoHitHd] Slayer: targets with this many hit dice or fewer are always hit
  */
 export async function rollAttack({
   actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true,
-  shockAnyAC = false, note = "", noDamage = false, damageCap = null
+  shockAnyAC = false, note = "", noDamage = false, damageCap = null, autoHitHd = null
 }) {
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
   // Shatter a Shield does no damage; Swarm Attack can't push damage past the blow's usual maximum.
@@ -37,10 +39,13 @@ export async function rollAttack({
     const ac = token.actor?.system.ac ?? 10;
     // Total Defense makes the target immune to Shock for the round.
     const immune = token.actor?.statuses?.has(TOTAL_DEFENSE);
+    // Slayer (Heroic Warrior): always hits creatures with hit dice at or under the hero's level.
+    const slayer = autoHitHd != null && token.actor?.type === "npc" && slayerHits(token.actor.system.hd, autoHitHd);
     const result = resolveAttack({
-      hitTotal: hitRoll.total, targetAC: ac, damageTotal, shock: immune ? null : shock, shockBonus, melee, natural
+      hitTotal: slayer ? Infinity : hitRoll.total, targetAC: ac, damageTotal, shock: immune ? null : shock, shockBonus, melee,
+      natural: slayer ? null : natural
     });
-    return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, applied: null };
+    return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, slayer, applied: null };
   });
 
   const data = {
@@ -67,9 +72,14 @@ export async function rollAttack({
 }
 
 async function renderCard(data) {
+  const attacker = data.actorUuid ? await fromUuid(data.actorUuid) : null;
   const rows = data.targets.map((t, index) => ({
     ...t,
     index,
+    // Veteran's Luck (full Warriors, once per scene): turn the Warrior's miss into a hit,
+    // or an enemy's hit on the Warrior into a miss.
+    canLuck: !t.applied && !t.luckBy && ((!t.hit && attacker?.system?.fullWarrior)
+      || (t.hit && t.actorUuid && foundry.utils.fromUuidSync(t.actorUuid)?.system?.fullWarrior)),
     outcome: t.hit ? "hit" : (t.shock ? "shock" : "miss"),
     outcomeLabel: game.i18n.localize(t.hit ? "WWN.Attack.hit" : (t.shock ? "WWN.Attack.shock" : "WWN.Attack.miss"))
   }));
@@ -108,6 +118,29 @@ export async function applyAttackDamage(message, changes) {
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
 }
 
+/**
+ * Veteran's Luck on one target row: the attacking Warrior's miss becomes a hit,
+ * or an enemy's hit on a Warrior becomes a miss. Once per scene per Warrior. GM only.
+ */
+export async function veteransLuck(message, index) {
+  if (!game.user.isGM) return;
+  const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
+  const target = data?.targets[index];
+  if (!target || target.applied || target.luckBy) return;
+  const warrior = target.hit ? await fromUuid(target.actorUuid) : await fromUuid(data.actorUuid);
+  if (!warrior?.system?.fullWarrior) return;
+  if (warrior.getFlag(SYSTEM, "veteransLuck")) {
+    return ui.notifications.warn(game.i18n.format("WWN.Attack.luckUsed", { name: warrior.name }));
+  }
+  const result = resolveAttack({
+    hitTotal: target.hit ? -Infinity : Infinity, targetAC: target.ac, damageTotal: data.damage.total,
+    shock: data.shock, shockBonus: data.shockBonus, melee: data.melee
+  });
+  Object.assign(target, result, { luckBy: warrior.name });
+  await warrior.setFlag(SYSTEM, "veteransLuck", true);
+  await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
+}
+
 /** Wire up card buttons, auto-apply, and the setting. */
 export function registerAttackCards() {
   game.settings.register(SYSTEM, "autoApplyDamage", {
@@ -137,7 +170,8 @@ export function registerAttackCards() {
           double: { index: i, multiplier: 2 },
           undo: { index: i, undo: true }
         }[wwnAction];
-        if (change) applyAttackDamage(message, [change]);
+        if (wwnAction === "luck") veteransLuck(message, i);
+        else if (change) applyAttackDamage(message, [change]);
       });
     });
   });

@@ -96,6 +96,11 @@
         "htmlFields": [
           "description"
         ]
+      },
+      "heroic": {
+        "htmlFields": [
+          "description"
+        ]
       }
     }
   },

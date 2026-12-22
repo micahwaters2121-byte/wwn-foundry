@@ -1,6 +1,6 @@
 import { choice, int, num, str } from "./fields.mjs";
 
-const { ArrayField, BooleanField, HTMLField, SchemaField, SetField, StringField } = foundry.data.fields;
+const { ArrayField, BooleanField, HTMLField, NumberField, SchemaField, SetField, StringField } = foundry.data.fields;
 
 export const LOCATIONS = { readied: "WWN.Location.readied", stowed: "WWN.Location.stowed", other: "WWN.Location.other" };
 const ATTRS = ["str", "dex", "con", "int", "wis", "cha"];
@@ -83,6 +83,18 @@ export class FocusData extends BaseItemData {
       bonusSkill: str(),
       // Ancestry for origin foci (e.g. "Elf"); blank for ordinary foci.
       origin: str(),
+      // Attribute modifier changes (origin foci, p.311). options: "dex", "dex, int" or "any";
+      // limit: ceiling for increases or floor for decreases; optional: the owner may skip it.
+      modifiers: new ArrayField(new SchemaField({
+        options: str(),
+        value: int(0),
+        limit: new NumberField({ required: true, nullable: true, integer: true, initial: null }),
+        optional: new BooleanField({ initial: false })
+      })),
+      // The owner's pick for each modifier entry ("" until picked).
+      modChoices: new ArrayField(str()),
+      // The skill picked for this focus's bonus skill (Specialist rolls it with extra dice).
+      skill: str(),
       levels: new SchemaField({
         one: new HTMLField({ required: true, blank: true }),
         two: new HTMLField({ required: true, blank: true })
@@ -145,7 +157,9 @@ export class ArtData extends BaseItemData {
     return {
       ...super.defineSchema(),
       tradition: str(),
-      effort: choice({ none: "WWN.Effort.none", scene: "WWN.Effort.scene", day: "WWN.Effort.day", indefinite: "WWN.Effort.indefinite" }, "none")
+      effort: choice({ none: "WWN.Effort.none", scene: "WWN.Effort.scene", day: "WWN.Effort.day", indefinite: "WWN.Effort.indefinite" }, "none"),
+      // Legate Writs only: martial, skillful, sorcerous or universal.
+      category: str()
     };
   }
 }
@@ -178,6 +192,23 @@ export class PackageData extends BaseItemData {
         location: choice(LOCATIONS, "stowed")
       })),
       silver: int(0, { min: 0 })
+    };
+  }
+}
+
+/**
+ * A heroic class (Deluxe p.356-357): layered on top of the ordinary classes it
+ * blends. kind picks the rules: warrior, expert, mage or adventurer.
+ */
+export class HeroicData extends BaseItemData {
+  static defineSchema() {
+    return {
+      ...super.defineSchema(),
+      kind: choice({ warrior: "WWN.Heroic.kind.warrior", expert: "WWN.Heroic.kind.expert", mage: "WWN.Heroic.kind.mage", adventurer: "WWN.Heroic.kind.adventurer" }, "warrior"),
+      // The Fray this hero uses (an Adventurer picks one of their archetypes; blank until picked).
+      fray: new StringField({ required: true, blank: true, initial: "", choices: { "": "WWN.Heroic.noFray", warrior: "WWN.Heroic.kind.warrior", expert: "WWN.Heroic.kind.expert", mage: "WWN.Heroic.kind.mage" } }),
+      // Heroic Expert's Heroic Skill, raised to level-4.
+      heroicSkill: str()
     };
   }
 }
