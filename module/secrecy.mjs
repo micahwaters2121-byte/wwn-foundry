@@ -10,6 +10,19 @@ export function registerSecrecySetting() {
     type: Boolean,
     default: true
   });
+
+  // Players still see turn order, but not a hidden creature's initiative number.
+  Hooks.on("renderCombatTracker", (app, html) => {
+    if (game.user.isGM || !hideEnemyInfo()) return;
+    const root = html instanceof HTMLElement ? html : html[0];
+    for (const combatant of game.combat?.combatants ?? []) {
+      if (!isSecretCreature(combatant.actor)) continue;
+      const row = root?.querySelector(`[data-combatant-id="${combatant.id}"]`);
+      row?.querySelectorAll(".token-initiative .initiative, .token-initiative").forEach(el => {
+        if (el.classList.contains("initiative") || !el.querySelector(".initiative")) el.textContent = "";
+      });
+    }
+  });
 }
 
 export function hideEnemyInfo() {

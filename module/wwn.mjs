@@ -17,6 +17,7 @@ import { registerCombatActionExpiry } from "./combat/actions.mjs";
 import { registerSpellCards } from "./combat/spell-card.mjs";
 import { registerSplatter } from "./integrations/splatter.mjs";
 import { registerOrigins } from "./builder/origins.mjs";
+import { registerMigrations } from "./migrations.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 
 const PARTIALS = [
@@ -38,6 +39,7 @@ Hooks.once("init", async () => {
   registerSpellCards();
   registerSplatter();
   registerOrigins();
+  registerMigrations();
   registerAdvancementSettings();
   CONFIG.Actor.documentClass = WwnActor;
 

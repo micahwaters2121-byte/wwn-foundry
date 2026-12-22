@@ -42,7 +42,7 @@ export class WwnActor extends Actor {
   }
 
   /** Roll a saving throw: d20, success on meeting or beating the target. */
-  async rollSave(key) {
+  async rollSave(key, extra = {}) {
     const target = this.type === "npc" ? this.system.save : this.system.saves?.[key];
     if (target == null) return null;
     const roll = await new Roll("1d20").evaluate();
@@ -55,7 +55,7 @@ export class WwnActor extends Actor {
       target: `${target}+`,
       success: saveSucceeds(roll.total, target),
       hook: "wwn.save",
-      data: { save: key, saveTarget: target }
+      data: { save: key, saveTarget: target, ...extra }
     });
   }
 

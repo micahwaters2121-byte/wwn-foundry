@@ -49,7 +49,10 @@ export function isSoundEntry(fileText) {
 }
 
 /** Path words that mark sounds unsuited to combat (kitchen bites, workshop hammers). */
-export const SOUND_EXCLUDE = ["ambient", "ambience", "food", "eat", "eating", "tools", "tool", "music", "ui", "voice"];
+export const SOUND_EXCLUDE = ["ambient", "ambience", "food", "eat", "eating", "tools", "tool", "music", "ui", "voice", "movement", "footstep", "footsteps"];
+
+/** Creature sounds, kept out of weapon matches (a staff isn't a large creature landing). */
+export const CREATURE_WORDS = ["creature", "monster", "animal", "beast"];
 
 /** Magic words a mundane weapon's sound or effect shouldn't match ("fire-bolt" for a crossbow). */
 export const MAGIC_WORDS = ["fire", "ice", "frost", "lightning", "magic", "spell", "necrotic", "arcane", "acid", "poison", "holy"];
