@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptFlaw, advanceProjects, isReady, maintenanceScore, payFromPurse, planLearn, planMagic, planModification,
+  acceptFlaw, advanceProjects, isReady, maintenanceScore, modificationFits, payFromPurse, planLearn, planMagic, planModification,
   planMundane, planResearch, progressPct, startOver, timeParts
 } from "../module/rules/projects.mjs";
 import { accrueWages, henchmenLimit, payWages, wagesOwed } from "../module/rules/hirelings.mjs";
@@ -133,5 +133,25 @@ describe("morale triggers", () => {
     expect(instinctKind({ type: "Undead" })).toBe("undead");
     expect(instinctKind({ name: "Bandit" })).toBe("soldier");
     expect(instinctKind({ type: "beast", instinct: 7 })).toBe("violentBeast");
+  });
+});
+
+describe("modifications fit their items", () => {
+  const sword = { type: "weapon", system: { skill: "stab", range: { max: 0 } } };
+  const spear = { type: "weapon", system: { skill: "stab", range: { max: 60 } } };
+  const bow = { type: "weapon", system: { skill: "shoot", range: { max: 600 } } };
+  const shirt = { type: "armor", system: { category: "light" } };
+  const shield = { type: "armor", system: { category: "shield" } };
+  const fits = (mod, ...items) => items.map(i => modificationFits(mod, i));
+  it("by the listed kinds", () => {
+    expect(fits({ applies: ["projectile"] }, bow, spear, sword, shirt)).toEqual([true, false, false, false]);
+    expect(fits({ applies: ["ranged"] }, bow, spear, sword)).toEqual([true, true, false]);
+    expect(fits({ applies: ["melee"] }, bow, spear, sword)).toEqual([false, true, true]);
+    expect(fits({ applies: ["armor"] }, shirt, shield)).toEqual([true, false]);
+  });
+  it("by its bonuses when nothing is listed, and anything otherwise", () => {
+    expect(fits({ damageBonus: 2 }, sword, shirt)).toEqual([true, false]);
+    expect(fits({ encumbrance: -1 }, sword, shirt)).toEqual([false, true]);
+    expect(fits({}, sword, shirt)).toEqual([true, true]);
   });
 });

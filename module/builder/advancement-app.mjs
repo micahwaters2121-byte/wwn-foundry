@@ -81,6 +81,17 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     return `${game.i18n.localize("WWN.Advance.title")}: ${this.actor.name}`;
   }
 
+  /** Redraw with the actor, so XP awarded while this is open counts at once. */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    this.actor.apps[this.id] = this;
+  }
+
+  _onClose(options) {
+    super._onClose(options);
+    delete this.actor.apps[this.id];
+  }
+
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const actor = this.actor;

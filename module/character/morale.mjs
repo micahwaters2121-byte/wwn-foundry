@@ -25,8 +25,10 @@ const canCheck = c => c.actor?.type === "npc" && !isOut(c);
  * @param {string|null} opts.reason   lang key for why Morale is checked; null to skip Morale
  * @param {boolean} opts.instinct     also roll Instinct for those who hold
  */
-export async function checkGroup(group, { reason = null, instinct = false, instinctReason = null } = {}) {
-  const fighters = group.filter(canCheck).filter(c => !c.actor.statuses.has("broken"));
+export async function checkGroup(group, { reason = null, instinct = false, instinctReason = null, manual = false } = {}) {
+  // Broken creatures are done, unless the GM checks again by hand to see if they rally.
+  const fighters = group.filter(canCheck)
+    .filter(c => !c.actor.statuses.has("broken") && (!c.getFlag(SYSTEM, "broken") || (manual && reason)));
   if (!fighters.length || (!reason && !instinct)) return null;
   const secret = fighters.some(c => isSecretCreature(c.actor));
   const rolls = [];
@@ -53,7 +55,8 @@ export async function checkGroup(group, { reason = null, instinct = false, insti
         row.action = (await rollToolTable("instinct", { instinctKind: kind }))?.text ?? "";
       }
     }
-    // A token icon would tell players the result, so hidden creatures only get it from the card.
+    // A token icon would tell players the result, so hidden creatures are marked in the GM's tracker instead.
+    if (secret && morale && row.broke !== !!c.getFlag(SYSTEM, "broken")) await c.setFlag(SYSTEM, "broken", row.broke);
     if (!secret && row.broke) await setCondition(actor, "broken", true);
     if (!secret && row.acted) await setCondition(actor, "instinct", true, { value: 1, units: "rounds" });
     targets.push(row);
@@ -126,6 +129,26 @@ export function registerMorale() {
     if (game.combat?.started && game.combat.combatants.some(c => c.actor === actor) && actor.system.instinct > 0) actor.rollInstinct();
   });
 
+  // Hidden creatures that broke: a mark only the GM sees. Clicking it clears the result.
+  Hooks.on("renderCombatTracker", (app, element) => {
+    const root = element instanceof HTMLElement ? element : element[0];
+    if (!game.user.isGM || !game.combat) return;
+    for (const c of game.combat.combatants) {
+      if (!c.getFlag(SYSTEM, "broken")) continue;
+      const name = root.querySelector(`[data-combatant-id="${c.id}"] .token-name`);
+      if (!name || name.querySelector(".wwn-broken")) continue;
+      const mark = document.createElement("a");
+      mark.className = "wwn-broken";
+      mark.textContent = game.i18n.localize("WWN.Cond.broken");
+      mark.dataset.tooltip = game.i18n.localize("WWN.Morale.clearBroken");
+      mark.addEventListener("click", event => {
+        event.stopPropagation();
+        c.setFlag(SYSTEM, "broken", false);
+      });
+      name.append(mark);
+    }
+  });
+
   // Buttons for everything the system can't see: terrifying magic, bait, taunts, tricks.
   Hooks.on("renderCombatTracker", (app, element) => {
     const root = element instanceof HTMLElement ? element : element[0];
@@ -140,7 +163,7 @@ export function registerMorale() {
       button.addEventListener("click", () => {
         const chosen = canvas.tokens?.controlled.map(t => t.document.id) ?? [];
         const enemies = game.combat.combatants.filter(c => chosen.length ? chosen.includes(c.tokenId) : sideFor(c) === "hostile");
-        checkGroup(enemies, opts);
+        checkGroup(enemies, { ...opts, manual: true });
       });
       bar.append(button);
     }

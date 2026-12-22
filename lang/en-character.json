@@ -59,6 +59,7 @@
   "WWN.Morale.instinctTitle": "Instinct check",
   "WWN.Morale.speaker": "Combat",
   "WWN.Morale.roll": "Morale roll",
+  "WWN.Morale.clearBroken": "Only you see this. Click to clear it.",
   "WWN.Morale.buttonHint": "Rolls for the selected tokens, or for every enemy if none are selected",
   "WWN.Morale.button.morale": "Check Morale",
   "WWN.Morale.button.instinct": "Check Instinct",

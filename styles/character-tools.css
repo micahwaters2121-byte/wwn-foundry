@@ -118,3 +118,4 @@
 /* ---------- Combat tracker ---------- */
 .wwn-morale-bar { display: flex; gap: 8px; padding: 8px; }
 .wwn-morale-bar button { flex: 1; height: 28px; min-height: 28px; margin: 0; font-size: 12px; }
+.wwn-broken { display: block; width: max-content; font-size: 11px; color: #e58b7f; }
