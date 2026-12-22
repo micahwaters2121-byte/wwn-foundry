@@ -1,0 +1,93 @@
+<div class="craft">
+  <nav class="craft-kinds">
+    {{#each kinds}}<a class="{{#if active}}active{{/if}}" data-action="pickKind" data-kind="{{id}}"><i class="fa-solid {{icon}}"></i> {{localize label}}</a>{{/each}}
+  </nav>
+  <div class="craft-form">
+    {{#if is.mundane}}
+      <label><span>{{localize "WWN.Craft.item"}}</span><select name="sourceUuid">{{#each goods}}<optgroup label="{{localize label}}">{{selectOptions items selected=@root.f.sourceUuid}}</optgroup>{{/each}}</select></label>
+      <label><span>{{localize "WWN.Quantity"}}</span><select name="quantity">{{selectOptions quantities selected=f.quantity}}</select></label>
+      <label><span>{{localize "WWN.Craft.work"}}</span><select name="size">{{selectOptions sizes selected=f.size localize=true}}</select></label>
+      <label><span>{{localize "WWN.Craft.trade"}}</span><select name="unusual" {{#if f.masterwork}}disabled{{/if}}>{{selectOptions unusuals selected=f.unusual}}</select></label>
+      <label class="check"><input type="checkbox" name="masterwork" {{checked f.masterwork}}> {{localize "WWN.Craft.masterwork"}}</label>
+      <label class="check"><input type="checkbox" name="rushed" {{checked f.rushed}}> {{localize "WWN.Craft.rush"}}</label>
+      <label class="check"><input type="checkbox" name="assistant" {{checked f.assistant}}> {{localize "WWN.Craft.assistant"}}</label>
+    {{/if}}
+    {{#if is.magic}}
+      {{#if hasMagicList}}<div class="craft-switch">
+        <label class="check"><input type="radio" name="magicFrom" value="list" {{#if fromList}}checked{{/if}}> {{localize "WWN.Craft.fromList"}}</label>
+        <label class="check"><input type="radio" name="magicFrom" value="design" {{#unless fromList}}checked{{/unless}}> {{localize "WWN.Craft.ownDesign"}}</label>
+      </div>{{/if}}
+      {{#if fromList}}
+      <label><span>{{localize "WWN.Craft.item"}}</span><select name="magicUuid">{{selectOptions magicItems selected=f.magicUuid}}</select></label>
+      {{else}}
+      <label><span>{{localize "WWN.Craft.name"}}</span><input type="text" name="magicName" value="{{f.magicName}}"></label>
+      <label><span>{{localize "WWN.Craft.base"}}</span><select name="baseUuid"><option value="">{{localize "WWN.Craft.noBase"}}</option>{{selectOptions bases selected=f.baseUuid}}</select></label>
+      {{#if baseTakesBonus}}<label><span>{{localize "WWN.Craft.bonus"}}</span><select name="magicBonus">{{selectOptions bonuses selected=f.magicBonus}}</select></label>{{/if}}
+      <label class="tall"><span>{{localize "WWN.Craft.does"}}</span><textarea name="description" rows="3">{{f.description}}</textarea></label>
+      {{/if}}
+      <label><span>{{localize "WWN.Craft.power"}}</span><select name="magicType">{{selectOptions magicTypes selected=f.magicType localize=true}}</select></label>
+      {{#if tiers}}<label><span>{{localize "WWN.Craft.costChoice"}}</span><select name="tier">{{#each tiers}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+      {{#if single}}<label><span>{{localize "WWN.Craft.batch"}}</span><select name="doses">{{selectOptions doses selected=f.doses}}</select></label>{{/if}}
+      <label class="check"><input type="checkbox" name="apprentice" {{checked f.apprentice}}> {{localize "WWN.Craft.apprentice"}}</label>
+    {{/if}}
+    {{#if is.modification}}
+      <label><span>{{localize "WWN.Craft.target"}}</span><select name="targetId">{{selectOptions targets selected=f.targetId}}</select></label>
+      {{#if hasMods}}<label><span>{{localize "WWN.Craft.mod"}}</span><select name="modUuid"><option value="">{{localize "WWN.Craft.ownDesign"}}</option>{{selectOptions mods selected=f.modUuid}}</select></label>{{/if}}
+      {{#if ownMod}}
+      <label><span>{{localize "WWN.Craft.name"}}</span><input type="text" name="modName" value="{{f.modName}}"></label>
+      <label><span>{{localize "WWN.Craft.skillNeeded"}}</span><select name="modCraft">{{selectOptions craftLevels selected=f.modCraft}}</select></label>
+      <label><span>{{localize "WWN.Craft.salvage"}}</span><select name="modSalvage">{{selectOptions salvages selected=f.modSalvage}}</select></label>
+      <label><span>{{localize "WWN.Craft.cost"}}</span><select name="modCost">{{selectOptions modCosts selected=f.modCost}}</select></label>
+      {{/if}}
+      <label class="check"><input type="checkbox" name="modAssistant" {{checked f.modAssistant}}> {{localize "WWN.Craft.modAssistant"}}</label>
+      <label class="check"><input type="checkbox" name="fullTime" {{checked f.fullTime}}> {{localize "WWN.Craft.fullTime"}}</label>
+      <p class="hint">{{localize "WWN.Craft.maintenance" used=maintenance.used score=maintenance.score}}</p>
+    {{/if}}
+    {{#if is.learn}}
+      <label><span>{{localize "TYPES.Item.spell"}}</span><select name="spellUuid">{{selectOptions learnable selected=f.spellUuid}}</select></label>
+      <p class="hint">{{localize "WWN.Craft.learnHint"}}</p>
+    {{/if}}
+    {{#if is.research}}
+      <label><span>{{localize "WWN.Craft.name"}}</span><input type="text" name="researchName" value="{{f.researchName}}"></label>
+      <label><span>{{localize "WWN.Level"}}</span><select name="researchLevel">{{selectOptions spellLevels selected=f.researchLevel}}</select></label>
+      <label><span>{{localize "WWN.Tradition"}}</span><input type="text" name="researchTradition" value="{{f.researchTradition}}" placeholder="High Magic"></label>
+      <label class="tall"><span>{{localize "WWN.Craft.spellDoes"}}</span><textarea name="researchText" rows="3">{{f.researchText}}</textarea></label>
+      <label class="check"><input type="checkbox" name="hasLab" {{checked f.hasLab}}> {{localize "WWN.Craft.hasLab"}}</label>
+      <label class="check"><input type="checkbox" name="doubleMaterials" {{checked f.doubleMaterials}}> {{localize "WWN.Craft.doubleMaterials"}}</label>
+      <label class="check"><input type="checkbox" name="researchApprentice" {{checked f.researchApprentice}}> {{localize "WWN.Craft.apprentice"}}</label>
+      <label class="check"><input type="checkbox" name="specialist" {{checked f.specialist}}> {{localize "WWN.Craft.specialist"}}</label>
+    {{/if}}
+    {{#if is.custom}}
+      <label><span>{{localize "WWN.Craft.art"}}</span><select name="customUuid"><option value="">{{localize "WWN.Craft.notArt"}}</option>{{selectOptions arts selected=f.customUuid}}</select></label>
+      {{#unless customIsArt}}<label><span>{{localize "WWN.Craft.name"}}</span><input type="text" name="customName" value="{{f.customName}}"></label>{{/unless}}
+      <label><span>{{localize "WWN.Craft.time"}}</span><select name="customDays">{{selectOptions customTimes selected=f.customDays}}</select></label>
+      <label><span>{{localize "WWN.Craft.finalCheck"}}</span><select name="customSkill">{{selectOptions skills selected=f.customSkill}}</select></label>
+      {{#if customCheck}}<label><span>{{localize "WWN.Check.difficultyLabel"}}</span><select name="customDifficulty">{{selectOptions difficulties selected=f.customDifficulty}}</select></label>{{/if}}
+      <p class="hint">{{localize "WWN.Craft.customHint"}}</p>
+    {{/if}}
+  </div>
+  <aside class="craft-summary">
+    <h3>{{#if name}}{{name}}{{else}}{{localize "WWN.Craft.unnamed"}}{{/if}}</h3>
+    {{#if summary}}
+    <dl>
+      <dt>{{localize "WWN.Craft.time"}}</dt><dd>{{summary.time}}</dd>
+      {{#if summary.lab}}<dt>{{localize "WWN.Craft.lab"}}</dt><dd>{{summary.lab}}</dd>{{/if}}
+      <dt>{{localize "WWN.Craft.materials"}}</dt><dd>{{#if summary.materials}}{{summary.materials}}{{else}}{{localize "WWN.Craft.free"}}{{/if}}</dd>
+      {{#if summary.total}}<dt>{{localize "WWN.Craft.total"}}</dt><dd>{{summary.total}}</dd>{{/if}}
+      <dt>{{localize "WWN.Craft.finalCheck"}}</dt><dd>{{summary.check}}{{#if summary.bonus}} ({{numberFormat summary.bonus sign=true}}){{/if}}</dd>
+      {{#if summary.rush}}<dt>{{localize "WWN.Craft.rushCheck"}}</dt><dd>{{localize "WWN.Craft.rushLine" difficulty=summary.rush}}</dd>{{/if}}
+      {{#if summary.components}}<dt>{{localize "WWN.Craft.parts"}}</dt><dd>{{localize "WWN.Craft.adventure"}}</dd>{{/if}}
+      {{#if summary.salvage}}<dt>{{localize "WWN.Craft.parts"}}</dt><dd>{{localize "WWN.Project.salvage" n=summary.salvage}}</dd>{{/if}}
+    </dl>
+    {{/if}}
+    {{#each warnings}}<p class="craft-warning"><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</p>{{/each}}
+    {{#if error}}<p class="hint">{{localize error}}</p>{{/if}}
+    <div class="craft-start">
+      {{#unless free}}
+      <label class="check"><input type="checkbox" name="pay" {{checked f.pay}}> {{localize "WWN.Craft.pay" purse=purse}}</label>
+      {{#if f.pay}}{{#unless canPay}}<p class="craft-warning">{{localize "WWN.Craft.short"}}</p>{{/unless}}{{/if}}
+      {{/unless}}
+      <button type="button" class="primary" data-action="start" {{#if blocked}}disabled{{/if}}>{{localize "WWN.Craft.start"}}</button>
+    </div>
+  </aside>
+</div>

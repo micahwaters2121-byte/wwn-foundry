@@ -2,6 +2,9 @@ import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 import { WwnCharacterBuilder } from "../builder/builder-app.mjs";
 import { WwnAdvancement, xpTrack } from "../builder/advancement-app.mjs";
 import { canLevelUp } from "../rules/advancement.mjs";
+import { bindLists } from "../character/journal.mjs";
+import { hireActor } from "../character/hirelings.mjs";
+import { TOOL_ACTIONS, TOOL_CONTROLS, TOOL_PARTS, TOOL_TABS, toolContext } from "../character/sheet.mjs";
 import { ACTION_TYPES, COMBAT_ACTIONS, COMBAT_ICONS, runCombatAction } from "../combat/actions.mjs";
 import { modifierOptions } from "../rules/attributes.mjs";
 import { determinationFormula, frayFormula, legateCost } from "../rules/heroic.mjs";
@@ -14,7 +17,9 @@ export class WwnCharacterSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["character"],
     position: { width: 760, height: 860 },
+    window: { controls: TOOL_CONTROLS },
     actions: {
+      ...TOOL_ACTIONS,
       rollSkill: WwnCharacterSheet.#onRollSkill,
       rollAttack: WwnCharacterSheet.#onRollAttack,
       setLocation: WwnCharacterSheet.#onSetLocation,
@@ -22,7 +27,6 @@ export class WwnCharacterSheet extends WwnActorSheet {
       castSpell: WwnCharacterSheet.#onCastSpell,
       combatAction: WwnCharacterSheet.#onCombatAction,
       toggleFrail: WwnCharacterSheet.#onToggleFrail,
-      togglePrepared: WwnCharacterSheet.#onTogglePrepared,
       reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
       endScene: WwnCharacterSheet.#onEndScene,
       rest: WwnCharacterSheet.#onRest,
@@ -42,6 +46,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     magic: { template: `${T}/character-magic.hbs`, scrollable: [""] },
     combat: { template: `${T}/character-combat.hbs`, scrollable: [""] },
     effects: { template: `${T}/character-effects.hbs`, scrollable: [""] },
+    ...TOOL_PARTS,
     biography: { template: `${T}/character-biography.hbs`, scrollable: [""] }
   };
 
@@ -53,6 +58,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
         { id: "inventory", icon: "fa-solid fa-sack" },
         { id: "magic", icon: "fa-solid fa-wand-sparkles" },
         { id: "effects", icon: "fa-solid fa-bolt" },
+        ...TOOL_TABS,
         { id: "biography", icon: "fa-solid fa-feather" }
       ],
       initial: "main",
@@ -125,7 +131,9 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.readied = physical.filter(i => i.system.location === "readied");
     context.stowed = physical.filter(i => i.system.location === "stowed");
     context.elsewhere = physical.filter(i => i.system.location === "other");
-    context.spells = ofType("spell");
+    // Spells are prepared in the spell book; the sheet lists only the ones ready to cast.
+    context.spells = ofType("spell").filter(s => s.system.prepared);
+    Object.assign(context, await toolContext(this));
     context.arts = ofType("art");
     const enc = context.system.encumbrance;
     context.encPct = {
@@ -181,6 +189,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   async _onRender(context, options) {
     await super._onRender(context, options);
+    bindLists(this);
     const select = this.element.querySelector(".combat-weapon-select");
     select?.addEventListener("change", event => {
       event.stopPropagation();
@@ -191,6 +200,11 @@ export class WwnCharacterSheet extends WwnActorSheet {
       event.stopPropagation();
       this._combatInMelee = melee.checked;
     });
+  }
+
+  /** A creature dropped on the sheet joins as a hireling. */
+  async _onDropActor(event, actor) {
+    return this.document.isOwner ? hireActor(this.document, actor) : null;
   }
 
   static #onCombatAction(event, target) {
@@ -204,11 +218,6 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   static #onToggleFrail() {
     return this.document.update({ "system.frail": !this.document.system.frail });
-  }
-
-  static #onTogglePrepared(event, target) {
-    const spell = this._itemFromEvent(target);
-    return spell?.update({ "system.prepared": !spell.system.prepared });
   }
 
   static #onReclaimEffort(event, target) {

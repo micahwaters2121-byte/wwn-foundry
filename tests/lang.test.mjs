@@ -12,7 +12,7 @@ function files(dir, ext) {
   });
 }
 
-describe("lang/en.json", () => {
+describe("lang files", () => {
   it("has every literal WWN key used in templates and code", () => {
     const used = new Set();
     for (const f of [...files("templates", ".hbs"), ...files("module", ".mjs")]) {

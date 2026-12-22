@@ -18,6 +18,7 @@
   ],
   "styles": [
     "styles/wwn.css",
+    "styles/character-tools.css",
     "styles/time.css",
     "styles/wwn-integrations.css"
   ],
@@ -30,6 +31,11 @@
     {
       "lang": "en",
       "name": "English",
+      "path": "lang/en-character.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
       "path": "lang/en-time.json"
     }
   ],
@@ -37,7 +43,8 @@
     "Actor": {
       "character": {
         "htmlFields": [
-          "details.biography"
+          "details.biography",
+          "journal.notes"
         ]
       },
       "npc": {

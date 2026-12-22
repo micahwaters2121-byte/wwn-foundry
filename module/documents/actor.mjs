@@ -166,11 +166,15 @@ export class WwnActor extends Actor {
       foci: sys.foci ?? {}, skill: w.skill, thrown, level: sys.level ?? 1, fullWarrior: !!sys.fullWarrior,
       skills: { punch: level("punch"), stab: level("stab"), shoot: level("shoot") }
     });
-    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod + adj.hit;
+    // Masterwork and modifications, set when the work is finished.
+    const crafted = weapon.flags?.["wwn-auto"] ?? {};
+    const craftedDamage = Number(crafted.damageBonus) || 0;
+    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod + adj.hit + (Number(crafted.hitBonus) || 0);
     let damage = `${adj.die ?? w.damage} + ${attrMod}`;
     if (w.skill === "punch" && skillLevel > 0) damage += ` + ${skillLevel}`;
     if (adj.damage) damage += ` + ${adj.damage}`;
-    return { hit, damage, attrMod, skillLevel, shockBonus: attrMod + adj.shock, shockAnyAC: adj.shockAnyAC, unarmedShock: adj.unarmedShock, notes: adj.notes };
+    if (craftedDamage) damage += ` + ${craftedDamage}`;
+    return { hit, damage, attrMod, skillLevel, shockBonus: attrMod + adj.shock + craftedDamage, shockAnyAC: adj.shockAnyAC, unarmedShock: adj.unarmedShock, notes: adj.notes };
   }
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */

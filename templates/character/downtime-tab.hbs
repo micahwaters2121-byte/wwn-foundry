@@ -1,0 +1,72 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="downtime">
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Project.title"}} <span class="count">{{projects.length}}</span></span>
+      {{#if editable}}<button type="button" class="band-button" data-action="openCrafting"><i class="fa-solid fa-hammer"></i> {{localize "WWN.Craft.open"}}</button>{{/if}}</h3>
+    <ol class="item-list">
+      {{#each projects}}
+      <li class="project {{state}}" data-entry="{{id}}">
+        <div class="project-head">
+          <span class="project-name">{{name}}</span>
+          <span class="hint">{{localize kindLabel}}{{#if check}} · {{check}}{{#if bonusTotal}} ({{numberFormat bonusTotal sign=true}}){{/if}}{{/if}}</span>
+          <span class="project-state">{{#if ready}}{{localize stateLabel}}{{else if left}}{{#if running}}{{localize "WWN.Project.left" time=left}}{{#if paused}} · {{localize stateLabel}}{{/if}}{{else}}{{localize stateLabel}}{{/if}}{{else}}{{localize stateLabel}}{{/if}}</span>
+        </div>
+        {{#if running}}<div class="bar" role="progressbar" aria-valuenow="{{pct}}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width: {{pct}}%"></div></div>{{/if}}
+        {{#each flaws}}<p class="hint">{{{this}}}</p>{{/each}}
+        {{#if @root.editable}}
+        <div class="project-actions">
+          {{#if needsParts}}{{#if running}}<label class="check"><input type="checkbox" data-action="toggleParts" {{checked hasParts}}> {{partsLabel}}</label>{{/if}}{{/if}}
+          <span class="push"></span>
+          {{#if running}}
+            {{#if ready}}<button type="button" class="primary" data-action="finishProject">{{#if difficulty}}{{localize "WWN.Project.rollFinish"}}{{else}}{{localize "WWN.Project.finish"}}{{/if}}</button>
+            {{else}}{{#if left}}
+              <button type="button" data-action="workProject" data-days="1">{{localize "WWN.Project.addDay"}}</button>
+              <button type="button" data-action="workProject" data-days="7">{{localize "WWN.Project.addWeek"}}</button>
+              <a data-action="pauseProject" data-tooltip="{{#if paused}}{{localize 'WWN.Project.resume'}}{{else}}{{localize 'WWN.Project.pause'}}{{/if}}"><i class="fa-solid {{#if paused}}fa-play{{else}}fa-pause{{/if}}"></i></a>
+            {{/if}}{{/if}}
+          {{/if}}
+          {{#if canFlaw}}<button type="button" data-action="flawProject" data-tooltip="{{localize 'WWN.Project.flawHint'}}">{{localize "WWN.Project.acceptFlaw"}}</button>{{/if}}
+          {{#if failed}}<button type="button" data-action="restartProject">{{localize "WWN.Project.restart"}}</button>{{/if}}
+          {{#if lost}}<button type="button" data-action="restartProject">{{localize "WWN.Project.restart"}}</button>{{/if}}
+          <a data-action="removeProject" data-tooltip="{{localize 'WWN.Project.remove'}}"><i class="fa-solid fa-trash"></i></a>
+        </div>
+        {{/if}}
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Project.none"}}</li>{{/each}}
+    </ol>
+  </div>
+
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Hire.title"}} <span class="count">{{hirelings.length}}</span></span>
+      {{#if henchmen}}<span class="band-note">{{localize "WWN.Hire.limit" count=henchmen.count max=henchmen.max}}</span>{{/if}}
+      {{#if owedTotal}}<span class="band-note">{{localize "WWN.Hire.owedTotal" total=owedTotal}}</span>{{/if}}
+      {{#if editable}}<button type="button" class="band-button" data-action="hire"><i class="fa-solid fa-user-plus"></i> {{localize "WWN.Hire.hire"}}</button>{{/if}}</h3>
+    <ol class="item-list">
+      {{#each hirelings}}
+      <li class="hireling {{#unless active}}gone{{/unless}}" data-entry="{{id}}">
+        <img class="item-img {{#if actorUuid}}rollable{{/if}}" src="{{img}}" alt="" {{#if actorUuid}}data-action="openHireling" data-tooltip="{{localize 'WWN.Hire.openSheet'}}"{{/if}}>
+        <div class="hireling-main">
+          <span class="project-name">{{name}}{{#if henchman}} <span class="tag">{{localize "WWN.Hire.henchman"}}</span>{{/if}}</span>
+          <span class="hint">{{#if role}}{{role}} · {{/if}}{{localize loyaltyLabel}}{{#if shareLabel}} · {{localize shareLabel}}{{/if}}{{#if notes}} · {{notes}}{{/if}}</span>
+        </div>
+        {{#if active}}
+        <div class="hireling-wage"><span>{{wageText}}</span>{{#if owed}}<strong>{{localize "WWN.Hire.owed" n=owed}}</strong>{{/if}}</div>
+        {{#if @root.editable}}
+        <div class="project-actions">
+          {{#if wage}}<button type="button" class="{{#if owed}}primary{{/if}}" data-action="payHireling">{{#if owed}}{{localize "WWN.Hire.pay"}}{{else}}{{localize "WWN.Hire.payAhead"}}{{/if}}</button>{{/if}}
+          <button type="button" data-action="hirelingMorale" data-tooltip="{{localize 'WWN.Hire.moraleHint'}}">{{localize "WWN.NPC.morale"}} {{morale}}</button>
+          <a data-action="editHireling" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
+          <a data-action="removeHireling" data-tooltip="{{localize 'WWN.Hire.dismiss'}}"><i class="fa-solid fa-trash"></i></a>
+        </div>
+        {{/if}}
+        {{else}}
+        <div class="hireling-wage"><span>{{localize "WWN.Hire.left"}}</span></div>
+        {{#if @root.editable}}<div class="project-actions">
+          <button type="button" data-action="rehire">{{localize "WWN.Hire.rehire"}}</button>
+          <a data-action="removeHireling" data-tooltip="{{localize 'WWN.Item.delete'}}"><i class="fa-solid fa-trash"></i></a>
+        </div>{{/if}}
+        {{/if}}
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Hire.none"}}</li>{{/each}}
+    </ol>
+  </div>
+</section>

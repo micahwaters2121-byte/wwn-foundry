@@ -1,0 +1,18 @@
+<div class="wwn-auto wwn-card morale-card">
+  <header class="card-header"><h3>{{title}}</h3></header>
+  <p class="card-note">{{reason}}</p>
+  {{#if total}}
+  <div class="card-rolls">
+    <div class="card-roll"><span class="roll-label">{{localize "WWN.Morale.roll"}}</span><span class="roll-total">{{total}}</span></div>
+  </div>
+  {{/if}}
+  <ol class="card-targets">
+    {{#each targets}}
+    <li class="card-target {{#if broke}}outcome-miss{{else if acted}}outcome-shock{{else}}outcome-hit{{/if}}">
+      <span class="target-name">{{name}}{{#if ../total}} <span class="target-ac">{{localize "WWN.NPC.morale"}} {{morale}}</span>{{/if}}</span>
+      <span class="target-outcome">{{#if broke}}{{localize "WWN.Roll.breaks"}}{{else if acted}}{{localize "WWN.Check.actsOnInstinct"}}{{else if ../total}}{{localize "WWN.Roll.holds"}}{{else}}{{localize "WWN.Check.keepsHead"}}{{/if}}</span>
+      {{#if action}}<span class="target-action">{{{action}}}</span>{{/if}}
+    </li>
+    {{/each}}
+  </ol>
+</div>

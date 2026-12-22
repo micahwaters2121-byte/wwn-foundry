@@ -1,4 +1,5 @@
 import { int, pool, str } from "./fields.mjs";
+import { characterToolsSchema } from "../character/data.mjs";
 import { classEffortMax, effortAvailable, effortPoolKey, effortPools } from "../rules/checks.mjs";
 import { applyModifierChanges, resolveModifierEntries } from "../rules/attributes.mjs";
 import { focusLevels, focusSaveBonuses, naturalArmor } from "../rules/foci.mjs";
@@ -66,7 +67,8 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         origin: str(),
         goal: str(),
         biography: new HTMLField({ required: true, blank: true })
-      })
+      }),
+      ...characterToolsSchema()
     };
   }
 
