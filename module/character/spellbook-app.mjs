@@ -200,7 +200,7 @@ export class WwnSpellBook extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!item) return;
     const ok = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.format("WWN.Item.deleteTitle", { name: item.name }) },
-      content: `<p>${game.i18n.format("WWN.Item.deleteConfirm", { name: foundry.utils.escapeHTML(item.name) })}</p>`
+      content: `<div class="wwn-auto wwn-dialog"><p>${game.i18n.format("WWN.Item.deleteConfirm", { name: foundry.utils.escapeHTML(item.name) })}</p></div>`
     });
     if (ok) await item.delete();
   }

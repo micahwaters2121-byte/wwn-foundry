@@ -20,7 +20,7 @@ async function confirmRemove(actor, path, target) {
   const name = foundry.utils.escapeHTML(entry.name || "");
   const ok = blank || await foundry.applications.api.DialogV2.confirm({
     window: { title: game.i18n.format("WWN.Item.deleteTitle", { name: entry.name }) },
-    content: `<p>${game.i18n.format("WWN.Item.deleteConfirm", { name })}</p>`
+    content: `<div class="wwn-auto wwn-dialog"><p>${game.i18n.format("WWN.Item.deleteConfirm", { name })}</p></div>`
   });
   return ok ? removeEntry(actor, path, id) : null;
 }

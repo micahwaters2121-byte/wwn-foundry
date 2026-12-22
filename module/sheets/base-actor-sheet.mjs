@@ -85,7 +85,7 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item) return;
     const ok = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.format("WWN.Item.deleteTitle", { name: item.name }) },
-      content: `<p>${game.i18n.format("WWN.Item.deleteConfirm", { name: item.name })}</p>`
+      content: `<div class="wwn-auto wwn-dialog"><p>${game.i18n.format("WWN.Item.deleteConfirm", { name: item.name })}</p></div>`
     });
     if (ok) await item.delete();
   }
@@ -129,7 +129,7 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!effect) return;
     const ok = await foundry.applications.api.DialogV2.confirm({
       window: { title: game.i18n.format("WWN.Item.deleteTitle", { name: effect.name }) },
-      content: `<p>${game.i18n.format("WWN.Item.deleteConfirm", { name: effect.name })}</p>`
+      content: `<div class="wwn-auto wwn-dialog"><p>${game.i18n.format("WWN.Item.deleteConfirm", { name: effect.name })}</p></div>`
     });
     if (ok) await effect.delete();
   }

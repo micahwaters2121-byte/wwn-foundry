@@ -1,6 +1,6 @@
 <section class="dungeon-body">
   <header class="dungeon-head">
-    <div class="turn-count"><strong>{{d.turn}}</strong><span>{{localize "WWN.Dungeon.turns"}}</span></div>
+    <div class="turn-count"><div class="hex"><strong>{{d.turn}}</strong><span class="attr-label">{{localize "WWN.Dungeon.turns"}}</span></div></div>
     <div class="turn-info">
       {{#if isGM}}<input type="text" class="site-name" data-dungeon="name" value="{{d.name}}" placeholder="{{localize 'WWN.Dungeon.siteName'}}" aria-label="{{localize 'WWN.Dungeon.siteName'}}">
       {{else}}<h2>{{#if d.name}}{{d.name}}{{else}}{{localize "WWN.Dungeon.title"}}{{/if}}</h2>{{/if}}
