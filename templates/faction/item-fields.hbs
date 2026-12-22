@@ -1,0 +1,35 @@
+{{#if isType.asset}}
+  <label>{{localize "WWN.Faction.kind"}} <select name="system.category">{{selectOptions faction.categories selected=system.category localize=true}}</select></label>
+  <label>{{localize "WWN.Faction.location"}} <input type="text" name="system.location" value="{{system.location}}"></label>
+  <label>{{localize "WWN.Faction.rating"}} <input type="number" name="system.rating" value="{{system.rating}}" min="0" max="8"></label>
+  <label>{{localize "WWN.Faction.cost"}} <input type="number" name="system.cost" value="{{system.cost}}" min="0"></label>
+  <label>{{localize "WWN.HP"}} <input type="number" name="system.hp.value" value="{{system.hp.value}}" min="0"></label>
+  <label>{{localize "WWN.Faction.maxHp"}} <input type="number" name="system.hp.max" value="{{system.hp.max}}" min="0"></label>
+  <label>{{localize "WWN.Faction.magicNeeded"}} <select name="system.magic">{{selectOptions faction.magic selected=system.magic localize=true}}</select></label>
+  <label>{{localize "WWN.Faction.counter"}} <input type="text" name="system.counter" value="{{system.counter}}"></label>
+  <label>{{localize "WWN.Faction.attacksWith"}} <select name="system.attack.stat">{{selectOptions faction.stats selected=system.attack.stat localize=true}}</select></label>
+  <label>{{localize "WWN.Faction.attacksAgainst"}} <select name="system.attack.against">{{selectOptions faction.stats selected=system.attack.against localize=true}}</select></label>
+  <label>{{localize "WWN.Faction.damage"}} <input type="text" name="system.attack.damage" value="{{system.attack.damage}}"></label>
+  <label>{{localize "WWN.Faction.upkeep"}} <input type="number" name="system.upkeep" value="{{system.upkeep}}" min="0"></label>
+  <label>{{localize "WWN.Faction.assetIncome"}} <input type="number" name="system.income" value="{{system.income}}" min="0"></label>
+  <label>{{localize "WWN.Faction.actionCost"}} <input type="number" name="system.actionCost" value="{{system.actionCost}}" min="0"></label>
+  <fieldset class="wide checks"><legend>{{localize "WWN.Faction.qualities"}}</legend>
+    <label><input type="checkbox" name="system.subtle" {{checked system.subtle}}> {{localize "WWN.Faction.subtle"}}</label>
+    <label><input type="checkbox" name="system.stealth" {{checked system.stealth}}> {{localize "WWN.Faction.stealth"}}</label>
+    <label><input type="checkbox" name="system.startsStealthed" {{checked system.startsStealthed}}> {{localize "WWN.Faction.startsStealthed"}}</label>
+    <label><input type="checkbox" name="system.action" {{checked system.action}}> {{localize "WWN.Faction.hasAbility"}}</label>
+    <label><input type="checkbox" name="system.attack.special" {{checked system.attack.special}}> {{localize "WWN.Faction.specialAttack"}}</label>
+    <label><input type="checkbox" name="system.disabled" {{checked system.disabled}}> {{localize "WWN.Faction.disabled"}}</label>
+    {{#if (eq system.category "base")}}<label><input type="checkbox" name="system.primary" {{checked system.primary}}> {{localize "WWN.Faction.primary"}}</label>{{/if}}
+  </fieldset>
+{{/if}}
+{{#if isType.factionTag}}
+  <fieldset class="wide"><legend>{{localize "WWN.Faction.automatedRules"}}</legend>
+    <multi-checkbox name="system.traits">{{selectOptions faction.traits selected=faction.chosenTraits localize=true}}</multi-checkbox></fieldset>
+{{/if}}
+{{#if isType.factionGoal}}
+  <label>{{localize "WWN.Faction.counts"}} <select name="system.metric">{{selectOptions faction.metrics selected=system.metric localize=true}}</select></label>
+  <label>{{localize "WWN.Faction.difficulty"}} <input type="text" name="system.difficulty" value="{{system.difficulty}}"></label>
+  <label>{{localize "WWN.Faction.target"}} <input type="text" name="system.target" value="{{system.target}}"></label>
+  <p class="hint wide">{{localize "WWN.Faction.formulaHint"}}</p>
+{{/if}}

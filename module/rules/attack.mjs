@@ -89,3 +89,15 @@ export function weaponItemShock(shock) {
   if (!shock || shock.value <= 0) return null;
   return { value: shock.value, ac: shock.ac > 0 ? shock.ac : null };
 }
+
+/**
+ * A weapon's own bonuses: enchantment on hit and damage (and Shock), plus
+ * masterwork and modifications, which may add to only one. Neither total goes over +3.
+ * @param {{system:object, flags?:object}} weapon
+ */
+export function weaponBonuses(weapon) {
+  const magic = weapon.system?.magicBonus ?? 0;
+  const flags = weapon.flags?.["wwn-auto"] ?? {};
+  const capped = extra => Math.min(3, magic + (Number(extra) || 0));
+  return { hit: capped(flags.hitBonus), damage: capped(flags.damageBonus) };
+}

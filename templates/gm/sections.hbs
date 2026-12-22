@@ -1,0 +1,16 @@
+<div class="gen-sections" data-sections="{{owner}}">
+  {{#each rows}}
+  <article class="gen-section">
+    <header><strong>{{label}}</strong>
+      <a data-action="rerollSection" data-index="{{index}}" data-tooltip="{{localize 'WWN.GM.generate.reroll'}}" aria-label="{{localize 'WWN.GM.generate.reroll'}}"><i class="fa-solid fa-rotate"></i></a>
+      <a data-action="dropSection" data-index="{{index}}" data-tooltip="{{localize 'WWN.GM.generate.remove'}}" aria-label="{{localize 'WWN.GM.generate.remove'}}"><i class="fa-solid fa-xmark"></i></a></header>
+    <div class="gen-results">
+      {{#each results}}
+      <div class="gen-result"><span>{{text}}</span>
+        {{#if description}}<p class="hint">{{description}}</p>{{/if}}
+        {{#if parts.length}}<dl>{{#each parts}}<dt>{{localize label}}</dt><dd>{{text}}</dd>{{/each}}</dl>{{/if}}</div>
+      {{/each}}
+    </div>
+  </article>
+  {{/each}}
+</div>

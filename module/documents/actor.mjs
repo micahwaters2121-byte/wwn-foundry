@@ -4,7 +4,7 @@ import { isSecretCreature } from "../secrecy.mjs";
 import { castBlocker } from "../rules/spellcasting.mjs";
 import { npcWeaponParts } from "../rules/npc.mjs";
 import { postSpellCard } from "../combat/spell-card.mjs";
-import { parseShock, resolveWeaponShock, weaponItemShock } from "../rules/attack.mjs";
+import { parseShock, resolveWeaponShock, weaponBonuses, weaponItemShock } from "../rules/attack.mjs";
 import {
   commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, reclaimEffort,
   saveSucceeds, skillCheckSucceeds
@@ -119,7 +119,7 @@ export class WwnActor extends Actor {
   async rollAttack(itemId, { hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "", ranged = false, noDamage = false, capDamage = false } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
-    const { hit, damage, attrMod } = this.attackParts(weapon);
+    const { hit, damage, attrMod, bonus } = this.attackParts(weapon);
     const thrown = ranged && weapon.system.skill !== "shoot";
     const shock = thrown ? null : weaponItemShock(weapon.system.shock);
     const damageCap = capDamage && damageBonus
@@ -127,7 +127,7 @@ export class WwnActor extends Actor {
     return rollAttack({
       actor: this, item: weapon, label: weapon.name,
       hitBonus: hit + hitMod, damageFormula: damageBonus ? `${damage} + ${damageBonus}` : damage,
-      shock, shockBonus: attrMod, shockAnyAC, note, noDamage, damageCap,
+      shock, shockBonus: attrMod + bonus.damage, shockAnyAC, note, noDamage, damageCap,
       melee: weapon.system.skill !== "shoot" && !thrown
     });
   }
@@ -140,10 +140,12 @@ export class WwnActor extends Actor {
     const attrMod = mods.length ? Math.max(...mods) : 0;
     const skill = this.items.find(i => i.type === "skill" && i.name.toLowerCase() === w.skill);
     const skillLevel = skill?.system.level ?? -1;
-    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod;
+    const bonus = weaponBonuses(weapon);
+    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod + bonus.hit;
     let damage = `${w.damage} + ${attrMod}`;
     if (w.skill === "punch" && skillLevel > 0) damage += ` + ${skillLevel}`;
-    return { hit, damage, attrMod, skillLevel };
+    if (bonus.damage) damage += ` + ${bonus.damage}`;
+    return { hit, damage, attrMod, skillLevel, bonus };
   }
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */
@@ -159,7 +161,7 @@ export class WwnActor extends Actor {
     return rollAttack({
       actor: this, item: weapon,
       label: `${this.name}: ${weapon?.name ?? game.i18n.localize("WWN.NPC.attack")}`,
-      hitBonus: this.system.attackBonus,
+      hitBonus: this.system.attackBonus + (weapon ? weaponBonuses(weapon).hit : 0),
       damageFormula: parts.damageFormula,
       shock: parts.shock,
       melee: weapon ? weapon.system.skill !== "shoot" : true
@@ -173,7 +175,7 @@ export class WwnActor extends Actor {
    * the GM. Null if cancelled.
    */
   async npcAttackParts(weapon = null) {
-    if (weapon) return npcWeaponParts(this.system, weapon.system);
+    if (weapon) return npcWeaponParts(this.system, weapon.system, weaponBonuses(weapon).damage);
     let formula = String(this.system.damage || "1d6").trim();
     let shock = parseShock(this.system.shock);
     if (/wpn/i.test(formula) || shock?.weapon) {

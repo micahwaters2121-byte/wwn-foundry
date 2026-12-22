@@ -19,11 +19,13 @@ import { registerSplatter } from "./integrations/splatter.mjs";
 import { registerOrigins } from "./builder/origins.mjs";
 import { registerMigrations } from "./migrations.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
+import { GM_PARTIALS, registerGmTools } from "./gm/register.mjs";
 
 const PARTIALS = [
   "systems/wwn-auto/templates/actor/inventory-list.hbs",
   "systems/wwn-auto/templates/actor/sheet-search.hbs",
-  "systems/wwn-auto/templates/actor/item-summary.hbs"
+  "systems/wwn-auto/templates/actor/item-summary.hbs",
+  ...GM_PARTIALS
 ];
 
 Hooks.once("init", async () => {
@@ -71,6 +73,8 @@ Hooks.once("init", async () => {
   DocumentSheetConfig.registerSheet(Item, "wwn-auto", WwnItemSheet, {
     makeDefault: true, label: "WWN.Sheet.item"
   });
+
+  registerGmTools();
 
   Handlebars.registerHelper("wwnInc", n => Number(n) + 1);
   // Loose compare for form values: selects submit strings, state may hold numbers or SafeStrings.

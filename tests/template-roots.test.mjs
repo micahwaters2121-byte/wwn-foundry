@@ -29,7 +29,10 @@ const PARTS = [
   "templates/actor/npc-sheet.hbs",
   "templates/item/item-sheet.hbs",
   "templates/builder/builder.hbs",
-  "templates/builder/advancement.hbs"
+  "templates/builder/advancement.hbs",
+  "templates/faction/sheet.hbs",
+  "templates/faction/turn.hbs",
+  "templates/gm/tools.hbs"
 ];
 
 describe("template parts", () => {

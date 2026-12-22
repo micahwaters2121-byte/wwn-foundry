@@ -17,13 +17,19 @@
     "module/wwn.mjs"
   ],
   "styles": [
-    "styles/wwn.css"
+    "styles/wwn.css",
+    "styles/gm-tools.css"
   ],
   "languages": [
     {
       "lang": "en",
       "name": "English",
       "path": "lang/en.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/gm/en.json"
     }
   ],
   "documentTypes": {
@@ -36,6 +42,12 @@
       "npc": {
         "htmlFields": [
           "notes"
+        ]
+      },
+      "faction": {
+        "htmlFields": [
+          "notes",
+          "goal.description"
         ]
       }
     },
@@ -93,6 +105,21 @@
         ]
       },
       "package": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "asset": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "factionTag": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "factionGoal": {
         "htmlFields": [
           "description"
         ]

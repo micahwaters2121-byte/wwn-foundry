@@ -1,4 +1,5 @@
 import { AnimationPicker } from "../animation/picker.mjs";
+import { factionItemContext } from "../faction/sheet.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
@@ -35,6 +36,7 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       config: CONFIG.WWN,
       isType: Object.fromEntries(Object.keys(CONFIG.Item.dataModels).map(t => [t, t === item.type])),
       isPhysical: item.system.isPhysical,
+      faction: factionItemContext(item),
       typeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
       animatable: ["weapon", "spell", "art"].includes(item.type),
       hasEffects: ["spell", "art", "weapon", "armor", "gear", "focus", "feature"].includes(item.type),
