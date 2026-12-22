@@ -113,7 +113,7 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
         ...o, name: game.actors.get(o.id)?.name ?? L("turn.gone"), img: game.actors.get(o.id)?.img,
         current: i === turn.index, done: i < turn.index, canRise: i > turn.index + 1
       })),
-      log: turn.log.filter(l => l.faction === faction?.name).slice(-8).reverse()
+      log: turn.log.filter(l => l.faction === faction?.name).slice(-8)
     };
     if (!faction) return { ...base, missing: true };
     const progress = turn.progress;
