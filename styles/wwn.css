@@ -69,6 +69,12 @@ body.system-wwn-auto,
 .wwn-auto { font-size: 14px; font-variant-numeric: tabular-nums; }
 .wwn-auto .window-content { padding: 0; gap: 0; background: var(--wwn-bg); color: var(--wwn-text); }
 
+/* Scrollbars inside our windows, instead of Foundry's red. */
+.wwn-auto, .wwn-auto *, .application:has(> .window-content .wwn-dialog) .window-content {
+  --color-scrollbar: #5a544a; --color-scrollbar-track: transparent;
+  scrollbar-color: #5a544a transparent;
+}
+
 /* ---------- Controls ---------- */
 .wwn-auto input[type="number"] { text-align: center; }
 .wwn-auto input:where(:not([type="checkbox"], [type="radio"])), .wwn-auto select, .wwn-auto textarea,
@@ -82,8 +88,8 @@ body.system-wwn-auto,
 }
 .wwn-auto ::placeholder { color: var(--wwn-muted); opacity: 1; }
 .wwn-auto input[type="checkbox"], .wwn-auto input[type="radio"],
-.application:has(> .window-content .wwn-dialog) input[type="checkbox"] {
-  --checkbox-checked-color: var(--wwn-gold); --checkbox-border-color: var(--wwn-muted);
+.application:has(> .window-content .wwn-dialog) input:is([type="checkbox"], [type="radio"]) {
+  --checkbox-checked-color: var(--wwn-gold); --checkbox-border-color: var(--wwn-muted); --checkbox-background-color: #6b655a;
   accent-color: var(--wwn-gold);
 }
 .wwn-auto input:where(:not([type="checkbox"], [type="radio"])):focus, .wwn-auto select:focus, .wwn-auto textarea:focus {
@@ -95,18 +101,20 @@ body.system-wwn-auto,
 }
 .wwn-auto a { color: var(--wwn-text); transition: color var(--wwn-ease); }
 .wwn-auto a:hover, .wwn-auto a[data-action]:hover { color: var(--wwn-gold-bright); text-shadow: none; }
-.wwn-auto button,
+.wwn-auto button:where(:not(.header-control)),
 .application:has(> .window-content .wwn-dialog) .form-footer button {
   gap: 8px; padding: 0 12px;
   color: var(--wwn-text);
   background: var(--wwn-panel-2);
   border: 1px solid var(--wwn-line);
   border-radius: var(--wwn-radius-small);
-  font-family: var(--wwn-body-font); font-weight: 400;
   transition: background-color var(--wwn-ease), border-color var(--wwn-ease), color var(--wwn-ease);
 }
+/* Foundry puts the icon font on some buttons themselves (window controls, editor toggles), so leave those alone. */
+.wwn-auto button:where(:not(.header-control, [class*="fa-"])),
+.application:has(> .window-content .wwn-dialog) .form-footer button { font-family: var(--wwn-body-font); font-weight: 400; }
 .wwn-auto button i { margin: 0; }
-.wwn-auto button:hover:not(:disabled),
+.wwn-auto button:hover:not(:disabled, .header-control),
 .application:has(> .window-content .wwn-dialog) .form-footer button:hover {
   background: #33302b; border-color: var(--wwn-gold-line); color: var(--wwn-title); box-shadow: none;
 }
@@ -170,7 +178,7 @@ body.system-wwn-auto,
 .wwn-auto .actor-name {
   flex: 1; min-width: 0; height: auto; padding: 0 4px;
   font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 32px; font-weight: 400;
-  line-height: 40px; color: var(--wwn-title);
+  line-height: 40px; color: var(--wwn-title); text-overflow: ellipsis;
 }
 .wwn-auto .header-buttons { display: flex; gap: 4px; }
 .wwn-auto .header-buttons .button-gap { width: 4px; }
@@ -273,6 +281,23 @@ body.system-wwn-auto,
 .wwn-auto.character .window-content > :not(section.tab) { flex: 0 0 auto; }
 .wwn-auto.character .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .wwn-auto.character .window-content > section.tab:not(.active) { display: none; }
+/* In a short window the header scrolls away and the tabs stay; in a narrow one the name gets its own line. */
+.wwn-auto.character { min-width: 480px; min-height: 360px; container: wwn-sheet / size; }
+.wwn-auto.character.minimized { min-width: 0; min-height: 0; }
+@container wwn-sheet (max-height: 720px) {
+  .wwn-auto.character .window-content { overflow-y: auto; }
+  .wwn-auto.character .window-content > section.tab { flex: 1 0 auto; overflow: visible; }
+  .wwn-auto.character .window-content > nav.tabs { position: sticky; top: 0; z-index: 2; }
+}
+@container wwn-sheet (max-width: 720px) {
+  .wwn-auto.character .name-row { flex-wrap: wrap; }
+  .wwn-auto.character .actor-name { flex: 1 0 100%; font-size: 28px; line-height: 32px; }
+  .wwn-auto.character .header-buttons { flex: 1; }
+  .wwn-auto.character .banner-left, .wwn-auto.character .portrait { width: 128px; }
+  .wwn-auto.character .portrait { height: 128px; }
+  .wwn-auto.character .attribute.attack { margin-left: 0; }
+  .wwn-auto.character nav.tabs { flex-wrap: wrap; }
+}
 
 /* Search bar */
 .wwn-auto .sheet-search {
@@ -479,6 +504,9 @@ body.system-wwn-auto .chat-message.whisper { border-style: dashed; }
 body.system-wwn-auto .chat-message .flavor-text {
   margin: 0 0 8px; padding: 0; border: none; background: none; color: var(--wwn-gold-bright);
   font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 20px; font-weight: 400; line-height: 24px;
+}
+body.system-wwn-auto .chat-message .flavor-text .flavor-lines {
+  margin-top: 4px; color: var(--wwn-text); font-family: var(--wwn-body-font); font-variant: normal; font-size: 14px; line-height: 20px;
 }
 .wwn-card .card-rolls { display: flex; gap: 4px; margin-bottom: 8px; }
 .wwn-card .card-roll {
