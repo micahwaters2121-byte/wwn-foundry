@@ -17,20 +17,27 @@
     "module/wwn.mjs"
   ],
   "styles": [
-    "styles/wwn.css"
+    "styles/wwn.css",
+    "styles/character-tools.css"
   ],
   "languages": [
     {
       "lang": "en",
       "name": "English",
       "path": "lang/en.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en-character.json"
     }
   ],
   "documentTypes": {
     "Actor": {
       "character": {
         "htmlFields": [
-          "details.biography"
+          "details.biography",
+          "journal.notes"
         ]
       },
       "npc": {

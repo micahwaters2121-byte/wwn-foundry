@@ -19,6 +19,7 @@ import { registerSplatter } from "./integrations/splatter.mjs";
 import { registerOrigins } from "./builder/origins.mjs";
 import { registerMigrations } from "./migrations.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
+import { registerCharacterTools } from "./character/index.mjs";
 
 const PARTIALS = [
   "systems/wwn-auto/templates/actor/inventory-list.hbs",
@@ -41,6 +42,7 @@ Hooks.once("init", async () => {
   registerOrigins();
   registerMigrations();
   registerAdvancementSettings();
+  registerCharacterTools();
   CONFIG.Actor.documentClass = WwnActor;
 
   Object.assign(CONFIG.Actor.dataModels, {

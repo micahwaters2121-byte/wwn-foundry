@@ -1,5 +1,6 @@
 import { int, pool, str } from "./fields.mjs";
 import { classEffortMax, effortAvailable } from "../rules/checks.mjs";
+import { characterToolsSchema } from "../character/data.mjs";
 import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
@@ -51,7 +52,8 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         origin: str(),
         goal: str(),
         biography: new HTMLField({ required: true, blank: true })
-      })
+      }),
+      ...characterToolsSchema()
     };
   }
 

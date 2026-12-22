@@ -1,0 +1,72 @@
+<div class="book">
+  <nav class="book-pages">
+    <a class="{{#if onSpells}}active{{/if}}" data-action="turnPage" data-page="spells">{{localize "WWN.Section.spells"}} <span class="count">{{spellCount}}</span></a>
+    <a class="{{#unless onSpells}}active{{/unless}}" data-action="turnPage" data-page="arts">{{localize "WWN.Section.arts"}} <span class="count">{{artCount}}</span></a>
+    <label class="book-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" value="{{search}}" placeholder="{{localize 'WWN.Book.search'}}"></label>
+  </nav>
+  <div class="book-status">
+    {{#if onSpells}}
+      {{#if casting}}
+        <span class="pill {{#if over}}over{{/if}}">{{localize "WWN.Spell.prepared"}} <strong>{{casting.preparedCount}} / {{casting.prepared}}</strong></span>
+        <span class="pill">{{localize "WWN.Spell.casts"}} <strong>{{casting.left}} / {{casting.max}}</strong></span>
+        <span class="pill">{{localize "WWN.Spell.maxLevel"}} <strong>{{casting.maxLevel}}</strong></span>
+        {{#if editable}}{{#if casting.preparedCount}}<button type="button" class="quiet" data-action="clearPrepared">{{localize "WWN.Book.clear"}}</button>{{/if}}{{/if}}
+      {{else}}<span class="hint">{{localize "WWN.Book.noCasting"}}</span>{{/if}}
+    {{else}}
+      {{#each pools}}<span class="pill">{{label}} <strong>{{available}} / {{max}}</strong></span>{{/each}}
+    {{/if}}
+  </div>
+  <div class="book-spread">
+    <div class="book-index">
+      {{#if onSpells}}
+        {{#each shelves}}
+        <section class="book-shelf">
+          <h3>{{localize "WWN.Spell.levelN" level=level}}</h3>
+          {{#each spells}}
+          <div class="book-entry {{#if (wwnEq id @root.selected)}}selected{{/if}} {{#if tooHigh}}dim{{/if}}" data-item-id="{{id}}">
+            <input type="checkbox" data-action="prepare" {{checked prepared}} {{#if locked}}disabled{{/if}} {{#unless @root.editable}}disabled{{/unless}} aria-label="{{localize 'WWN.Book.prepare' name=name}}" data-tooltip="{{#if tooHigh}}{{localize 'WWN.Book.tooHigh'}}{{else if locked}}{{localize 'WWN.Book.fullShort'}}{{else}}{{localize 'WWN.Spell.togglePrepared'}}{{/if}}">
+            <a class="name" data-action="select">{{name}}</a>
+          </div>
+          {{/each}}
+        </section>
+        {{else}}<p class="empty">{{localize "WWN.Book.noSpells"}}</p>{{/each}}
+      {{else}}
+        {{#each artShelves}}
+        <section class="book-shelf">
+          <h3>{{#if tradition}}{{tradition}}{{else}}{{localize "WWN.Section.arts"}}{{/if}}</h3>
+          {{#each arts}}
+          <div class="book-entry {{#if (wwnEq id @root.selected)}}selected{{/if}}" data-item-id="{{id}}">
+            <a class="name" data-action="select">{{name}}</a>
+          </div>
+          {{/each}}
+        </section>
+        {{else}}<p class="empty">{{localize "WWN.Book.noArts"}}</p>{{/each}}
+      {{/if}}
+      {{#if editable}}<button type="button" class="book-new" data-action="create"><i class="fa-solid fa-plus"></i> {{#if onSpells}}{{localize "WWN.Book.newSpell"}}{{else}}{{localize "WWN.Book.newArt"}}{{/if}}</button>{{/if}}
+    </div>
+    <article class="book-text">
+      {{#if item}}
+        <header data-item-id="{{item.id}}">
+          <img src="{{item.img}}" alt="">
+          <div>
+            <h2>{{item.name}}</h2>
+            <p class="hint">
+              {{#if item.isSpell}}{{localize "WWN.Spell.levelN" level=item.system.level}}{{else}}{{localize item.effort}}{{/if}}{{#if item.system.tradition}} · {{item.system.tradition}}{{/if}}{{#if item.saveLabel}} · {{localize "WWN.Spell.save"}}: {{localize item.saveLabel}}{{/if}}{{#if item.system.damage}} · {{item.system.damage}}{{/if}}
+            </p>
+          </div>
+          {{#if editable}}
+          <div class="book-buttons">
+            {{#if item.isSpell}}{{#if item.system.prepared}}<button type="button" class="primary" data-action="cast"><i class="fa-solid fa-wand-sparkles"></i> {{localize "WWN.Book.cast"}}</button>{{/if}}
+            {{else}}<button type="button" class="primary" data-action="useArt"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "WWN.Effort.useButton"}}</button>{{/if}}
+            <a data-action="openItem" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
+            <a data-action="removeItem" data-tooltip="{{localize 'WWN.Item.delete'}}"><i class="fa-solid fa-trash"></i></a>
+          </div>
+          {{/if}}
+        </header>
+        <div class="book-body">{{{item.html}}}</div>
+      {{else}}
+        <p class="empty">{{#if onSpells}}{{localize "WWN.Book.pickSpell"}}{{else}}{{localize "WWN.Book.pickArt"}}{{/if}}</p>
+      {{/if}}
+    </article>
+  </div>
+</div>

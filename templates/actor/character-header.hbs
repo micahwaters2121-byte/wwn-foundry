@@ -20,6 +20,7 @@
       <div class="header-buttons">
         {{#if editable}}<button type="button" class="icon-button builder-button {{#if canLevelUp}}glow{{/if}}" data-action="openAdvancement" data-tooltip="{{#if canLevelUp}}{{localize 'WWN.Advance.ready'}}{{else}}{{localize 'WWN.Advance.title'}}{{/if}}"><i class="fa-solid fa-arrow-up-right-dots"></i>{{#if hasPoints}}<span class="dot"></span>{{/if}}</button>
         <button type="button" class="icon-button builder-button" data-action="openBuilder" data-tooltip="{{localize 'WWN.Builder.title'}}"><i class="fa-solid fa-hat-wizard"></i></button>
+        {{#if hasPolyhedron}}<button type="button" class="icon-button" data-action="diceStyle" data-tooltip="{{localize 'WWN.Dice.style'}}"><i class="fa-solid fa-dice-d20"></i></button>{{/if}}
         <span class="button-gap"></span>
         <button type="button" class="icon-button" data-action="endScene" data-tooltip="{{localize 'WWN.Rest.endScene'}}"><i class="fa-solid fa-hourglass-end"></i></button>
         <button type="button" class="icon-button" data-action="rest" data-tooltip="{{localize 'WWN.Rest.night'}}"><i class="fa-solid fa-bed"></i></button>

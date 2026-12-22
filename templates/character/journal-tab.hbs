@@ -1,0 +1,36 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="journal">
+  <div class="item-section" data-list="journal.quests">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Journal.quests"}} <span class="count">{{journal.quests.length}}</span></span>
+      {{#if editable}}<button type="button" class="band-button" data-action="addEntry" data-path="journal.quests"><i class="fa-solid fa-plus"></i> {{localize "WWN.Journal.addQuest"}}</button>{{/if}}</h3>
+    <ol class="item-list">
+      {{#each journal.quests}}
+      <li class="journal-row quest-{{state}}" data-entry="{{id}}">
+        <input type="text" data-field="name" value="{{name}}" placeholder="{{localize 'WWN.Journal.questName'}}">
+        <input type="text" data-field="giver" value="{{giver}}" placeholder="{{localize 'WWN.Journal.giver'}}">
+        <select data-field="state" aria-label="{{localize 'WWN.Journal.status'}}">{{selectOptions @root.journal.questStates selected=state localize=true}}</select>
+        {{#if @root.editable}}<a data-action="removeEntry" data-path="journal.quests" data-tooltip="{{localize 'WWN.Item.delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
+        <textarea data-field="notes" rows="2" placeholder="{{localize 'WWN.Journal.notes'}}">{{notes}}</textarea>
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Journal.noQuests"}}</li>{{/each}}
+    </ol>
+  </div>
+  <div class="item-section" data-list="journal.contacts">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Journal.contacts"}} <span class="count">{{journal.contacts.length}}</span></span>
+      {{#if editable}}<button type="button" class="band-button" data-action="addEntry" data-path="journal.contacts"><i class="fa-solid fa-plus"></i> {{localize "WWN.Journal.addContact"}}</button>{{/if}}</h3>
+    <ol class="item-list">
+      {{#each journal.contacts}}
+      <li class="journal-row" data-entry="{{id}}">
+        <input type="text" data-field="name" value="{{name}}" placeholder="{{localize 'WWN.Journal.contactName'}}">
+        <input type="text" data-field="place" value="{{place}}" placeholder="{{localize 'WWN.Journal.place'}}">
+        <select data-field="attitude" aria-label="{{localize 'WWN.Journal.attitude'}}">{{selectOptions @root.journal.attitudes selected=attitude localize=true}}</select>
+        {{#if @root.editable}}<a data-action="removeEntry" data-path="journal.contacts" data-tooltip="{{localize 'WWN.Item.delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
+        <textarea data-field="notes" rows="2" placeholder="{{localize 'WWN.Journal.notes'}}">{{notes}}</textarea>
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Journal.noContacts"}}</li>{{/each}}
+    </ol>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Journal.notes"}}</span></h3>
+    <prose-mirror name="system.journal.notes" value="{{system.journal.notes}}" toggled>{{{enrichedJournal}}}</prose-mirror>
+  </div>
+</section>

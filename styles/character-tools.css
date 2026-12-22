@@ -1,0 +1,121 @@
+/* Spell book, crafting, downtime, journal, conditions and Morale. Colors come from wwn.css. */
+
+/* ---------- Sheet additions ---------- */
+.wwn-auto .tab .hint, .wwn-crafting .hint, .wwn-spellbook .hint { margin: 0; color: var(--wwn-muted); font-size: 12px; }
+.wwn-auto.character nav.tabs { flex-wrap: wrap; gap: 0; }
+.wwn-auto.character nav.tabs > a { padding-inline: 7px; font-size: 14px; white-space: nowrap; }
+.wwn-auto .section-title .band-button {
+  width: auto; min-height: 24px; height: 24px; margin: 0 6px 0 0; padding: 0 10px; font-size: 12px;
+  background: rgba(0, 0, 0, 0.45); color: #fff6dd; border-color: rgba(0, 0, 0, 0.4);
+}
+.wwn-auto .section-title .band-button:hover { background: rgba(0, 0, 0, 0.7); }
+.wwn-auto .section-title .band-note { padding: 0 10px; font-size: 12px; color: #fff6dd; }
+.wwn-auto .open-book { display: flex; align-items: center; gap: 8px; width: 100%; height: 38px; margin: 0 0 10px; padding: 0 12px; }
+.wwn-auto .open-book i { color: var(--wwn-gold); }
+.wwn-auto .tab .open-book { justify-content: flex-start; }
+.wwn-auto .tab .open-book .hint { margin-left: auto; }
+.wwn-auto label.check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.wwn-auto label.check input { flex: none; margin: 0; width: auto; }
+.wwn-dialog label input[type="checkbox"] { flex: none; width: auto; }
+
+/* ---------- Projects and hirelings ---------- */
+.wwn-auto .project, .wwn-auto .hireling { padding: 8px 10px; border-bottom: 1px solid var(--wwn-row-line); }
+.wwn-auto .project:last-child, .wwn-auto .hireling:last-child, .wwn-auto .journal-row:last-child { border-bottom: none; }
+.wwn-auto .project-head { display: flex; align-items: baseline; gap: 8px; }
+.wwn-auto .project-name { font-weight: 700; }
+.wwn-auto .project-state { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.wwn-auto .project.failed .project-state, .wwn-auto .project.lost .project-state { color: #e58b7f; }
+.wwn-auto .project .bar { margin: 6px 0; }
+.wwn-auto .project.done, .wwn-auto .hireling.gone { opacity: 0.65; }
+.wwn-auto .project-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.wwn-auto .project-actions .push { flex: 1; }
+.wwn-auto .project-actions button { width: auto; min-height: 26px; height: 26px; margin: 0; padding: 0 10px; font-size: 12px; }
+.wwn-auto .project-actions a { width: 24px; text-align: center; color: var(--wwn-muted); }
+.wwn-auto .hireling { display: flex; align-items: center; gap: 10px; }
+.wwn-auto .hireling-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wwn-auto .hireling-wage { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; white-space: nowrap; }
+.wwn-auto .hireling-wage strong { color: var(--wwn-gold-bright); }
+
+/* ---------- Journal ---------- */
+.wwn-auto .journal-row {
+  display: grid; grid-template-columns: 3fr 2fr 110px 24px; gap: 6px; align-items: center;
+  padding: 8px 10px; border-bottom: 1px solid var(--wwn-row-line);
+}
+.wwn-auto .journal-row textarea { grid-column: 1 / -1; min-height: 44px; resize: vertical; }
+.wwn-auto .journal-row a { text-align: center; color: var(--wwn-muted); }
+.wwn-auto .journal-row.quest-done, .wwn-auto .journal-row.quest-failed { opacity: 0.65; }
+.wwn-auto .tab[data-tab="journal"] prose-mirror { min-height: 160px; padding: 8px; background: var(--wwn-panel); border: 1px solid var(--wwn-row-line); border-top: none; }
+
+/* ---------- Spell book ---------- */
+.wwn-spellbook .window-content { padding: 0; overflow: hidden; }
+.wwn-spellbook [data-application-part], .wwn-crafting [data-application-part] { flex: 1; min-height: 0; }
+.wwn-spellbook .book { display: flex; flex-direction: column; height: 100%; }
+.wwn-spellbook .book-pages { display: flex; align-items: center; gap: 4px; padding: 0 12px; background: var(--wwn-black); border-bottom: 1px solid var(--wwn-gold-deep); }
+.wwn-spellbook .book-pages > a { padding: 9px 14px 7px; font-size: 15px; color: var(--wwn-muted); border-bottom: 3px solid transparent; }
+.wwn-spellbook .book-pages > a.active { color: #fff; border-bottom-color: var(--wwn-gold); }
+.wwn-spellbook .count { color: var(--wwn-gold-bright); }
+.wwn-spellbook .book-search { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--wwn-muted); }
+.wwn-spellbook .book-search input { width: 180px; height: 26px; }
+.wwn-spellbook .book-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 42px; padding: 6px 12px; background: var(--wwn-panel); border-bottom: 1px solid var(--wwn-row-line); }
+.wwn-spellbook .book-status .pill strong { color: #fff; }
+.wwn-spellbook .book-status .pill.over { border-color: var(--wwn-bad); }
+.wwn-spellbook .book-status button { width: auto; height: 26px; min-height: 26px; margin: 0 0 0 auto; padding: 0 10px; font-size: 12px; }
+.wwn-spellbook .book-spread { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px 1fr; }
+.wwn-spellbook .book-index { overflow-y: auto; padding: 8px 0; border-right: 1px solid var(--wwn-gold-deep); }
+.wwn-spellbook .book-shelf h3 { margin: 6px 12px 2px; padding: 0; border: none; font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 16px; color: var(--wwn-gold); }
+.wwn-spellbook .book-entry { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; }
+.wwn-spellbook .book-entry[hidden], .wwn-spellbook .book-shelf[hidden] { display: none; }
+.wwn-spellbook .book-entry input { flex: none; margin: 0; }
+.wwn-spellbook .book-entry .name { flex: 1; padding: 5px 0; }
+.wwn-spellbook .book-entry:hover { background: var(--wwn-gold-soft); }
+.wwn-spellbook .book-entry.selected { background: var(--wwn-gold-soft); }
+.wwn-spellbook .book-entry.selected .name { color: var(--wwn-gold-bright); font-weight: 700; }
+.wwn-spellbook .book-entry.dim .name { color: var(--wwn-muted); }
+.wwn-spellbook .book-new { width: calc(100% - 24px); margin: 10px 12px; }
+.wwn-spellbook .book-text { overflow-y: auto; padding: 14px 18px; }
+.wwn-spellbook .book-text header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--wwn-gold-deep); }
+.wwn-spellbook .book-text header img { width: 44px; height: 44px; border: 1px solid var(--wwn-gold); border-radius: 4px; }
+.wwn-spellbook .book-text h2 { margin: 0; border: none; font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 24px; line-height: 1.1; color: #fff; }
+.wwn-spellbook .book-buttons { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.wwn-spellbook .book-buttons button { width: auto; margin: 0; padding: 0 12px; white-space: nowrap; }
+.wwn-spellbook .book-body { font-size: 14px; line-height: 1.55; }
+
+/* ---------- Crafting ---------- */
+.wwn-crafting .window-content { padding: 0; overflow: hidden; }
+.wwn-crafting .craft { display: grid; grid-template-columns: 150px 1fr 220px; height: 100%; }
+.wwn-crafting .craft-kinds { display: flex; flex-direction: column; padding: 8px 0; background: var(--wwn-black); border-right: 1px solid var(--wwn-gold-deep); }
+.wwn-crafting .craft-kinds a { display: flex; align-items: center; padding: 9px 12px; color: var(--wwn-muted); border-left: 3px solid transparent; }
+.wwn-crafting .craft-kinds a i { flex: none; width: 20px; margin-right: 6px; color: var(--wwn-gold); }
+.wwn-crafting .craft-kinds a.active { color: #fff; border-left-color: var(--wwn-gold); background: var(--wwn-gold-soft); }
+.wwn-crafting .craft-form { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 14px; }
+.wwn-crafting .craft-form > label:not(.check) { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; }
+.wwn-crafting .craft-form > label > span { color: var(--wwn-gold); }
+.wwn-crafting .craft-form > label.tall { align-items: start; }
+.wwn-crafting .craft-form select { width: 100%; min-width: 0; }
+.wwn-crafting .craft-switch { display: flex; gap: 16px; }
+.wwn-crafting .craft-summary { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 14px; background: var(--wwn-panel); border-left: 1px solid var(--wwn-gold-deep); }
+.wwn-crafting .craft-summary h3 { margin: 0; border: none; font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 19px; color: #fff; }
+.wwn-crafting .craft-summary dl { margin: 0; }
+.wwn-crafting .craft-summary dt { font-size: 12px; color: var(--wwn-gold); font-weight: 400; }
+.wwn-crafting .craft-summary dd { margin: 0 0 8px; }
+.wwn-crafting .craft-warning { margin: 0; font-size: 12px; color: var(--wwn-gold-bright); }
+.wwn-crafting button:disabled, .wwn-auto .project-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+.wwn-crafting .craft-start { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+
+/* ---------- Conditions, on chat cards and in the dialog ---------- */
+.wwn-dialog .cond-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+.wwn-dialog .cond-choice { justify-content: flex-start; color: var(--wwn-text); }
+.wwn-dialog .cond-choice img { width: 20px; height: 20px; border: none; }
+.wwn-card .cond-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; grid-column: 1 / -1; }
+.wwn-card .cond-chip, .wwn-card .cond-add {
+  display: inline-flex; align-items: center; gap: 4px; width: auto; min-height: 22px; height: 22px; margin: 0; padding: 0 7px;
+  font-size: 11px; color: var(--wwn-text); background: var(--wwn-panel-2); border: 1px solid var(--wwn-gold-line); border-radius: 4px;
+}
+.wwn-card .cond-add { background: transparent; border-style: dashed; }
+.wwn-card .cond-chip img { width: 14px; height: 14px; border: none; }
+.wwn-card .cond-chip:hover, .wwn-card .cond-add:hover { border-color: var(--wwn-gold); }
+.wwn-card .target-action { grid-column: 1 / -1; font-size: 12px; color: var(--wwn-text); }
+
+/* ---------- Combat tracker ---------- */
+.wwn-morale-bar { display: flex; gap: 6px; padding: 6px 8px; }
+.wwn-morale-bar button { flex: 1; height: 28px; min-height: 28px; margin: 0; font-size: 12px; }

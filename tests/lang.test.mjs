@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const lang = JSON.parse(readFileSync("lang/en.json", "utf8"));
+const lang = Object.assign({}, ...readdirSync("lang").map(f => JSON.parse(readFileSync(join("lang", f), "utf8"))));
 
 function files(dir, ext) {
   return readdirSync(dir).flatMap(n => {
@@ -11,7 +11,7 @@ function files(dir, ext) {
   });
 }
 
-describe("lang/en.json", () => {
+describe("lang files", () => {
   it("has every literal WWN key used in templates and code", () => {
     const used = new Set();
     for (const f of [...files("templates", ".hbs"), ...files("module", ".mjs")]) {
