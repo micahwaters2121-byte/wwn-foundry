@@ -119,7 +119,7 @@ export class WwnActor extends Actor {
   async rollAttack(itemId, { hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "", ranged = false, noDamage = false, capDamage = false } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
-    const { hit, damage, attrMod } = this.attackParts(weapon);
+    const { hit, damage, shockBonus } = this.attackParts(weapon);
     const thrown = ranged && weapon.system.skill !== "shoot";
     const shock = thrown ? null : weaponItemShock(weapon.system.shock);
     const damageCap = capDamage && damageBonus
@@ -127,7 +127,7 @@ export class WwnActor extends Actor {
     return rollAttack({
       actor: this, item: weapon, label: weapon.name,
       hitBonus: hit + hitMod, damageFormula: damageBonus ? `${damage} + ${damageBonus}` : damage,
-      shock, shockBonus: attrMod, shockAnyAC, note, noDamage, damageCap,
+      shock, shockBonus, shockAnyAC, note, noDamage, damageCap,
       melee: weapon.system.skill !== "shoot" && !thrown
     });
   }
@@ -140,10 +140,14 @@ export class WwnActor extends Actor {
     const attrMod = mods.length ? Math.max(...mods) : 0;
     const skill = this.items.find(i => i.type === "skill" && i.name.toLowerCase() === w.skill);
     const skillLevel = skill?.system.level ?? -1;
-    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod;
+    // Masterwork and modifications, set when the work is finished.
+    const crafted = weapon.flags?.["wwn-auto"] ?? {};
+    const extraDamage = Number(crafted.damageBonus) || 0;
+    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod + (Number(crafted.hitBonus) || 0);
     let damage = `${w.damage} + ${attrMod}`;
+    if (extraDamage) damage += ` + ${extraDamage}`;
     if (w.skill === "punch" && skillLevel > 0) damage += ` + ${skillLevel}`;
-    return { hit, damage, attrMod, skillLevel };
+    return { hit, damage, attrMod, skillLevel, shockBonus: attrMod + extraDamage };
   }
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */

@@ -3,7 +3,7 @@
 /* ---------- Sheet additions ---------- */
 .wwn-auto .tab .hint, .wwn-crafting .hint, .wwn-spellbook .hint { margin: 0; color: var(--wwn-muted); font-size: 12px; }
 .wwn-auto.character nav.tabs { flex-wrap: wrap; gap: 0; }
-.wwn-auto.character nav.tabs > a { padding-inline: 7px; font-size: 14px; white-space: nowrap; }
+.wwn-auto.character nav.tabs > a { padding-inline: 6px; font-size: 13px; white-space: nowrap; }
 .wwn-auto .section-title .band-button {
   width: auto; min-height: 24px; height: 24px; margin: 0 6px 0 0; padding: 0 10px; font-size: 12px;
   background: rgba(0, 0, 0, 0.45); color: #fff6dd; border-color: rgba(0, 0, 0, 0.4);
