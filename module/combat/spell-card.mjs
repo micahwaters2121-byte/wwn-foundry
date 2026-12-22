@@ -5,6 +5,7 @@
  */
 import { applyHp } from "../rules/attack.mjs";
 import { killingBlow } from "../rules/foci.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/spell-card.hbs";
@@ -150,13 +151,13 @@ async function applyEffects(message, index) {
 export function registerSpellCards() {
   Hooks.on("createChatMessage", message => {
     const check = message.getFlag(SYSTEM, "check");
-    if (!check?.spellMessage || !game.users.activeGM?.isSelf) return;
+    if (!check?.spellMessage || !isLeadGM()) return;
     recordSave(check);
   });
   // Spells without a save apply their damage at once when automatic damage is on.
   Hooks.on("createChatMessage", async message => {
     const data = message.getFlag(SYSTEM, "spell");
-    if (!data?.damage?.total || data.save || !autoApply() || !game.users.activeGM?.isSelf) return;
+    if (!data?.damage?.total || data.save || !autoApply() || !isLeadGM()) return;
     for (let i = 0; i < data.targets.length; i++) await applyDamage(message, i);
   });
   Hooks.on("renderChatMessageHTML", (message, html) => {

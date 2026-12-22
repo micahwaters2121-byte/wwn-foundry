@@ -12,6 +12,24 @@ import { archetypesOf, becomeLegate, heroicDetermination, heroicFray, legatePurc
 
 const T = "systems/wwn-auto/templates/actor";
 
+/** Readied weapons, and unarmed attacks wherever they are listed. */
+const combatReady = item => item.system.location === "readied" || item.system.skill === "punch";
+
+/** The book's unarmed attack, as in the equipment list: 1d2, Str or Dex, Punch skill, no Shock. */
+const UNARMED_ID = "unarmed";
+const UNARMED = {
+  type: "weapon", img: "icons/svg/combat.svg",
+  system: { damage: "1d2", attributes: ["str", "dex"], skill: "punch", shock: { value: 0, ac: 0 }, encumbrance: 0, location: "readied" }
+};
+
+/** The character's unarmed attack, made from the book's numbers the first time it's needed. */
+async function unarmedWeapon(actor) {
+  const owned = actor.items.find(i => i.type === "weapon" && i.system.skill === "punch");
+  if (owned || !actor.isOwner) return owned ?? null;
+  const [item] = await actor.createEmbeddedDocuments("Item", [{ ...UNARMED, name: game.i18n.localize("WWN.Combat.unarmed") }]);
+  return item;
+}
+
 /** Character sheet laid out like the Tidy 5e sheet: header band, tabs, item rows. */
 export class WwnCharacterSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
@@ -149,9 +167,16 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.enrichedBiography = await this._enrich(context.system.details.biography);
     Object.assign(context, effectContext(this.document));
     // Combat tab: Readied weapons to act with, and the actions grouped by type.
-    const readiedWeapons = context.weapons.map(w => w.item).filter(w => w.system.location === "readied");
-    const chosen = readiedWeapons.find(w => w.id === this._combatWeaponId) ?? readiedWeapons[0];
-    context.combatWeapons = readiedWeapons.map(w => ({ id: w.id, name: w.name, damage: w.system.damage, selected: w === chosen }));
+    // Fists are always at hand, so unarmed attacks are listed wherever they are carried.
+    const usable = context.weapons.filter(w => combatReady(w.item));
+    const chosen = usable.find(w => w.item.id === this._combatWeaponId) ?? usable[0];
+    context.combatWeapons = usable.map(w => ({ id: w.item.id, name: w.item.name, damage: w.die, selected: w === chosen }));
+    // A character with no unarmed attack item can still punch: one is made on first use.
+    if (!usable.some(w => w.item.system.skill === "punch")) {
+      const parts = this.document.attackParts({ system: UNARMED.system });
+      context.combatWeapons.push({ id: UNARMED_ID, name: game.i18n.localize("WWN.Combat.unarmed"), damage: parts.die,
+        selected: this._combatWeaponId === UNARMED_ID || !usable.length });
+    }
     context.combatInMelee = !!this._combatInMelee;
     context.combatGroups = ACTION_TYPES.map(type => ({
       label: `WWN.Combat.type.${type}`,
@@ -207,9 +232,11 @@ export class WwnCharacterSheet extends WwnActorSheet {
     return this.document.isOwner ? hireActor(this.document, actor) : null;
   }
 
-  static #onCombatAction(event, target) {
-    const weapons = this.document.items.filter(i => i.type === "weapon" && i.system.location === "readied");
-    const weapon = weapons.find(w => w.id === this._combatWeaponId) ?? weapons[0] ?? null;
+  static async #onCombatAction(event, target) {
+    const weapons = this.document.items.filter(i => i.type === "weapon" && combatReady(i));
+    let weapon = weapons.find(w => w.id === this._combatWeaponId) ?? null;
+    if (!weapon && (this._combatWeaponId === UNARMED_ID || !weapons.length)) weapon = await unarmedWeapon(this.document);
+    weapon ??= weapons[0] ?? null;
     return runCombatAction(this.document, target.dataset.combat, {
       weapon, inMelee: !!this._combatInMelee,
       showMagic: () => this.hasMagic && this.changeTab("magic", "primary")

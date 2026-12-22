@@ -9,6 +9,7 @@ import { sideOf } from "../rules/initiative.mjs";
 import { instinctKind, moraleTriggers, UNDISCIPLINED } from "../rules/morale.mjs";
 import { setCondition } from "./conditions.mjs";
 import { rollToolTable } from "./tables.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 const mode = () => game.settings.get(SYSTEM, "autoMorale");
@@ -93,7 +94,7 @@ async function reviewCombat(combat) {
 
 /** Wait a moment so a blast that drops several creatures counts once. */
 function queueReview(combat) {
-  if (!game.user.isActiveGM || mode() === "off" || !combat?.started) return;
+  if (!isLeadGM() || mode() === "off" || !combat?.started) return;
   clearTimeout(pending.get(combat.id));
   pending.set(combat.id, setTimeout(() => {
     pending.delete(combat.id);
@@ -117,7 +118,7 @@ export function registerMorale() {
   });
   // Second round: the undisciplined may lose their heads.
   Hooks.on("updateCombat", (combat, change) => {
-    if (!game.user.isActiveGM || mode() !== "both" || change.round !== 2 || combat.getFlag(SYSTEM, "secondRound")) return;
+    if (!isLeadGM() || mode() !== "both" || change.round !== 2 || combat.getFlag(SYSTEM, "secondRound")) return;
     combat.setFlag(SYSTEM, "secondRound", true);
     checkGroup(combat.combatants.filter(c => canCheck(c) && c.actor.system.instinct >= UNDISCIPLINED), {
       instinct: true, instinctReason: "WWN.Morale.reason.secondRound"

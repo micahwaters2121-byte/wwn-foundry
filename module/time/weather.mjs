@@ -3,6 +3,7 @@ import { CONDITIONS, formatTemp, rollWeather, weatherEffects } from "../rules/we
 import { dateOf, dayIndex, dayLength, dayPhase } from "../rules/calendar.mjs";
 import { calendar, now, saveSetting, setting, today } from "./clock.mjs";
 import { currentRegion } from "./regions.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 const KEEP_DAYS = 400;
 const MAX_CATCH_UP = 60;
@@ -54,7 +55,7 @@ export function rerollWeather(index = dayIndex(calendar(), now())) {
 }
 
 export function registerWeather() {
-  const active = () => game.user.isActiveGM && setting("rollWeather");
+  const active = () => isLeadGM() && setting("rollWeather");
   Hooks.on("wwn.timePassed", ({ from, to }) => {
     if (!active()) return;
     const cal = calendar();

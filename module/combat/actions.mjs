@@ -4,6 +4,7 @@
  */
 import { postNotice } from "./check-card.mjs";
 import { TOTAL_DEFENSE } from "./attack-card.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 
@@ -63,7 +64,7 @@ export function swarmBonus(others) {
 /** Effects that end at the start of the actor's next turn or at the end of the round. */
 export function registerCombatActionExpiry() {
   Hooks.on("updateCombat", async (combat, change) => {
-    if (!game.user.isActiveGM) return;
+    if (!isLeadGM()) return;
     if (!("turn" in change) && !("round" in change)) return;
     const expired = [];
     for (const c of combat.combatants) {

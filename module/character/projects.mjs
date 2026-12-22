@@ -4,6 +4,7 @@ import { acceptFlaw, advanceProjects, FLAW_DICE, isReady, payFromPurse, progress
 import { accrueWages } from "../rules/hirelings.mjs";
 import { addEntry, getList, setList, updateEntry } from "./data.mjs";
 import { rollToolTable } from "./tables.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 const FLAW_TABLES = { magic: "itemFlaw", research: "spellFlaw" };
@@ -232,7 +233,7 @@ async function deliver(actor, project, success) {
 /* ---------- Time ---------- */
 
 async function passTime(days) {
-  if (!days || !game.user.isActiveGM) return;
+  if (!days || !isLeadGM()) return;
   for (const actor of game.actors.filter(a => a.type === "character")) {
     const projects = getList(actor, "projects");
     const hirelings = getList(actor, "hirelings");

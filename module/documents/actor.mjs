@@ -173,7 +173,7 @@ export class WwnActor extends Actor {
     if (w.skill === "punch" && skillLevel > 0) damage += ` + ${skillLevel}`;
     if (adj.damage) damage += ` + ${adj.damage}`;
     if (bonus.damage) damage += ` + ${bonus.damage}`;
-    return { hit, damage, attrMod, skillLevel, shockBonus: attrMod + adj.shock + bonus.damage, shockAnyAC: adj.shockAnyAC, unarmedShock: adj.unarmedShock, notes: adj.notes };
+    return { hit, damage, die: adj.die ?? w.damage, attrMod, skillLevel, shockBonus: attrMod + adj.shock + bonus.damage, shockAnyAC: adj.shockAnyAC, unarmedShock: adj.unarmedShock, notes: adj.notes };
   }
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */

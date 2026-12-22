@@ -5,6 +5,7 @@
 import { applyHp, resolveAttack, scaleDamage } from "../rules/attack.mjs";
 import { slayerHits } from "../rules/heroic.mjs";
 import { hideEnemyInfo } from "../secrecy.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
@@ -78,7 +79,7 @@ async function renderCard(data) {
     index,
     // Veteran's Luck (full Warriors, once per scene): turn the Warrior's miss into a hit,
     // or an enemy's hit on the Warrior into a miss.
-    canLuck: !t.applied && !t.luckBy && ((!t.hit && attacker?.system?.fullWarrior)
+    canLuck: !t.luckBy && ((!t.hit && attacker?.system?.fullWarrior)
       || (t.hit && t.actorUuid && foundry.utils.fromUuidSync(t.actorUuid)?.system?.fullWarrior)),
     outcome: t.hit ? "hit" : (t.shock ? "shock" : "miss"),
     outcomeLabel: game.i18n.localize(t.hit ? "WWN.Attack.hit" : (t.shock ? "WWN.Attack.shock" : "WWN.Attack.miss"))
@@ -126,7 +127,7 @@ export async function veteransLuck(message, index) {
   if (!game.user.isGM) return;
   const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
   const target = data?.targets[index];
-  if (!target || target.applied || target.luckBy) return;
+  if (!target || target.luckBy) return;
   const warrior = target.hit ? await fromUuid(target.actorUuid) : await fromUuid(data.actorUuid);
   if (!warrior?.system?.fullWarrior) return;
   if (warrior.getFlag(SYSTEM, "veteransLuck")) {
@@ -136,8 +137,21 @@ export async function veteransLuck(message, index) {
     hitTotal: target.hit ? -Infinity : Infinity, targetAC: target.ac, damageTotal: data.damage.total,
     shock: data.shock, shockBonus: data.shockBonus, melee: data.melee
   });
-  Object.assign(target, result, { luckBy: warrior.name });
   await warrior.setFlag(SYSTEM, "veteransLuck", true);
+  // Damage already applied (by hand or automatically) is given back before the result changes,
+  // and the new result's damage is applied the same way the old one was.
+  const reapply = target.applied ? target.applied.multiplier ?? 1 : null;
+  if (target.applied) {
+    const actor = await fromUuid(target.actorUuid);
+    const lost = target.applied.lost ?? target.applied.amount;
+    if (actor?.system.hp) await actor.update({ "system.hp.value": applyHp(actor.system.hp, -lost) });
+    target.applied = null;
+  }
+  Object.assign(target, result, { luckBy: warrior.name });
+  if (target.damage > 0 && (reapply !== null || game.settings.get(SYSTEM, "autoApplyDamage"))) {
+    await message.update({ [`flags.${SYSTEM}.attack`]: data });
+    return applyAttackDamage(message, [{ index, multiplier: reapply ?? 1 }]);
+  }
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
 }
 
@@ -179,7 +193,7 @@ export function registerAttackCards() {
   Hooks.on("createChatMessage", message => {
     const data = message.getFlag(SYSTEM, "attack");
     if (!data || !game.settings.get(SYSTEM, "autoApplyDamage")) return;
-    if (!game.users.activeGM?.isSelf) return;
+    if (!isLeadGM()) return;
     const changes = data.targets.map((t, index) => ({ index, damage: t.damage })).filter(c => c.damage > 0);
     if (changes.length) applyAttackDamage(message, changes);
   });
