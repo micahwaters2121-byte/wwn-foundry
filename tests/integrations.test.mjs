@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "./foundry-stub.mjs";
 import { bestGreeter, groupLabel, reactionBand } from "../module/rules/reaction.mjs";
 import { ITEM_PILES_PROFILE, createLootPile, stowItem } from "../module/integrations/item-piles.mjs";
+import { hudDefaultSpot } from "../module/integrations/token-action-hud.mjs";
 import { wwnPortrait } from "../module/integrations/carousel.mjs";
 
 describe("reaction rolls", () => {
@@ -36,6 +37,33 @@ describe("Item Piles", () => {
   it("makes no pile when the module is off", async () => {
     globalThis.game = { modules: new Map() };
     expect(await createLootPile({ items: [] })).toBeNull();
+  });
+  it("labels a placed pile with its own name, not its only item's", async () => {
+    const updates = [];
+    const token = { actorLink: false, update: async data => updates.push(data) };
+    const createItemPile = async () => ({ tokenUuid: "Scene.s.Token.t" });
+    globalThis.game = { modules: new Map([["item-piles", { active: true }]]), itempiles: { API: { createItemPile } } };
+    globalThis.foundry.utils = { deepClone: structuredClone };
+    globalThis.fromUuid = async () => token;
+    expect(await createLootPile({ name: "Goblin trove", items: [{ name: "Silver" }], position: { x: 0, y: 0 }, sceneId: "s" })).toBe(token);
+    const flags = { "item-piles": { data: { showItemName: false } } };
+    expect(updates).toEqual([{ name: "Goblin trove", flags, delta: { flags } }]);
+    delete globalThis.fromUuid;
+  });
+});
+
+describe("Token Action HUD", () => {
+  const at = o => hudDefaultSpot({
+    screen: { width: 1600, height: 900 }, hud: { width: 600, height: 40 }, columnRight: 300, hotbarTop: 820, opensDown: false, ...o
+  });
+  it("starts above the hotbar, beside the left column", () => {
+    expect(at()).toEqual({ left: 316, top: 764 });
+  });
+  it("stays near the top when it is set to open downward", () => {
+    expect(at({ opensDown: true })).toEqual({ left: 316, top: 80 });
+  });
+  it("stays on a small screen", () => {
+    expect(at({ screen: { width: 700, height: 500 }, hotbarTop: 420 })).toEqual({ left: 84, top: 364 });
   });
 });
 

@@ -70,7 +70,11 @@ export class TimeBar extends HandlebarsApplicationMixin(ApplicationV2) {
   _insertElement(element) {
     document.getElementById(this.id)?.remove();
     const top = document.getElementById("ui-top");
-    if (top) return top.prepend(element);
+    if (top) {
+      // The Carousel Combat Tracker sits flush with the top edge, so go below it.
+      const dock = top.querySelector("#combat-dock");
+      return dock ? dock.after(element) : top.prepend(element);
+    }
     element.classList.add("floating");
     (document.getElementById("interface") ?? document.body).append(element);
   }
