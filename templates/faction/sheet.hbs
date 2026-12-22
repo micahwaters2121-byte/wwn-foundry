@@ -10,7 +10,7 @@
     </div>
     <div class="banner-main">
       <div class="name-row">
-        <input class="actor-name" type="text" name="name" value="{{actor.name}}">
+        <input class="actor-name" type="text" name="name" value="{{actor.name}}" data-tooltip="{{actor.name}}">
         {{#if isGM}}<div class="header-buttons"><button type="button" class="icon-button" data-action="openTurn" data-tooltip="{{localize 'WWN.Faction.turn.title'}}" aria-label="{{localize 'WWN.Faction.turn.title'}}"><i class="fa-solid fa-chess-rook"></i></button></div>{{/if}}
       </div>
       <div class="subtitle">

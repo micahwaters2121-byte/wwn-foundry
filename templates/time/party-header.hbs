@@ -2,7 +2,7 @@
   <img class="portrait small" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
   <div class="banner-main">
     <div class="name-row">
-      <input class="actor-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize 'Name'}}">
+      <input class="actor-name" type="text" name="name" value="{{actor.name}}" data-tooltip="{{actor.name}}" placeholder="{{localize 'Name'}}">
       {{#if isGM}}{{#unless isActive}}<button type="button" class="make-active" data-action="makeActive">{{localize "WWN.Party.makeActive"}}</button>{{/unless}}{{/if}}
     </div>
     <div class="subtitle">

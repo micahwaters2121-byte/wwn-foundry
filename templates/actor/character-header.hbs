@@ -16,7 +16,7 @@
 
   <div class="banner-main">
     <div class="name-row">
-      <input class="actor-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize 'Name'}}">
+      <input class="actor-name" type="text" name="name" value="{{actor.name}}" data-tooltip="{{actor.name}}" placeholder="{{localize 'Name'}}">
       <div class="header-buttons">
         {{#if editable}}<button type="button" class="icon-button builder-button {{#if canLevelUp}}ready{{/if}}" data-action="openAdvancement" data-tooltip="{{#if canLevelUp}}{{localize 'WWN.Advance.ready'}}{{else}}{{localize 'WWN.Advance.title'}}{{/if}}"><i class="fa-solid fa-arrow-up-right-dots"></i>{{#if hasPoints}}<span class="dot"></span>{{/if}}</button>
         <button type="button" class="icon-button builder-button" data-action="openBuilder" data-tooltip="{{localize 'WWN.Builder.title'}}"><i class="fa-solid fa-hat-wizard"></i></button>

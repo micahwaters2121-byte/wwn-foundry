@@ -165,7 +165,7 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     if (artCount) lines.push(game.i18n.format("WWN.Advance.newArtsLine", { n: artCount }));
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor }),
-      flavor: `<strong>${game.i18n.format("WWN.Advance.reached", { name: actor.name, level })}</strong><br>${lines.join("<br>")}`
+      flavor: `${game.i18n.format("WWN.Advance.reached", { name: actor.name, level })}<div class="flavor-lines">${lines.join("<br>")}</div>`
     });
     Hooks.callAll("wwn.levelUp", actor, level);
     this.render();
