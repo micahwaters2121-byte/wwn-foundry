@@ -1,0 +1,14 @@
+<header class="wwn-banner party-banner" style="--banner-img: url('{{actor.img}}')">
+  <img class="portrait small" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+  <div class="banner-main">
+    <div class="name-row">
+      <input class="actor-name" type="text" name="name" value="{{actor.name}}" placeholder="{{localize 'Name'}}">
+      {{#if isGM}}{{#unless isActive}}<button type="button" class="make-active" data-action="makeActive">{{localize "WWN.Party.makeActive"}}</button>{{/unless}}{{/if}}
+    </div>
+    <div class="subtitle">
+      <span class="sub-item">{{date}}</span>
+      {{#if weather}}<span class="sub-item"><i class="{{weather.icon}}"></i> {{weather.label}}, {{weather.temp}}</span>{{/if}}
+      {{#if region}}<span class="sub-item">{{region.name}}</span>{{/if}}
+    </div>
+  </div>
+</header>

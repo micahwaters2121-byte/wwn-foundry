@@ -17,20 +17,20 @@ const TEMPLATE = "systems/wwn-auto/templates/chat/check-card.hbs";
  * @param {string} opts.hook         hook name fired after posting, e.g. "wwn.save"
  * @param {object} [opts.data]       extra data for the hook and message flags
  */
-export async function postCheck({ actor, roll, label, target = "", success = null, successLabel, failureLabel, hook, data = {}, secret = false }) {
+export async function postCheck({ actor, roll, label, target = "", success = null, successLabel, failureLabel, hook, data = {}, secret = false, reroll = null }) {
   const outcome = success === null ? null : (success ? "success" : "failure");
   const outcomeLabel = outcome === null ? "" : game.i18n.localize(success
     ? (successLabel ?? "WWN.Roll.success")
     : (failureLabel ?? "WWN.Roll.failure"));
   const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, {
-    label, target, total: roll.total, formula: roll.formula, outcome, outcomeLabel
+    label, target, total: roll.total, formula: roll.formula, outcome, outcomeLabel, reroll
   });
   const message = await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content,
     rolls: [roll],
     sound: CONFIG.sounds.dice,
-    flags: { "wwn-auto": { check: { kind: hook, label, total: roll.total, success, ...data } } },
+    flags: { "wwn-auto": { check: { kind: hook, label, total: roll.total, success, ...data, ...(reroll ? { reroll } : {}) } } },
     ...(secret ? gmOnly() : {})
   });
   Hooks.callAll(hook, { message, actor, roll, success, ...data });
@@ -46,4 +46,26 @@ export async function postNotice({ actor, label, lines = [], body = "", hook = n
   const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
   if (hook) Hooks.callAll(hook, { message, actor, ...data });
   return message;
+}
+
+/**
+ * Masterful Expertise (full Experts): once per scene, reroll a skill check from
+ * its card. Only the actor's owners see the button.
+ */
+export function registerCheckCards() {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    const check = message.getFlag("wwn-auto", "check");
+    const button = html.querySelector("[data-wwn-reroll]");
+    if (!button) return;
+    const actor = game.actors.get(message.speaker?.actor);
+    if (!check?.reroll || !actor?.isOwner || actor.getFlag("wwn-auto", "masterfulExpertise")) {
+      button.remove();
+      return;
+    }
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      await actor.setFlag("wwn-auto", "masterfulExpertise", true);
+      return actor.rollSkill(check.reroll.itemId, { ...check.reroll, prompt: false, rerolled: true });
+    });
+  });
 }

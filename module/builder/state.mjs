@@ -7,6 +7,8 @@ import {
   artPicksByList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation,
   silverAfterShopping
 } from "../rules/builder.mjs";
+import { applyModifierChanges, attributeModifier, modifierOptions, resolveModifierEntries } from "../rules/attributes.mjs";
+import { frayKinds, validHeroicClasses } from "../rules/heroic.mjs";
 
 export const STEPS = ["attributes", "background", "class", "foci", "skills", "magic", "finish"];
 
@@ -20,6 +22,10 @@ export function initialState() {
     tableRolls: [],
     statAlloc: {},
     classes: [],
+    // Heroic class kind ("" for an ordinary character), its Fray, and the Heroic Expert's skill.
+    heroic: "",
+    heroicFray: "",
+    heroicSkill: "",
     foci: [],
     skillChoices: {},
     spells: [],
@@ -174,17 +180,21 @@ export function stepErrors(step, state, ctx = {}) {
       break;
     }
     case "class":
-      if (!validClassChoice(state.classes)) errors.push("WWN.Builder.error.class");
+      if (state.heroic ? !validHeroicClasses(state.heroic, state.classes) : !validClassChoice(state.classes)) {
+        errors.push(state.heroic ? "WWN.Builder.error.heroicClass" : "WWN.Builder.error.class");
+      } else if (state.heroic && !heroicFrayChoice(state)) errors.push("WWN.Builder.error.heroicFray");
       break;
     case "foci": {
-      const available = startingFocusPicks(state.classes);
+      const available = startingFocusPicks(state.classes, { heroic: state.heroic });
       const spent = state.foci.reduce((n, f) => n + f.levels, 0);
       const total = available.any + available.combat + available.noncombat;
       if (spent !== total || !validFocusPicks(state.foci, available)) errors.push("WWN.Builder.error.foci");
+      if (state.foci.some(f => focusModifierPending(f))) errors.push("WWN.Builder.error.focusModifier");
       break;
     }
     case "skills":
       if (resolveSkills(state, allSkills).pending.length) errors.push("WWN.Builder.error.skills");
+      if (state.heroic === "expert" && !state.heroicSkill) errors.push("WWN.Builder.error.heroicSkill");
       break;
     case "magic": {
       const need = Math.min(classSummary(state.classes).startingSpells, spellsAvailable);
@@ -222,4 +232,29 @@ export function activeSteps(state) {
   const summary = classSummary(state.classes);
   const magic = summary.startingSpells > 0 || summary.startingArts > 0 || summary.grantedArts.length > 0;
   return STEPS.filter(s => s !== "magic" || magic);
+}
+
+/** The Fray a heroic build uses: fixed for Warrior, Expert and Mage; an Adventurer's pick. Null if unpicked. */
+export function heroicFrayChoice(state) {
+  const kinds = frayKinds(state.heroic, state.classes);
+  if (state.heroic !== "adventurer") return kinds[0] ?? null;
+  return kinds.includes(state.heroicFray) ? state.heroicFray : null;
+}
+
+/** Whether a picked focus still needs an attribute chosen for one of its modifier changes. */
+export function focusModifierPending(focus) {
+  return (focus.modifiers ?? []).some((e, i) => {
+    if (e.optional) return false;
+    const options = modifierOptions(e.options);
+    return options.length > 1 && !options.includes(focus.modChoices?.[i]);
+  });
+}
+
+/** Attribute modifiers after Growth bonuses and the picked foci's modifier changes. */
+export function finalModifiers(state) {
+  const scores = finalAttributes(state);
+  if (!scores) return null;
+  const base = Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, attributeModifier(v)]));
+  const changes = state.foci.flatMap(f => resolveModifierEntries(f.modifiers, f.modChoices));
+  return applyModifierChanges(base, changes);
 }

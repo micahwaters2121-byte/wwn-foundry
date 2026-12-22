@@ -166,11 +166,12 @@ export function hitDieBonus(classes) {
 
 /**
  * Hit point roll formula at a level: Nd6, plus the class bonus and the
- * Constitution modifier on each die.
+ * Constitution modifier on each die. conMod overrides the score's modifier
+ * (origin foci change it); bonus is a flat addition such as Heroic Resilience.
  */
-export function hitPointFormula(level, classes, conScore) {
-  const perDie = hitDieBonus(classes) + attributeModifier(conScore);
-  const flat = perDie * level;
+export function hitPointFormula(level, classes, conScore, { conMod = null, bonus = 0 } = {}) {
+  const perDie = hitDieBonus(classes) + (conMod ?? attributeModifier(conScore));
+  const flat = perDie * level + bonus;
   if (flat === 0) return `${level}d6`;
   return `${level}d6 ${flat > 0 ? "+" : "-"} ${Math.abs(flat)}`;
 }
@@ -186,9 +187,10 @@ export function levelUpHp(oldMax, rollTotal) {
 }
 
 /** Focus picks available at creation. */
-export function startingFocusPicks(classes) {
+export function startingFocusPicks(classes, { heroic = "" } = {}) {
   const s = classSummary(classes);
-  return { any: 1, combat: s.warrior ? 1 : 0, noncombat: s.expert ? 1 : 0 };
+  // Heroic Adventurers get a free bonus Focus pick of any kind (p.357).
+  return { any: heroic === "adventurer" ? 2 : 1, combat: s.warrior ? 1 : 0, noncombat: s.expert ? 1 : 0 };
 }
 
 /** Check a set of chosen focus levels against the available picks. */

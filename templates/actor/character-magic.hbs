@@ -1,14 +1,17 @@
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="magic">
-  <div class="effort-panel">
+  {{#each effortPools}}
+  <div class="effort-panel" data-pool="{{key}}">
     <div class="effort-total" data-tooltip="{{localize 'WWN.Effort.available'}}">
-      <span class="big">{{system.effort.available}}</span><span class="of">/ {{system.effort.max}}</span>
-      <span class="badge-caption">{{localize "WWN.Effort.label"}}</span>
+      <span class="big">{{available}}</span><span class="of">/ {{max}}</span>
+      <span class="badge-caption">{{#if label}}{{label}}{{else}}{{localize "WWN.Effort.label"}}{{/if}}</span>
     </div>
-    <label class="effort-slot">{{localize "WWN.Effort.scene"}} <input type="number" name="system.effort.scene" value="{{system.effort.scene}}" min="0"></label>
-    <label class="effort-slot">{{localize "WWN.Effort.day"}} <input type="number" name="system.effort.day" value="{{system.effort.day}}" min="0"></label>
-    <label class="effort-slot">{{localize "WWN.Effort.indefinite"}} <input type="number" name="system.effort.indefinite" value="{{system.effort.indefinite}}" min="0">
-      {{#if system.effort.indefinite}}<a data-action="reclaimEffort" data-tooltip="{{localize 'WWN.Effort.reclaim'}}"><i class="fa-solid fa-hand-holding"></i></a>{{/if}}</label>
+    <label class="effort-slot">{{localize "WWN.Effort.scene"}} <input type="number" name="{{path}}.scene" value="{{scene}}" min="0"></label>
+    <label class="effort-slot">{{localize "WWN.Effort.day"}} <input type="number" name="{{path}}.day" value="{{day}}" min="0"></label>
+    <label class="effort-slot">{{localize "WWN.Effort.indefinite"}} <input type="number" name="{{path}}.indefinite" value="{{indefinite}}" min="0">
+      {{#if indefinite}}<a data-action="reclaimEffort" data-pool="{{key}}" data-tooltip="{{localize 'WWN.Effort.reclaim'}}"><i class="fa-solid fa-hand-holding"></i></a>{{/if}}</label>
   </div>
+  {{/each}}
+  {{#if showLegate}}{{> "systems/wwn-auto/templates/actor/legate-panel.hbs"}}{{/if}}
   {{#if system.casting}}
   <div class="casting-panel">
     <div class="effort-total" data-tooltip="{{localize 'WWN.Spell.castsToday'}}">

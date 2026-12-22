@@ -4,6 +4,7 @@
  * and the spell's own Active Effects.
  */
 import { applyHp } from "../rules/attack.mjs";
+import { killingBlow } from "../rules/foci.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/spell-card.hbs";
@@ -25,7 +26,10 @@ export function spellDamageFor(total, { saved = false, halfOnSave = false, negat
 export async function postSpellCard(actor, spell, lines = []) {
   const s = spell.system;
   const rollData = actor.getRollData();
-  const formula = s.damage ? Roll.replaceFormulaData(s.damage, rollData, { missing: "0" }) : "";
+  // Killing Blow adds half the Warrior's level, rounded up, to spell damage too.
+  const killing = s.damage && actor.system?.fullWarrior ? killingBlow(actor.system.level, true) : 0;
+  const base = s.damage ? Roll.replaceFormulaData(s.damage, rollData, { missing: "0" }) : "";
+  const formula = base && killing ? `${base} + ${killing}` : base;
   const damageRoll = formula && Roll.validate(formula) ? await new Roll(formula).evaluate() : null;
   const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(s.description ?? "", {
     relativeTo: spell, rollData: actor.getRollData()

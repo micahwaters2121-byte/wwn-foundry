@@ -1,6 +1,8 @@
 import { int, pool, str } from "./fields.mjs";
-import { classEffortMax, effortAvailable } from "../rules/checks.mjs";
 import { characterToolsSchema } from "../character/data.mjs";
+import { classEffortMax, effortAvailable, effortPoolKey, effortPools } from "../rules/checks.mjs";
+import { applyModifierChanges, resolveModifierEntries } from "../rules/attributes.mjs";
+import { focusLevels, focusSaveBonuses, naturalArmor } from "../rules/foci.mjs";
 import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
@@ -25,8 +27,21 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         max: int(0, { min: 0 }),
         scene: int(0, { min: 0 }),
         day: int(0, { min: 0 }),
-        indefinite: int(0, { min: 0 })
+        indefinite: int(0, { min: 0 }),
+        // Committed Effort per tradition pool: { "high-mage": {scene, day, indefinite}, ... }.
+        // The fields above are the hand-set pool, used only when no class grants Effort.
+        pools: new ObjectField()
       }),
+      // Legates (Deluxe p.358): an optional rule, switched on in the world settings.
+      legate: new SchemaField({
+        active: new BooleanField({ initial: false }),
+        xp: int(0, { min: 0 }),
+        effort: int(2, { min: 0 }),
+        // Writs still to pick for free (two for a novice Legate).
+        writPicks: int(0, { min: 0 })
+      }),
+      // Heroic Determination is once per scene.
+      heroicDetermination: new BooleanField({ initial: false }),
       frail: new BooleanField({ initial: false }),
       // Spells cast since the last night's rest.
       spellsCast: int(0, { min: 0 }),
@@ -59,32 +74,67 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
 
   prepareDerivedData() {
     const scores = Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k, this.attributes[k].value]));
-    const mods = attributeModifiers(scores);
-    for (const k of ATTRIBUTE_KEYS) this.attributes[k].mod = mods[k];
-
     const items = this.parent?.items ?? [];
     const ofType = type => items.filter(i => i.type === type);
 
-    this.saves = savingThrows(this.level, mods, this.bonuses.saves);
+    // Origin foci change attribute modifiers, not scores (p.311).
+    const changes = ofType("focus").flatMap(f => resolveModifierEntries(f.system.modifiers, f.system.modChoices));
+    const baseMods = attributeModifiers(scores);
+    const mods = applyModifierChanges(baseMods, changes);
+    for (const k of ATTRIBUTE_KEYS) {
+      this.attributes[k].mod = mods[k];
+      this.attributes[k].modChange = mods[k] - baseMods[k];
+    }
+
+    // Foci by key and level, for the foci that change rolls (rules/foci.mjs).
+    this.foci = focusLevels(ofType("focus"));
+    this.fullWarrior = ofType("class").some(c => c.system.archetype === "warrior" && !c.system.partial);
+    this.fullExpert = ofType("class").some(c => c.system.archetype === "expert" && !c.system.partial);
+
+    // Heroic classes (an optional rule): the heroic item, its kind and the Heroic Resilience HP.
+    const heroic = ofType("heroic")[0];
+    this.heroic = heroic ? { kind: heroic.system.kind, fray: heroic.system.fray || (heroic.system.kind === "adventurer" ? "" : heroic.system.kind), id: heroic.id } : null;
+
+    const fociSaves = focusSaveBonuses(this.foci);
+    this.saves = savingThrows(this.level, mods, { ...this.bonuses.saves, mental: this.bonuses.saves.mental + fociSaves.mental });
     this.strain.max = systemStrainMax(scores.con);
-    // Classes with an Effort formula set the maximum; otherwise the sheet value stands.
-    // Two traditions have separate pools in the book; the sheet tracks one, so the larger is used.
+    // Effort: one pool per tradition (p.63), plus Legate Effort. With none of those,
+    // the hand-set pool on the sheet stands.
     const skillLevel = name => {
       const skill = items.find(i => i.type === "skill" && i.name.toLowerCase() === name.toLowerCase());
       return skill ? skill.system.level : -1;
     };
-    const pools = ofType("class").filter(c => c.system.effortSkill).map(c => classEffortMax({
-      base: c.system.effortBase,
-      skillLevel: skillLevel(c.system.effortSkill),
-      mods,
-      attributes: c.system.effortAttributes.split(",").map(a => a.trim().toLowerCase()).filter(a => a in mods)
-    }));
-    this.effort.auto = pools.length > 0;
-    if (pools.length) this.effort.max = Math.max(...pools);
-    this.effort.available = effortAvailable(this.effort);
+    const sources = ofType("class").filter(c => c.system.effortSkill).map(c => {
+      const label = c.system.artTradition || c.name.replace(/^Partial\s+/i, "");
+      return {
+        key: effortPoolKey(label),
+        label,
+        max: classEffortMax({
+          base: c.system.effortBase,
+          skillLevel: skillLevel(c.system.effortSkill),
+          mods,
+          attributes: c.system.effortAttributes.split(",").map(a => a.trim().toLowerCase()).filter(a => a in mods)
+        })
+      };
+    });
+    if (this.legate.active) sources.push({ key: "legate", label: "Legate", max: this.legate.effort });
+    this.effort.auto = sources.length > 0;
+    if (sources.length) {
+      this.effortPools = effortPools(sources, this.effort.pools);
+      this.effort.max = this.effortPools.reduce((n, p) => n + p.max, 0);
+      this.effort.available = this.effortPools.reduce((n, p) => n + p.available, 0);
+      // Totals across pools, for summaries such as the token HUD (stored values stay in system.effort.pools).
+      for (const d of ["scene", "day", "indefinite"]) this.effort[d] = this.effortPools.reduce((n, p) => n + p[d], 0);
+    } else {
+      this.effort.available = effortAvailable(this.effort);
+      this.effortPools = this.effort.max > 0 ? [{
+        key: "general", label: "", max: this.effort.max, scene: this.effort.scene,
+        day: this.effort.day, indefinite: this.effort.indefinite, available: this.effort.available
+      }] : [];
+    }
 
     // Spell slots from the Mage spellcasting tables.
-    const casting = castingLimits(castingTable(ofType("class").map(c => c.system)), this.level, this.spellsCast);
+    const casting = castingLimits(castingTable(ofType("class").map(c => c.system), { heroicMage: this.heroic?.kind === "mage" }), this.level, this.spellsCast);
     this.casting = casting && { ...casting, preparedCount: ofType("spell").filter(s => s.system.prepared).length };
 
     // Armor Class from the best Readied armor and shield.
@@ -93,7 +143,10 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
       const acs = worn.filter(i => (i.system.category === "shield") === (kind === "shield")).map(i => i.system.ac);
       return acs.length ? Math.max(...acs) : null;
     };
-    this.ac = armorClass({ armor: best("armor"), shield: best("shield"), dexMod: mods.dex, bonus: this.bonuses.ac });
+    this.ac = armorClass({
+      armor: best("armor"), shield: best("shield"), dexMod: mods.dex, bonus: this.bonuses.ac,
+      ...naturalArmor(this.foci, this.level)
+    });
 
     // Attack bonus from class progressions (partial classes do not stack).
     const progressions = ofType("class").map(c => c.system.progression);

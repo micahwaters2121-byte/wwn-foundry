@@ -1,0 +1,57 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="travel">
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Travel.where"}}</span></h3>
+    <div class="field-grid three panel">
+      <label>{{localize "WWN.Region.label"}} <select class="region-select">{{selectOptions choices.regions selected=system.travel.region}}</select></label>
+      <label>{{localize "WWN.Terrain.label"}} <select name="system.travel.terrain">{{selectOptions choices.terrain selected=system.travel.terrain localize=true}}</select></label>
+      <label>{{localize "WWN.Travel.weatherLabel"}} <select name="system.travel.foul">{{selectOptions choices.foul selected=system.travel.foul localize=true}}</select></label>
+      <label class="check"><input type="checkbox" name="system.travel.road" {{checked system.travel.road}}> {{localize "WWN.Travel.road"}}</label>
+      <label class="check"><input type="checkbox" name="system.travel.deepSnow" {{checked system.travel.deepSnow}}> {{localize "WWN.Travel.deepSnow"}}</label>
+      <label class="check"><input type="checkbox" name="system.travel.shelter" {{checked system.travel.shelter}}> {{localize "WWN.Travel.shelter"}}</label>
+    </div>
+    <dl class="travel-stats">
+      <div><dt>{{localize "WWN.Travel.pace"}}</dt><dd>{{travel.mph}} {{localize "WWN.Travel.mph"}}</dd></div>
+      <div><dt>{{localize "WWN.Travel.dayMiles"}}</dt><dd>{{travel.dayMiles}} {{localize "WWN.Travel.mi"}}</dd></div>
+      <div><dt>{{localize "WWN.Travel.hoursLeft"}}</dt><dd>{{travel.hoursLeft}} / {{system.travel.hours}}</dd></div>
+      {{#if isGM}}<div><dt>{{localize "WWN.Travel.danger"}}</dt><dd>{{travel.danger}}</dd></div>{{/if}}
+    </dl>
+  </div>
+
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Travel.journey"}}</span></h3>
+    <div class="field-grid three panel">
+      <label>{{localize "WWN.Travel.destination"}} <input type="text" name="system.travel.destination" value="{{system.travel.destination}}"></label>
+      <label>{{localize "WWN.Travel.distance"}} <input type="number" name="system.travel.distance" value="{{system.travel.distance}}" min="0" step="any"></label>
+      <label>{{localize "WWN.Travel.miles"}} <input type="number" name="system.travel.miles" value="{{system.travel.miles}}" min="0" step="any"></label>
+      {{#if system.travel.distance}}
+      <div class="wide journey-row">
+        <span class="bar"><span class="fill" style="width: {{travel.journeyPct}}%"></span></span>
+        {{#if travel.daysToGo}}<span>{{localize "WWN.Travel.daysToGo"}} {{travel.daysToGo}}</span>{{/if}}
+        {{#if editable}}<a data-action="resetJourney">{{localize "WWN.Travel.reset"}}</a>{{/if}}
+      </div>
+      {{/if}}
+    </div>
+  </div>
+
+  {{#if isGM}}
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Travel.day"}}</span></h3>
+    <div class="field-grid three panel">
+      <label>{{localize "WWN.Travel.activityLabel"}} <select name="system.travel.activity">{{selectOptions choices.activity selected=system.travel.activity localize=true}}</select></label>
+      <label>{{localize "WWN.Travel.hoursLabel"}} <input type="number" name="system.travel.hours" value="{{system.travel.hours}}" min="1" max="24" step="1"></label>
+      <label>{{localize "WWN.Travel.resourcesLabel"}} <select name="system.travel.resources">{{selectOptions choices.resources selected=system.travel.resources localize=true}}</select></label>
+      {{#if travel.foraging}}
+      <label>{{localize "WWN.Travel.forageInto"}} <select name="system.travel.forageInto">{{selectOptions choices.forage selected=system.travel.forageInto localize=true}}</select></label>
+      <label class="check"><input type="checkbox" name="system.travel.native" {{checked system.travel.native}}> {{localize "WWN.Travel.native"}}</label>
+      {{/if}}
+      {{#if travel.scouting}}<p class="wide hint">{{localize "WWN.Travel.scouted"}} {{system.travel.scouted}} / {{travel.scoutHours}}</p>{{/if}}
+      <div class="wide day-buttons">
+        <button type="button" class="primary" data-action="spendDay"><i class="fa-solid fa-person-hiking"></i> {{localize travel.goLabel}}</button>
+        <button type="button" data-action="makeCamp"><i class="fa-solid fa-campground"></i> {{localize "WWN.Travel.makeCamp"}}</button>
+        <button type="button" data-action="downtime"><i class="fa-solid fa-mug-hot"></i> {{localize "WWN.Downtime.title"}}</button>
+      </div>
+      <p class="wide hint">{{localize "WWN.Travel.dayHint"}}</p>
+    </div>
+  </div>
+  {{/if}}
+</section>

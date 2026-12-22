@@ -71,3 +71,24 @@ describe("classEffortMax", () => {
     expect(classEffortMax({ base: 0, skillLevel: -1, mods, attributes: ["wis"] })).toBe(2);
   });
 });
+
+describe("Effort pools", async () => {
+  const { effortPoolKey, effortPools, poolForTradition } = await import("../module/rules/checks.mjs");
+  it("keys pools by tradition", () => {
+    expect(effortPoolKey("High Mage")).toBe("high-mage");
+    expect(effortPoolKey("")).toBe("general");
+  });
+  it("merges two sources of one tradition, keeping the larger", () => {
+    const pools = effortPools([{ key: "a", label: "A", max: 1 }, { key: "a", label: "A", max: 3 }, { key: "b", label: "B", max: 2 }], { b: { day: 2 } });
+    expect(pools).toEqual([
+      { key: "a", label: "A", max: 3, scene: 0, day: 0, indefinite: 0, available: 3 },
+      { key: "b", label: "B", max: 2, scene: 0, day: 2, indefinite: 0, available: 0 }
+    ]);
+  });
+  it("finds an art's pool, falling back to the first", () => {
+    const pools = [{ key: "healer" }, { key: "necromancer" }];
+    expect(poolForTradition(pools, "Necromancer").key).toBe("necromancer");
+    expect(poolForTradition(pools, "Vowed").key).toBe("healer");
+    expect(poolForTradition([], "Vowed")).toBeNull();
+  });
+});

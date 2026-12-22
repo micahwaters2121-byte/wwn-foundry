@@ -1,0 +1,69 @@
+<section class="dungeon-body">
+  <header class="dungeon-head">
+    <div class="turn-count"><strong>{{d.turn}}</strong><span>{{localize "WWN.Dungeon.turns"}}</span></div>
+    <div class="turn-info">
+      {{#if isGM}}<input type="text" class="site-name" data-dungeon="name" value="{{d.name}}" placeholder="{{localize 'WWN.Dungeon.siteName'}}" aria-label="{{localize 'WWN.Dungeon.siteName'}}">
+      {{else}}<h2>{{#if d.name}}{{d.name}}{{else}}{{localize "WWN.Dungeon.title"}}{{/if}}</h2>{{/if}}
+      <p class="hint">{{time}}{{#if d.active}}{{#if untilCheck}}. {{localize "WWN.Dungeon.nextCheck"}} {{untilCheck}}{{/if}}{{else}}. {{localize "WWN.Dungeon.inactive"}}{{/if}}</p>
+    </div>
+    {{#if isGM}}{{#if d.active}}<button type="button" data-action="leave">{{localize "WWN.Dungeon.leave"}}</button>
+    {{else}}<button type="button" class="primary" data-action="enter">{{localize "WWN.Dungeon.enter"}}</button>{{/if}}{{/if}}
+  </header>
+  {{#if isGM}}{{#if d.active}}
+  <div class="turn-controls">
+    <select name="task" aria-label="{{localize 'WWN.Dungeon.taskLabel'}}">{{selectOptions tasks selected=task localize=true}}</select>
+    <button type="button" class="primary" data-action="turn" data-count="1"><i class="fa-solid fa-forward-step"></i> {{localize "WWN.Dungeon.nextTurn"}}</button>
+    <button type="button" data-action="turn" data-count="6" data-tooltip="{{localize 'WWN.Dungeon.hourHint'}}">{{localize "WWN.Dungeon.hour"}}</button>
+    <button type="button" class="icon-button" data-action="undo" data-tooltip="{{localize 'WWN.Dungeon.undo'}}" aria-label="{{localize 'WWN.Dungeon.undo'}}"><i class="fa-solid fa-rotate-left"></i></button>
+  </div>
+  {{/if}}{{/if}}
+  <div class="time-scroll">
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.Light.title"}}</span></h3>
+      <ol class="item-list">
+        {{#each people}}
+        <li class="item-row light-row" data-uuid="{{uuid}}">
+          <img class="item-img" src="{{img}}" alt="">
+          <a class="item-name" data-action="openActor">{{name}}</a>
+          <div class="light-list">
+            {{#each lights}}
+            <span class="light{{#unless lit}} out{{/unless}}">
+              <span class="light-label">{{label}} <em>{{text}}</em></span>
+              <span class="bar"><span class="fill" style="width: {{pct}}%"></span></span>
+              {{#if ../canEdit}}
+              <a data-action="toggleLight" data-light="{{id}}" data-tooltip="{{#if lit}}{{localize 'WWN.Light.douse'}}{{else}}{{localize 'WWN.Light.relight'}}{{/if}}" aria-label="{{#if lit}}{{localize 'WWN.Light.douse'}}{{else}}{{localize 'WWN.Light.relight'}}{{/if}}"><i class="fa-solid {{#if lit}}fa-fire{{else}}fa-fire-flame-simple{{/if}}"></i></a>
+              <a data-action="dropLight" data-light="{{id}}" data-tooltip="{{localize 'WWN.Light.discard'}}" aria-label="{{localize 'WWN.Light.discard'}}"><i class="fa-solid fa-xmark"></i></a>
+              {{/if}}
+            </span>
+            {{/each}}
+            {{#if canEdit}}
+            <span class="light-add">
+              <select aria-label="{{localize 'WWN.Light.choose'}}">{{#each choices}}<option value="{{key}}" {{#if disabled}}disabled{{/if}}>{{label}}</option>{{/each}}</select>
+              <button type="button" data-action="light">{{localize "WWN.Light.light"}}</button>
+            </span>
+            {{/if}}
+          </div>
+        </li>
+        {{else}}<li class="empty">{{localize "WWN.Dungeon.nobody"}}</li>{{/each}}
+      </ol>
+    </div>
+    {{#if isGM}}
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.Dungeon.checks"}}</span></h3>
+      <div class="field-grid panel">
+        <label>{{localize "WWN.Dungeon.alertness"}} <select data-dungeon="interval" data-number="1">{{#each intervals}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label>{{localize "WWN.Dungeon.die"}} <select data-dungeon="danger" data-number="1">{{#each dice}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label class="wide">{{localize "WWN.Dungeon.table"}} <select data-dungeon="table">{{selectOptions tables selected=d.table}}</select></label>
+        <label class="check wide"><input type="checkbox" data-dungeon="endScenes" {{checked d.endScenes}}> {{localize "WWN.Dungeon.endScenes"}}</label>
+      </div>
+    </div>
+    {{/if}}
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.Dungeon.log"}}</span></h3>
+      <ol class="item-list turn-log">
+        {{#each log}}<li><strong>{{turn}}</strong><span>{{task}}</span><time>{{time}}</time></li>
+        {{else}}<li class="empty">{{localize "WWN.Dungeon.noLog"}}</li>{{/each}}
+      </ol>
+    </div>
+  </div>
+</section>

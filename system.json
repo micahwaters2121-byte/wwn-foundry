@@ -19,6 +19,7 @@
   "styles": [
     "styles/wwn.css",
     "styles/character-tools.css",
+    "styles/time.css",
     "styles/wwn-integrations.css"
   ],
   "languages": [
@@ -31,6 +32,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en-character.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en-time.json"
     }
   ],
   "documentTypes": {
@@ -42,6 +48,11 @@
         ]
       },
       "npc": {
+        "htmlFields": [
+          "notes"
+        ]
+      },
+      "party": {
         "htmlFields": [
           "notes"
         ]
@@ -101,6 +112,11 @@
         ]
       },
       "package": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "heroic": {
         "htmlFields": [
           "description"
         ]

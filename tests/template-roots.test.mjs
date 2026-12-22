@@ -32,6 +32,16 @@ const PARTS = [
   "templates/character/crafting.hbs",
   "templates/actor/npc-sheet.hbs",
   "templates/item/item-sheet.hbs",
+  "templates/time/time-bar.hbs",
+  "templates/time/calendar.hbs",
+  "templates/time/calendar-settings.hbs",
+  "templates/time/dungeon.hbs",
+  "templates/time/party-header.hbs",
+  "templates/time/party-travel.hbs",
+  "templates/time/party-members.hbs",
+  "templates/time/party-supplies.hbs",
+  "templates/time/party-regions.hbs",
+  "templates/time/party-notes.hbs",
   "templates/builder/builder.hbs",
   "templates/builder/advancement.hbs"
 ];

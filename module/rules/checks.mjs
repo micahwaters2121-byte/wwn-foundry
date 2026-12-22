@@ -77,3 +77,36 @@ export function classEffortMax({ base = 0, skillLevel = 0, mods = {}, attributes
   const best = attributes.length ? Math.max(...attributes.map(a => mods[a] ?? 0)) : 0;
   return Math.max(1, base + Math.max(0, skillLevel) + best);
 }
+
+/** Stable key for an Effort pool from its tradition name ("High Mage" → "high-mage"). */
+export function effortPoolKey(name) {
+  return String(name ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "general";
+}
+
+/**
+ * Effort pools, one per tradition (book p.63: an Adventurer with two traditions
+ * has two pools, and neither fuels the other's arts). Two sources for the same
+ * tradition keep the larger maximum.
+ * @param {Array<{key:string, label:string, max:number}>} sources
+ * @param {Record<string, {scene?:number, day?:number, indefinite?:number}>} committed
+ */
+export function effortPools(sources, committed = {}) {
+  const byKey = new Map();
+  for (const s of sources) {
+    const prev = byKey.get(s.key);
+    if (!prev || s.max > prev.max) byKey.set(s.key, s);
+  }
+  return [...byKey.values()].map(s => {
+    const c = committed?.[s.key] ?? {};
+    const pool = { key: s.key, label: s.label, max: s.max, scene: c.scene ?? 0, day: c.day ?? 0, indefinite: c.indefinite ?? 0 };
+    pool.available = effortAvailable(pool);
+    return pool;
+  });
+}
+
+/** The pool an art draws on: the one for its tradition, else the first pool. */
+export function poolForTradition(pools, tradition) {
+  if (!pools.length) return null;
+  const key = effortPoolKey(tradition);
+  return pools.find(p => p.key === key) ?? pools[0];
+}

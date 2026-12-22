@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const lang = Object.assign({}, ...readdirSync("lang").map(f => JSON.parse(readFileSync(join("lang", f), "utf8"))));
+const langFiles = readdirSync("lang").filter(n => n.endsWith(".json")).map(n => JSON.parse(readFileSync(join("lang", n), "utf8")));
+const lang = Object.assign({}, ...langFiles);
 
 function files(dir, ext) {
   return readdirSync(dir).flatMap(n => {

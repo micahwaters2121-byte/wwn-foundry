@@ -82,8 +82,8 @@ export class WwnSpellBook extends HandlebarsApplicationMixin(ApplicationV2) {
           id: a.id, name: a.name, img: a.img, effort: a.system.effort === "none" ? "" : `WWN.Effort.${a.system.effort}`
         }))
       })),
-      pools: actor.system.effortPools?.length ? actor.system.effortPools
-        : [{ label: game.i18n.localize("WWN.Effort.label"), available: actor.system.effort.available, max: actor.system.effort.max }],
+      // One pool per tradition; an unnamed pool is simply "Effort".
+      pools: (actor.system.effortPools ?? []).map(p => ({ ...p, label: p.label || game.i18n.localize("WWN.Effort.label") })),
       selected: this.selected,
       item: item && {
         id: item.id, name: item.name, img: item.img, isSpell: item.type === "spell", system: item.system,
