@@ -8,7 +8,7 @@
 export const SEARCH_WORDS = {
   sword: ["sword", "slash", "blade"],
   greatsword: ["greatsword", "sword", "slash"],
-  dagger: ["dagger", "knife", "stab"],
+  dagger: ["dagger", "knife", "stab", "blade", "slash", "swing"],
   rapier: ["rapier", "sword", "stab"],
   scimitar: ["scimitar", "sword", "slash"],
   axe: ["axe", "slash"],
@@ -17,11 +17,11 @@ export const SEARCH_WORDS = {
   hammer: ["hammer", "blunt", "bludgeon"],
   maul: ["maul", "hammer", "blunt"],
   club: ["club", "blunt", "bludgeon"],
-  staff: ["staff", "blunt", "bludgeon"],
+  staff: ["staff", "blunt", "bludgeon", "impact", "hit", "swing"],
   spear: ["spear", "pierce", "stab"],
   flail: ["flail", "blunt"],
   unarmed: ["unarmed", "punch", "fist"],
-  natural: ["claw", "bite", "creature"],
+  natural: ["claw", "bite", "creature", "monster"],
   melee: ["melee", "slash", "swing"],
   bow: ["arrow", "bow"],
   crossbow: ["crossbow", "bolt", "arrow"],
@@ -48,6 +48,12 @@ export function isSoundEntry(fileText) {
   return SOUND.test(fileText ?? "");
 }
 
+/** Path words that mark sounds unsuited to combat (kitchen bites, workshop hammers). */
+export const SOUND_EXCLUDE = ["ambient", "ambience", "food", "eat", "eating", "tools", "tool", "music", "ui", "voice"];
+
+/** Magic words a mundane weapon's sound or effect shouldn't match ("fire-bolt" for a crossbow). */
+export const MAGIC_WORDS = ["fire", "ice", "frost", "lightning", "magic", "spell", "necrotic", "arcane", "acid", "poison", "holy"];
+
 /** Split a database path into lower-case words. */
 function words(path) {
   return path.toLowerCase().split(/[._\-\s/]+/);
@@ -61,7 +67,7 @@ function words(path) {
  * @param {string[]} wanted     words in order of preference
  * @param {string[]} [packs]    pack prefixes in order of preference; others are ignored when given
  */
-export function bestMatch(paths, wanted, packs = []) {
+export function bestMatch(paths, wanted, packs = [], exclude = []) {
   let best = null;
   let bestScore = -Infinity;
   for (const path of paths) {
@@ -69,6 +75,7 @@ export function bestMatch(paths, wanted, packs = []) {
     const packRank = packs.length ? packs.indexOf(pack) : 0;
     if (packRank < 0) continue;
     const parts = words(path);
+    if (exclude.some(w => parts.includes(w))) continue;
     const hit = wanted.findIndex(w => parts.includes(w));
     if (hit < 0) continue;
     const score = (wanted.length - hit) * 1000 - packRank * 100 - parts.length;

@@ -24,6 +24,41 @@ export function splatterUpdates(current) {
   return out;
 }
 
+const RSA_ID = "ripper-system-abstraction";
+
+/** RSA config paths for this system (RSA stores them without the "system." prefix). */
+export const RSA_PATHS = {
+  health: { current: { source: "path", path: "hp.value" }, maximum: { source: "path", path: "hp.max" } },
+  actor: { type: { source: "path", path: "creatureType" } }
+};
+
+/** Fill in RSA paths the GM hasn't set, keeping everything else in its config. */
+export function rsaConfigUpdate(config = {}) {
+  const next = structuredClone(config);
+  next.paths ??= {};
+  let changed = false;
+  for (const [section, keys] of Object.entries(RSA_PATHS)) {
+    next.paths[section] ??= {};
+    for (const [key, value] of Object.entries(keys)) {
+      if (next.paths[section][key]?.path) continue;
+      next.paths[section][key] = { ...value };
+      changed = true;
+    }
+  }
+  return changed ? next : null;
+}
+
+async function configureRsa() {
+  try {
+    const api = game.modules.get(RSA_ID).API;
+    await api?.ready;
+    const update = rsaConfigUpdate(api?.config?.get?.() ?? {});
+    if (update) await api.config.set(update);
+  } catch (err) {
+    console.warn("wwn-auto | could not configure Ripper System Abstraction for Splatter", err);
+  }
+}
+
 export function registerSplatter() {
   game.settings.register(SYSTEM, "splatterSetup", {
     name: "WWN.Settings.splatter.name",
@@ -37,6 +72,11 @@ export function registerSplatter() {
   Hooks.once("ready", async () => {
     if (!game.modules.get("splatter")?.active || !game.user.isActiveGM) return;
     if (!game.settings.get(SYSTEM, "splatterSetup")) return;
+    // Current Splatter reads health through Ripper System Abstraction when it is installed.
+    if (game.modules.get(RSA_ID)?.active) {
+      await configureRsa();
+      return;
+    }
     const current = {};
     for (const key of Object.keys(SPLATTER_PATHS)) {
       if (!game.settings.settings.has(`splatter.${key}`)) return;

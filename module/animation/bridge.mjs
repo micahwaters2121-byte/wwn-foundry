@@ -3,7 +3,7 @@
  * attacks, spells and arts. Needs the Sequencer module; does nothing without it.
  */
 import { ANIMATIONS, ON_TOKEN, isFilePath, spellCategory, weaponCategory } from "./catalog.mjs";
-import { SEARCH_WORDS, bestMatch, isSoundEntry } from "./discovery.mjs";
+import { MAGIC_WORDS, SEARCH_WORDS, SOUND_EXCLUDE, bestMatch, isSoundEntry } from "./discovery.mjs";
 
 const SYSTEM = "wwn-auto";
 
@@ -78,6 +78,10 @@ export function resolveAnimation(candidates) {
 
 let indexCache = null;
 
+/** Weapon categories: their sounds and effects shouldn't come from spell entries. */
+const MUNDANE = new Set(["sword", "greatsword", "dagger", "rapier", "scimitar", "axe", "greataxe", "mace", "hammer", "maul",
+  "club", "staff", "spear", "flail", "unarmed", "natural", "melee", "bow", "crossbow", "thrown", "sling", "ranged"]);
+
 /** A playable file for a database entry: ranged entries hold one file per distance. */
 function firstFile(file) {
   if (!file) return "";
@@ -113,7 +117,7 @@ function effectFor(category, ownFile) {
   const jb2a = () => resolveAnimation(ANIMATIONS[category] ?? []);
   const other = () => {
     const others = databaseIndex().effects.filter(p => !p.toLowerCase().startsWith("jb2a"));
-    return bestMatch(others, SEARCH_WORDS[category] ?? []);
+    return bestMatch(others, SEARCH_WORDS[category] ?? [], [], MUNDANE.has(category) ? MAGIC_WORDS : []);
   };
   if (ownFile) return resolveAnimation([ownFile]);
   const preferOther = game.settings.get(SYSTEM, "animationPack") === "other";
@@ -126,7 +130,9 @@ function soundFor(category, item) {
   if (own) return own;
   if (!game.settings.get(SYSTEM, "animationSounds")) return null;
   const sounds = databaseIndex().sounds;
-  return bestMatch(sounds, SEARCH_WORDS[category] ?? [], ["psfx"]) ?? bestMatch(sounds, SEARCH_WORDS[category] ?? []);
+  const wanted = SEARCH_WORDS[category] ?? [];
+  const exclude = [...SOUND_EXCLUDE, ...(MUNDANE.has(category) ? MAGIC_WORDS : [])];
+  return bestMatch(sounds, wanted, ["psfx"], exclude) ?? bestMatch(sounds, wanted, [], exclude);
 }
 
 function sourceToken(actor) {

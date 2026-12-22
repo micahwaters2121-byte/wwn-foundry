@@ -415,7 +415,7 @@
 .wwn-builder .builder-step-link:hover { color: var(--wwn-text); }
 .wwn-builder .builder-step-link.active { color: #fff; border-bottom-color: var(--wwn-gold); }
 .wwn-builder .builder-step-link.done { color: var(--wwn-gold); }
-.wwn-builder .builder-step-link.done::before { content: "\f00c"; font-family: "Font Awesome 6 Pro", "Font Awesome 6 Free"; font-weight: 900; margin-right: 4px; font-size: 0.85em; }
+.wwn-builder .builder-step-link.done::before { content: "\2713"; margin-right: 4px; font-weight: bold; }
 .wwn-builder .builder-step-link.unreachable { opacity: 0.35; cursor: not-allowed; }
 .wwn-builder .builder-step { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 .wwn-builder .builder-step h2 {
@@ -588,7 +588,7 @@ body.system-wwn-auto .chat-message a.inline-roll { background: rgba(201, 163, 74
 .wwn-builder .gear-choice legend { color: var(--wwn-gold); padding: 0 4px; }
 .wwn-builder .package-contents { columns: 2; margin: 6px 0; padding-left: 18px; }
 .wwn-builder .name-roller select { flex: 1; }
-.wwn-builder .shop { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; margin-top: 6px; }
+.wwn-builder .shop { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; min-width: 0; }
 .wwn-builder .shop ol { list-style: none; margin: 4px 0; padding: 0; max-height: 260px; overflow-y: auto; }
 .wwn-builder .shop li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
 .wwn-builder .shop li.dim { opacity: 0.45; }
