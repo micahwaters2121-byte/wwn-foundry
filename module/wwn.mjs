@@ -23,6 +23,7 @@ import { registerReactions } from "./combat/reaction.mjs";
 import { registerOrigins } from "./builder/origins.mjs";
 import { registerMigrations } from "./migrations.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
+import { registerTime } from "./time/_module.mjs";
 import { registerHeroicSettings } from "./heroic.mjs";
 import { registerCheckCards } from "./combat/check-card.mjs";
 
@@ -55,6 +56,7 @@ Hooks.once("init", async () => {
   registerHeroicSettings();
   registerCheckCards();
   CONFIG.Actor.documentClass = WwnActor;
+  registerTime();
 
   Object.assign(CONFIG.Actor.dataModels, {
     character: models.CharacterData,

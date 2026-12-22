@@ -1,0 +1,36 @@
+<section class="calendar-settings">
+  <div class="field-grid">
+    <label>{{localize "WWN.Calendar.which"}} <select name="id">{{selectOptions calendars selected=id}}</select></label>
+    <label>{{localize "WWN.Climate.default"}} <select name="climate">{{selectOptions climates selected=climate localize=true}}</select></label>
+  </div>
+  {{#if isCustom}}
+  <div class="custom-calendar">
+    <div class="copy-row">
+      <label>{{localize "WWN.Calendar.startFrom"}} <select name="preset">{{selectOptions presets}}</select></label>
+      <button type="button" data-action="copyPreset">{{localize "WWN.Calendar.copy"}}</button>
+    </div>
+    <div class="field-grid">
+      <label>{{localize "Name"}} <input type="text" name="name" value="{{custom.name}}"></label>
+      <label>{{localize "WWN.Calendar.hoursPerDay"}} <input type="number" name="hoursPerDay" value="{{custom.hoursPerDay}}" min="1" step="1"></label>
+      <label>{{localize "WWN.Calendar.firstYear"}} <input type="number" name="yearZero" value="{{custom.yearZero}}" step="1"></label>
+      <label>{{localize "WWN.Calendar.yearSuffix"}} <input type="text" name="yearSuffix" value="{{custom.yearSuffix}}" placeholder="AE"></label>
+      <label>{{localize "WWN.Calendar.monthList"}} <textarea name="months" rows="12">{{months}}</textarea></label>
+      <label>{{localize "WWN.Calendar.weekdayList"}} <textarea name="weekdays" rows="12">{{weekdays}}</textarea></label>
+      <label>{{localize "WWN.Calendar.leapYears"}} <select name="leapRule">{{selectOptions leapRules selected=custom.leap.rule localize=true}}</select></label>
+      <div class="leap-row">
+        <label>{{localize "WWN.Calendar.leapInterval"}} <input type="number" name="leapInterval" value="{{custom.leap.interval}}" min="2" step="1"></label>
+        <label>{{localize "WWN.Calendar.leapStart"}} <input type="number" name="leapStart" value="{{custom.leap.start}}" step="1"></label>
+      </div>
+    </div>
+    <table class="season-table">
+      <thead><tr><th>{{localize "WWN.Season.title"}}</th><th>{{localize "Name"}}</th><th>{{localize "WWN.Season.startMonth"}}</th><th>{{localize "WWN.Time.unit.day"}}</th></tr></thead>
+      <tbody>{{#each seasons}}<tr><td>{{localize label}}</td>
+        <td><input type="text" name="{{kind}}Name" value="{{name}}"></td>
+        <td><input type="number" name="{{kind}}Month" value="{{month}}" min="1" step="1"></td>
+        <td><input type="number" name="{{kind}}Day" value="{{day}}" min="1" step="1"></td></tr>{{/each}}</tbody>
+    </table>
+    <p class="hint">{{localize "WWN.Calendar.customHint"}}</p>
+  </div>
+  {{/if}}
+  <footer class="form-footer"><button type="submit" class="primary"><i class="fa-solid fa-check"></i> {{localize "Save Changes"}}</button></footer>
+</section>

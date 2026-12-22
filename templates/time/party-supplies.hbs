@@ -1,0 +1,35 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="supplies">
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Supply.title"}}</span>
+      <span class="col wide">{{localize "WWN.Supply.have"}}</span><span class="col wide">{{localize "WWN.Supply.packs"}}</span><span class="col">{{localize "WWN.Supply.perDay"}}</span><span class="col wide">{{localize "WWN.Supply.lasts"}}</span></h3>
+    <ol class="item-list supply-list">
+      {{#each supplies}}
+      <li class="item-row"><span class="item-name">{{localize label}}</span>
+        <span class="col wide"><input type="number" name="system.supplies.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{localize label}}"></span>
+        <span class="col wide">{{#if packs}}+{{packs}}{{else}}–{{/if}}</span>
+        <span class="col">{{need}}</span>
+        <span class="col wide{{#if low}} low{{/if}}">{{days}}</span></li>
+      {{/each}}
+    </ol>
+    <div class="supply-foot">
+      <span>{{localize "WWN.Supply.load"}} <strong>{{load.value}}</strong>{{#if load.max}} / {{load.max}}{{/if}}</span>
+      {{#if isGM}}<button type="button" data-action="fillWaterskins">{{localize "WWN.Travel.fillWaterskins"}} ({{waterskins}})</button>{{/if}}
+    </div>
+    {{#if freshUnits}}
+    <div class="supply-foot">
+      <span>{{localize "WWN.Supply.fresh"}}: {{#each fresh}}{{#unless @first}}, {{/unless}}{{units}} ({{localize "WWN.Supply.keeps"}} {{days}}){{/each}}</span>
+      {{#if isGM}}<button type="button" data-action="preserveForage" data-tooltip="{{localize 'WWN.Travel.preserveHint'}}">{{localize "WWN.Travel.preserve"}}</button>{{/if}}
+    </div>
+    {{/if}}
+    <p class="hint">{{localize "WWN.Supply.hint"}}</p>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Carrier.title"}}</span><span class="col">{{localize "WWN.Carrier.load"}}</span><span class="col wide">{{localize "WWN.Carrier.count"}}</span></h3>
+    <ol class="item-list supply-list">
+      {{#each carriers}}
+      <li class="item-row"><span class="item-name">{{localize label}}</span><span class="col">{{load}}</span>
+        <span class="col wide"><input type="number" name="system.carriers.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{localize label}}"></span></li>
+      {{/each}}
+    </ol>
+  </div>
+</section>

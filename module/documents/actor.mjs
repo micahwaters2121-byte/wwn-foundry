@@ -337,27 +337,40 @@ export class WwnActor extends Actor {
     return update;
   }
 
-  /** End the scene: Effort Committed for the scene returns, and Heroic Determination is ready again. */
-  async endScene() {
+  /** End the scene: Effort Committed for the scene returns, and Heroic Determination is ready again. `silent` posts no card. */
+  async endScene({ silent = false } = {}) {
     const update = this.#effortUpdate(endScene);
     if (this.type === "character") update["system.heroicDetermination"] = false;
     // Veteran's Luck and Masterful Expertise are once per scene.
     update["flags.wwn-auto.-=veteransLuck"] = null;
     update["flags.wwn-auto.-=masterfulExpertise"] = null;
     await this.update(update);
+    if (silent) return null;
     return postNotice({ actor: this, label: game.i18n.localize("WWN.Rest.endScene"), lines: [game.i18n.localize("WWN.Rest.sceneEffort")] });
   }
 
-  /** A night's rest: Effort returns, Strain drops by 1, HP recovers by level. */
-  async rest() {
+  /**
+   * A night's rest: Effort returns, Strain drops by 1, HP recovers by level.
+   * @param {object} [opts]
+   * @param {boolean} [opts.silent]  no card: the party camps or takes downtime together, and one card covers everyone
+   * @param {number} [opts.nights]   nights of rest in a row
+   */
+  async rest({ silent = false, nights = 1 } = {}) {
     const before = { hp: this.system.hp.value, strain: this.system.strain.value };
-    const result = nightsRest({
-      effort: this.system.effort, strain: this.system.strain.value,
-      hp: this.system.hp, level: this.system.level, frail: this.system.frail
-    });
+    let result = { strain: before.strain, hp: before.hp };
+    for (let i = 0; i < nights; i++) {
+      result = nightsRest({
+        effort: this.system.effort, strain: result.strain,
+        hp: { value: result.hp, max: this.system.hp.max }, level: this.system.level, frail: this.system.frail
+      });
+    }
     const update = { ...this.#effortUpdate(e => ({ ...e, scene: 0, day: 0 })), "system.strain.value": result.strain, "system.hp.value": result.hp };
     if (this.type === "character") update["system.spellsCast"] = result.spellsCast;
     await this.update(update);
+    if (silent) {
+      Hooks.callAll("wwn.rest", { actor: this, party: true, nights });
+      return null;
+    }
     return postNotice({
       actor: this, label: game.i18n.localize("WWN.Rest.night"),
       lines: [

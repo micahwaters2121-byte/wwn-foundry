@@ -1,0 +1,55 @@
+<section class="calendar-body">
+  <div class="calendar-month">
+    <header class="month-nav">
+      <button type="button" class="icon-button" data-action="month" data-delta="-1" aria-label="{{localize 'WWN.Calendar.previous'}}"><i class="fa-solid fa-chevron-left"></i></button>
+      <h2>{{heading}}</h2>
+      <button type="button" class="icon-button" data-action="month" data-delta="1" aria-label="{{localize 'WWN.Calendar.next'}}"><i class="fa-solid fa-chevron-right"></i></button>
+      <button type="button" class="today" data-action="today">{{localize "WWN.Calendar.today"}}</button>
+    </header>
+    <div class="month-grid" style="--columns: {{columns}}">
+      {{#each weekdays}}<span class="weekday" data-tooltip="{{name}}">{{short}}</span>{{/each}}
+      {{#each weeks}}{{#each this}}
+      {{#if this}}
+      <button type="button" class="day{{#if isToday}} today{{/if}}{{#if isPicked}} picked{{/if}}{{#if past}} past{{/if}}" data-action="pickDay" data-index="{{index}}">
+        <span class="number">{{day}}</span>
+        {{#if weather}}<i class="{{weather.icon}}" data-tooltip="{{weather.label}}, {{weather.temp}}"></i>{{/if}}
+        {{#if notes}}<span class="note-count" data-tooltip="{{localize 'WWN.Calendar.notes'}}">{{notes}}</span>{{/if}}
+      </button>
+      {{else}}<span class="day blank"></span>{{/if}}
+      {{/each}}{{/each}}
+    </div>
+    {{#if isGM}}
+    <footer class="calendar-tools">
+      <label>{{localize "WWN.Calendar.advance"}} <input type="number" name="amount" value="{{typed.amount}}" step="1"></label>
+      <select name="unit" aria-label="{{localize 'WWN.Calendar.advance'}}">{{selectOptions units selected=typed.unit localize=true}}</select>
+      <button type="button" data-action="advance">{{localize "WWN.Calendar.advanceButton"}}</button>
+      <button type="button" data-action="setDate">{{localize "WWN.Calendar.setDate"}}</button>
+      <button type="button" class="icon-button" data-action="settings" data-tooltip="{{localize 'WWN.Calendar.settings'}}" aria-label="{{localize 'WWN.Calendar.settings'}}"><i class="fa-solid fa-gear"></i></button>
+    </footer>
+    {{/if}}
+  </div>
+  <aside class="day-panel">
+    <h3>{{picked.label}}</h3>
+    <p class="hint">{{picked.season}}{{#if picked.isToday}}{{#if picked.season}}, {{/if}}{{time}}{{/if}}</p>
+    {{#if picked.weather}}<p class="day-weather"><i class="{{picked.weather.icon}}"></i> {{picked.weather.label}}, {{picked.weather.temp}}</p>
+    {{#if picked.weather.foul}}<p class="hint">{{localize "WWN.Weather.foulHint"}}</p>{{/if}}{{/if}}
+    {{#if isGM}}
+    <div class="weather-tools">
+      <select name="weather" aria-label="{{localize 'WWN.Weather.title'}}">{{#unless picked.weatherKey}}<option value="" selected>{{localize "WWN.Weather.none"}}</option>{{/unless}}{{selectOptions conditions selected=picked.weatherKey localize=true}}</select>
+      <button type="button" data-action="reroll" data-tooltip="{{localize 'WWN.Weather.reroll'}}" aria-label="{{localize 'WWN.Weather.reroll'}}"><i class="fa-solid fa-dice"></i></button>
+    </div>
+    {{/if}}
+    <h4>{{localize "WWN.Calendar.notes"}}</h4>
+    <ul class="note-list">
+      {{#each picked.notes}}<li>{{#if secret}}<i class="fa-solid fa-eye-slash" data-tooltip="{{localize 'WWN.Calendar.gmOnly'}}"></i>{{/if}}<span>{{text}}</span>{{#if ../isGM}}<a data-action="deleteNote" data-note="{{id}}" aria-label="{{localize 'WWN.Calendar.deleteNote'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}</li>
+      {{else}}<li class="empty">{{localize "WWN.Calendar.noNotes"}}</li>{{/each}}
+    </ul>
+    {{#if isGM}}
+    <textarea name="noteText" rows="2" placeholder="{{localize 'WWN.Calendar.notePlaceholder'}}">{{typed.noteText}}</textarea>
+    <div class="note-tools">
+      <label><input type="checkbox" name="noteSecret" checked> {{localize "WWN.Calendar.gmOnly"}}</label>
+      <button type="button" data-action="addNote">{{localize "WWN.Calendar.addNote"}}</button>
+    </div>
+    {{/if}}
+  </aside>
+</section>
