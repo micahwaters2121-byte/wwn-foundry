@@ -1,0 +1,17 @@
+<div class="legate-panel">
+  {{#if system.legate.active}}
+  <h3 class="section-title"><span class="title"><i class="fa-solid fa-crown"></i> {{localize "WWN.Legate.label"}}</span></h3>
+  <div class="legate-row">
+    <label class="pill">{{localize "WWN.Legate.xp"}} <input type="number" name="system.legate.xp" value="{{system.legate.xp}}" min="0"></label>
+    <span class="pill">{{localize "WWN.Legate.effort"}} <strong>{{system.legate.effort}}</strong></span>
+    {{#if system.legate.writPicks}}<span class="pill over">{{localize "WWN.Legate.picksLeft" count=system.legate.writPicks}}</span>{{/if}}
+  </div>
+  <div class="legate-buttons">
+    {{#each legateBuys}}
+    <button type="button" data-action="legateBuy" data-purchase="{{id}}" {{#unless affordable}}disabled{{/unless}}>{{localize label}} <span class="cost">{{cost}}</span></button>
+    {{/each}}
+  </div>
+  {{else if isGM}}
+  <button type="button" class="legate-become" data-action="becomeLegate"><i class="fa-solid fa-crown"></i> {{localize "WWN.Legate.become"}}</button>
+  {{/if}}
+</div>

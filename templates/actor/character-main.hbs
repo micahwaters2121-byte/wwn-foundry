@@ -47,6 +47,7 @@
         {{#each foci}}
         <li class="item-row" data-item-id="{{id}}">
           <a class="item-name" data-action="toggleSummary">{{name}}</a>
+          {{#if (lookup @root.focusNeedsPick id)}}<a class="tag warn" data-action="itemEdit" data-tooltip="{{localize 'WWN.Focus.pickModifierHint'}}">{{localize "WWN.Focus.pickModifier"}}</a>{{/if}}
           <span class="col strong">{{system.level}}</span>
           <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
           {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
@@ -61,6 +62,14 @@
           <a class="item-name" data-action="itemEdit">{{name}}</a>
           {{#if system.partial}}<span class="tag">{{localize "WWN.Class.partial"}}</span>{{/if}}
           <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        </li>
+        {{/each}}
+        {{#each heroics}}
+        <li class="item-row" data-item-id="{{id}}">
+          <a class="item-name" data-action="toggleSummary">{{name}}</a>
+          <span class="tag">{{localize "WWN.Heroic.tag"}}</span>
+          <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
         </li>
         {{/each}}
         {{#each features}}

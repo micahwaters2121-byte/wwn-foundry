@@ -18,17 +18,25 @@ export const CASTING_TABLES = {
     maxLevel: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4],
     cast: [1, 1, 2, 2, 2, 3, 3, 4, 4, 5],
     prepared: [3, 4, 5, 6, 8, 9, 10, 12, 13, 15]
+  },
+  // Heroic Mage (Deluxe p.357), used in place of the others.
+  heroic: {
+    maxLevel: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5],
+    cast: [2, 2, 4, 4, 6, 6, 8, 8, 10, 12],
+    prepared: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14]
   }
 };
 
 /**
  * Which table a character's classes use: a full spellcaster, one partial
- * spellcaster, or two partial spellcasters. Null when nobody casts spells.
+ * spellcaster, or two partial spellcasters; Heroic Mages use their own table.
+ * Null when nobody casts spells.
  * @param {Array<{partial:boolean, spellcaster:boolean}>} classes
  */
-export function castingTable(classes) {
+export function castingTable(classes, { heroicMage = false } = {}) {
   const casters = classes.filter(c => c.spellcaster);
   if (!casters.length) return null;
+  if (heroicMage) return "heroic";
   if (casters.some(c => !c.partial)) return "full";
   return casters.length >= 2 ? "dual" : "partial";
 }

@@ -38,10 +38,13 @@ export function systemStrainMax(conScore) {
  * Armor Class. Body armor (or 10 with none) and a shield do not stack: the
  * better of the two sets the base, and a shield adds +1 when the armor is
  * already as good or better than the shield. Dexterity modifier then applies.
+ * natural is an innate AC used when it beats the armor worn.
  * @param {{armor?: number|null, shield?: number|null, dexMod: number, bonus?: number}} opts
  */
-export function armorClass({ armor = null, shield = null, dexMod, bonus = 0 }) {
-  const body = armor ?? 10;
+export function armorClass({ armor = null, shield = null, dexMod, bonus = 0, natural = null, armorBonus = 0 }) {
+  let body = armor ?? 10;
+  // Innate AC (Impervious Defense, Lizardmen) replaces worse armor; better armor may get a bonus.
+  if (natural != null) body = armor != null && armor > natural ? armor + armorBonus : natural;
   let base = body;
   if (shield != null) base = shield > body ? shield : body + 1;
   return base + dexMod + bonus;
