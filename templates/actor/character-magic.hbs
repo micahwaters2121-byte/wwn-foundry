@@ -1,14 +1,17 @@
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="magic">
-  <div class="effort-panel">
+  {{#each effortPools}}
+  <div class="effort-panel" data-pool="{{key}}">
     <div class="effort-total" data-tooltip="{{localize 'WWN.Effort.available'}}">
-      <span class="big">{{system.effort.available}}</span><span class="of">/ {{system.effort.max}}</span>
-      <span class="badge-caption">{{localize "WWN.Effort.label"}}</span>
+      <span class="big">{{available}}</span><span class="of">/ {{max}}</span>
+      <span class="badge-caption">{{#if label}}{{label}}{{else}}{{localize "WWN.Effort.label"}}{{/if}}</span>
     </div>
-    <label class="effort-slot">{{localize "WWN.Effort.scene"}} <input type="number" name="system.effort.scene" value="{{system.effort.scene}}" min="0"></label>
-    <label class="effort-slot">{{localize "WWN.Effort.day"}} <input type="number" name="system.effort.day" value="{{system.effort.day}}" min="0"></label>
-    <label class="effort-slot">{{localize "WWN.Effort.indefinite"}} <input type="number" name="system.effort.indefinite" value="{{system.effort.indefinite}}" min="0">
-      {{#if system.effort.indefinite}}<a data-action="reclaimEffort" data-tooltip="{{localize 'WWN.Effort.reclaim'}}"><i class="fa-solid fa-hand-holding"></i></a>{{/if}}</label>
+    <label class="effort-slot">{{localize "WWN.Effort.scene"}} <input type="number" name="{{path}}.scene" value="{{scene}}" min="0"></label>
+    <label class="effort-slot">{{localize "WWN.Effort.day"}} <input type="number" name="{{path}}.day" value="{{day}}" min="0"></label>
+    <label class="effort-slot">{{localize "WWN.Effort.indefinite"}} <input type="number" name="{{path}}.indefinite" value="{{indefinite}}" min="0">
+      {{#if indefinite}}<a data-action="reclaimEffort" data-pool="{{key}}" data-tooltip="{{localize 'WWN.Effort.reclaim'}}"><i class="fa-solid fa-hand-holding"></i></a>{{/if}}</label>
   </div>
+  {{/each}}
+  {{#if showLegate}}{{> "systems/wwn-auto/templates/actor/legate-panel.hbs"}}{{/if}}
   {{#if system.casting}}
   <div class="casting-panel">
     <div class="effort-total" data-tooltip="{{localize 'WWN.Spell.castsToday'}}">
@@ -20,26 +23,28 @@
     <label class="effort-slot">{{localize "WWN.Spell.castToday"}} <input type="number" name="system.spellsCast" value="{{system.spellsCast}}" min="0"></label>
   </div>
   {{/if}}
+  <button type="button" class="open-book" data-action="openSpellBook">
+    <i class="fa-solid fa-book-open"></i> {{localize "WWN.Book.open"}}
+    <span class="hint">{{localize "WWN.Book.known" n=knownSpells}}</span>
+  </button>
   {{> "systems/wwn-auto/templates/actor/sheet-search.hbs"}}
   <div class="item-section">
-    <h3 class="section-title"><span class="title">{{localize "WWN.Section.spells"}} <span class="count">{{spells.length}}</span></span>
-      <span class="col">{{localize "WWN.Level"}}</span><span class="col wide">{{localize "WWN.Spell.prepared"}}</span>
-      <span class="col controls"><a class="add" data-action="itemCreate" data-type="spell"><i class="fa-solid fa-plus"></i></a></span></h3>
+    <h3 class="section-title"><span class="title">{{localize "WWN.Book.preparedSpells"}} <span class="count">{{spells.length}}</span></span>
+      <span class="col">{{localize "WWN.Level"}}</span>
+      <span class="col controls"></span></h3>
     <ol class="item-list">
       {{#each spells}}
       <li class="item-row" data-item-id="{{id}}">
         <img class="item-img rollable" src="{{img}}" alt="" data-action="castSpell" data-tooltip="{{localize 'WWN.Spell.cast'}}">
         <a class="item-name" data-action="toggleSummary">{{name}}</a>
         <span class="col strong">{{system.level}}</span>
-        <span class="col wide"><a data-action="togglePrepared" data-tooltip="{{localize 'WWN.Spell.togglePrepared'}}">{{#if system.prepared}}<i class="fa-solid fa-book-open gold"></i>{{else}}<i class="fa-regular fa-circle"></i>{{/if}}</a></span>
         <span class="item-controls">
           <a data-action="castSpell" data-tooltip="{{localize 'WWN.Spell.cast'}}"><i class="fa-solid fa-wand-sparkles"></i></a>
           <a data-action="itemEdit" data-tooltip="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a>
-          <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
         </span>
         {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
       </li>
-      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+      {{else}}<li class="empty">{{localize "WWN.Book.nonePrepared"}}</li>{{/each}}
     </ol>
   </div>
   <div class="item-section">

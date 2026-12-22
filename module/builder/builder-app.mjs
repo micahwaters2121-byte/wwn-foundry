@@ -10,8 +10,12 @@ import {
 } from "../rules/builder.mjs";
 import { attributeModifier } from "../rules/attributes.mjs";
 import {
-  activeSteps, baseAttributes, finalAttributes, initialState, resolveSkills, statResults, stepErrors
+  activeSteps, baseAttributes, finalAttributes, finalModifiers, focusModifierPending, heroicFrayChoice,
+  initialState, resolveSkills, statResults, stepErrors
 } from "./state.mjs";
+import { modifierOptions } from "../rules/attributes.mjs";
+import { dieHardHp, focusLevels } from "../rules/foci.mjs";
+import { HEROIC_HP_BONUS, HEROIC_KINDS, frayKinds, heroicClassLimit } from "../rules/heroic.mjs";
 import { itemInfo } from "./info.mjs";
 import { gatherNameTables, rollName } from "./names.mjs";
 import { allowedFoci, enabledOrigins } from "./origins.mjs";
@@ -21,7 +25,7 @@ const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applicat
 const INDEX_FIELDS = [
   "system.partial", "system.archetype", "system.spellcaster", "system.tradition",
   "system.combat", "system.bonusSkill", "system.level", "system.artTradition", "system.grantedArts", "system.artPicks",
-  "system.contents", "system.silver", "system.cost", "system.origin"
+  "system.contents", "system.silver", "system.cost", "system.origin", "system.category", "system.kind", "system.modifiers"
 ];
 
 /** Every Item of a type in the world and in Item compendiums the user can see. */
@@ -89,13 +93,13 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
 
   async #loadContent() {
     if (this.content) return this.content;
-    const [backgrounds, classes, foci, spells, arts, skills] = await Promise.all(
-      ["background", "class", "focus", "spell", "art", "skill"].map(t => gatherItems(t))
+    const [backgrounds, classes, foci, spells, arts, skills, heroics] = await Promise.all(
+      ["background", "class", "focus", "spell", "art", "skill", "heroic"].map(t => gatherItems(t))
     );
     const nameTables = await gatherNameTables();
     const [packages, weapons, armor, gear] = await Promise.all(["package", "weapon", "armor", "gear"].map(t => gatherItems(t)));
     const shop = [...weapons, ...armor, ...gear].filter(i => Number(i.system?.cost) > 0);
-    this.content = { backgrounds, classes, foci, spells, arts, skills, nameTables, packages, shop };
+    this.content = { backgrounds, classes, foci, spells, arts, skills, heroics, nameTables, packages, shop };
     return this.content;
   }
 
@@ -153,7 +157,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const errors = stepErrors(s.step, s, errorCtx).map(e => game.i18n.localize(e));
     const final = finalAttributes(s);
     const summary = classSummary(s.classes);
-    const focusAvail = startingFocusPicks(s.classes);
+    const focusAvail = startingFocusPicks(s.classes, { heroic: s.heroic });
+    const heroicOn = game.settings.get("wwn-auto", "heroicClasses");
+    const hpOpts = this.#hpOptions();
     const resolved = resolveSkills(s, this.#allSkills, COMBAT_SKILLS);
     const stepIndex = steps.indexOf(s.step);
 
@@ -211,7 +217,32 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
       focusTotal: focusLevelsAvailable(focusAvail),
       focusSpent: s.foci.reduce((n, f) => n + f.levels, 0),
       foci: allowedFoci(content.foci, enabledOrigins()).filter(f => !s.foci.some(x => x.uuid === f.uuid)),
-      chosenFoci: s.foci.map((f, i) => ({ ...f, index: i })),
+      chosenFoci: s.foci.map((f, i) => ({
+        ...f, index: i,
+        pending: focusModifierPending(f),
+        modifierPicks: (f.modifiers ?? []).map((e, j) => {
+          const options = modifierOptions(e.options);
+          if (options.length < 2 && !e.optional) return null;
+          return {
+            entry: j,
+            label: game.i18n.format(e.value > 0 ? "WWN.Focus.modUp" : "WWN.Focus.modDown", { value: Math.abs(e.value) }),
+            choices: [
+              { key: "", label: game.i18n.localize(e.optional ? "WWN.Focus.modSkip" : "WWN.Focus.modUnpicked"), selected: !f.modChoices?.[j] },
+              ...options.map(k => ({ key: k, label: game.i18n.localize(CONFIG.WWN.attributes[k]), selected: f.modChoices?.[j] === k }))
+            ]
+          };
+        }).filter(Boolean)
+      })),
+      heroicOn,
+      heroicKinds: [{ key: "", label: game.i18n.localize("WWN.Heroic.ordinary"), selected: !s.heroic },
+        ...HEROIC_KINDS.map(k => ({ key: k, label: game.i18n.localize(`WWN.Heroic.name.${k}`), selected: s.heroic === k }))],
+      heroicHint: s.heroic ? game.i18n.localize(`WWN.Heroic.hint.${s.heroic}`) : "",
+      heroicFrays: s.heroic === "adventurer" ? frayKinds("adventurer", s.classes).map(k => ({
+        key: k, label: game.i18n.localize(`WWN.Heroic.fray.${k}`), selected: s.heroicFray === k
+      })) : [],
+      heroicSkillChoices: s.heroic === "expert"
+        ? this.#allSkills.filter(n => !["punch", "shoot", "stab", "magic"].includes(n.toLowerCase())).map(n => ({ key: n, label: n, selected: s.heroicSkill === n }))
+        : [],
       skills: resolved.skills.map(k => ({ ...k, uuid: skillUuid(k.name) })),
       pendingSkills: resolved.pending.map(p => ({
         ...p,
@@ -230,7 +261,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
         };
       }).filter(g => g.needed > 0),
       grantedArts: summary.grantedArts,
-      hpFormula: final && s.classes.length ? hitPointFormula(1, s.classes, final.con) : "",
+      hpFormula: final && s.classes.length ? hitPointFormula(1, s.classes, final.con, hpOpts) : "",
       silverFormula: STARTING_SILVER_FORMULA,
       noContent: !content.backgrounds.length && !content.classes.length,
       allowMaxHp: game.settings.get("wwn-auto", "maxHpFirstLevel"),
@@ -275,6 +306,27 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     if (data.shopFilter !== undefined) this.shopFilter = data.shopFilter;
     if (data.nameKind !== undefined) this.nameKind = data.nameKind;
     if (data.goal !== undefined) s.goal = data.goal;
+    if (data.heroic !== undefined && data.heroic !== s.heroic) {
+      s.heroic = data.heroic;
+      s.heroicFray = "";
+      s.heroicSkill = "";
+      s.classes = [];
+      s.foci = [];
+      s.spells = [];
+      s.arts = [];
+      s.hp = null;
+    }
+    if (data.heroicFray !== undefined) s.heroicFray = data.heroicFray;
+    if (data.heroicSkill !== undefined) s.heroicSkill = data.heroicSkill;
+    if (data.focusMod) {
+      for (const [i, picks] of Object.entries(data.focusMod)) {
+        const focus = s.foci[i];
+        if (!focus) continue;
+        focus.modChoices ??= [];
+        for (const [j, value] of Object.entries(picks)) focus.modChoices[Number(j)] = value;
+      }
+      s.hp = null;
+    }
     this.render();
   }
 
@@ -419,8 +471,9 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
         spellcaster: doc.system.spellcaster, tradition: doc.system.tradition, bonusSkill: doc.system.bonusSkill,
         artTradition: doc.system.artTradition, grantedArts: doc.system.grantedArts, artPicks: doc.system.artPicks
       };
+      if (s.heroic) s.classes = heroicClassPick(s.classes, entry, s.heroic);
       // Picking a full class replaces everything; partials stack up to two.
-      if (!entry.partial) s.classes = [entry];
+      else if (!entry.partial) s.classes = [entry];
       else s.classes = [...s.classes.filter(c => c.partial), entry].slice(-2);
     }
     s.foci = [];
@@ -434,7 +487,10 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
     const uuid = target.closest("[data-uuid]").dataset.uuid;
     const doc = await fromUuid(uuid);
     if (!doc) return;
-    this.build.foci.push({ uuid, name: doc.name, combat: doc.system.combat, bonusSkill: doc.system.bonusSkill, levels: 1 });
+    this.build.foci.push({
+      uuid, name: doc.name, combat: doc.system.combat, bonusSkill: doc.system.bonusSkill, levels: 1,
+      modifiers: doc.system.toObject?.().modifiers ?? doc.system.modifiers ?? [], modChoices: []
+    });
     this.render();
   }
 
@@ -473,7 +529,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   static async #onRollHp() {
     const final = finalAttributes(this.build);
     if (!final || !this.build.classes.length) return;
-    const roll = await new Roll(hitPointFormula(1, this.build.classes, final.con)).evaluate();
+    const roll = await new Roll(hitPointFormula(1, this.build.classes, final.con, this.#hpOptions())).evaluate();
     this.build.hp = startingHp(roll.total);
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -486,9 +542,15 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
   static async #onMaxHp() {
     const final = finalAttributes(this.build);
     if (!final || !this.build.classes.length || !game.settings.get("wwn-auto", "maxHpFirstLevel")) return;
-    const roll = await new Roll(hitPointFormula(1, this.build.classes, final.con)).evaluate({ maximize: true });
+    const roll = await new Roll(hitPointFormula(1, this.build.classes, final.con, this.#hpOptions())).evaluate({ maximize: true });
     this.build.hp = startingHp(roll.total);
     this.render();
+  }
+
+  /** Hit point options: origin foci's Constitution changes and Heroic Resilience. */
+  #hpOptions() {
+    const dieHard = dieHardHp(focusLevels(this.build.foci), 1);
+    return { conMod: finalModifiers(this.build)?.con ?? null, bonus: (this.build.heroic ? HEROIC_HP_BONUS : 0) + dieHard };
   }
 
   static #onShowInfo(event, target) {
@@ -581,7 +643,15 @@ export async function applyBuild(actor, state, allSkills) {
   const items = [];
   if (state.background) items.push(await itemData(state.background.uuid));
   for (const c of state.classes) items.push(await itemData(c.uuid));
-  for (const f of state.foci) items.push(await itemData(f.uuid, { system: { level: f.levels } }));
+  state.foci.forEach((f, i) => { f.skill = state.skillChoices[`focus${i}`] ?? (/\bor\b|any/i.test(f.bonusSkill ?? "") ? "" : f.bonusSkill ?? ""); });
+  for (const f of state.foci) items.push(await itemData(f.uuid, { system: { level: f.levels, modChoices: f.modChoices ?? [], skill: f.skill } }));
+  if (state.heroic) {
+    const heroics = await gatherItems("heroic");
+    const match = heroics.find(h => h.system?.kind === state.heroic);
+    const overrides = { system: { kind: state.heroic, fray: heroicFrayChoice(state) ?? "", heroicSkill: state.heroicSkill } };
+    items.push(match ? await itemData(match.uuid, overrides)
+      : { name: game.i18n.localize(`WWN.Heroic.name.${state.heroic}`), type: "heroic", ...overrides });
+  }
   for (const sp of state.spells) items.push(await itemData(sp.uuid));
   // Arts every class gains, found by name in its art list, then the picked ones.
   const artDocs = await gatherItems("art");
@@ -593,6 +663,12 @@ export async function applyBuild(actor, state, allSkills) {
     }
   }
   for (const art of state.arts ?? []) items.push(await itemData(art.uuid));
+  // Heroic Skill: the Heroic Expert's pick is set to level-4.
+  if (state.heroic === "expert" && state.heroicSkill) {
+    const existing = skills.find(k => k.name.toLowerCase() === state.heroicSkill.toLowerCase());
+    if (existing) existing.level = 4;
+    else skills.push({ name: state.heroicSkill, level: 4 });
+  }
   for (const skill of skills) {
     const match = skillDocs.find(d => d.name.toLowerCase() === skill.name.toLowerCase());
     if (match) items.push(await itemData(match.uuid, { system: { level: skill.level } }));
@@ -608,7 +684,7 @@ export async function applyBuild(actor, state, allSkills) {
   items.push(...gearItems);
 
   // Replace earlier class/background/focus/skill/spell/art items; keep gear.
-  const replaced = ["background", "class", "focus", "skill", "spell", "art"];
+  const replaced = ["background", "class", "focus", "skill", "spell", "art", "heroic"];
   const old = actor.items.filter(i => replaced.includes(i.type)).map(i => i.id);
   if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
 
@@ -624,4 +700,18 @@ export async function applyBuild(actor, state, allSkills) {
   });
   await actor.createEmbeddedDocuments("Item", items.filter(Boolean));
   Hooks.callAll("wwn.characterBuilt", actor, state);
+}
+
+/**
+ * Add a class to a heroic build: Warriors and Experts take one full class;
+ * Mages and Adventurers take one full and one partial, or three partials.
+ */
+function heroicClassPick(current, entry, kind) {
+  const limit = heroicClassLimit(kind);
+  if (limit.total === 1) return [entry];
+  const full = current.filter(c => !c.partial);
+  const partial = current.filter(c => c.partial);
+  if (!entry.partial) return [entry, ...partial.slice(-1)];
+  if (full.length) return [...full, entry];
+  return [...partial, entry].slice(-limit.partial);
 }

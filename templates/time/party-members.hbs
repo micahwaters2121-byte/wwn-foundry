@@ -1,0 +1,24 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="members">
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Party.tab.members"}} <span class="count">{{members.length}}</span></span>
+      <span class="col wide">{{localize "WWN.HP"}}</span><span class="col">{{localize "WWN.Strain"}}</span><span class="col">{{localize "WWN.Move"}}</span>
+      <span class="col controls">{{#if isGM}}<a data-action="addPlayers" data-tooltip="{{localize 'WWN.Party.addPlayers'}}" aria-label="{{localize 'WWN.Party.addPlayers'}}"><i class="fa-solid fa-user-plus"></i></a>{{/if}}</span></h3>
+    <ol class="item-list">
+      {{#each members}}
+      <li class="item-row" data-uuid="{{uuid}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="openMember">{{name}}{{#if classes}} <span class="hint">{{classes}}</span>{{/if}}{{#if privation}} <span class="privation">{{privation}}</span>{{/if}}</a>
+        {{#each lights}}<i class="fa-solid fa-fire lit" data-tooltip="{{label}}: {{text}}"></i>{{/each}}
+        <span class="col wide hp-cell"><span>{{hp.value}} / {{hp.max}}</span><span class="bar"><span class="fill hp" style="width: {{hpPct}}%"></span></span></span>
+        <span class="col">{{#if strain}}{{strain.value}}/{{strain.max}}{{/if}}</span>
+        <span class="col">{{#if move}}{{move}}'{{/if}}</span>
+        <span class="item-controls">{{#if ../editable}}<a data-action="removeMember" data-tooltip="{{localize 'WWN.Party.remove'}}" aria-label="{{localize 'WWN.Party.remove'}}"><i class="fa-solid fa-user-minus"></i></a>{{/if}}</span>
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Party.empty"}}</li>{{/each}}
+    </ol>
+  </div>
+  <div class="field-grid panel solo">
+    <label>{{localize "WWN.Party.followers"}} <input type="number" name="system.followers" value="{{system.followers}}" min="0" step="1"></label>
+    <p class="hint">{{localize "WWN.Party.followersHint"}}</p>
+  </div>
+</section>

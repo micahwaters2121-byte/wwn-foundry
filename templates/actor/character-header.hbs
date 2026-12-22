@@ -20,6 +20,7 @@
       <div class="header-buttons">
         {{#if editable}}<button type="button" class="icon-button builder-button {{#if canLevelUp}}glow{{/if}}" data-action="openAdvancement" data-tooltip="{{#if canLevelUp}}{{localize 'WWN.Advance.ready'}}{{else}}{{localize 'WWN.Advance.title'}}{{/if}}"><i class="fa-solid fa-arrow-up-right-dots"></i>{{#if hasPoints}}<span class="dot"></span>{{/if}}</button>
         <button type="button" class="icon-button builder-button" data-action="openBuilder" data-tooltip="{{localize 'WWN.Builder.title'}}"><i class="fa-solid fa-hat-wizard"></i></button>
+        {{#if hasPolyhedron}}<button type="button" class="icon-button" data-action="diceStyle" data-tooltip="{{localize 'WWN.Dice.style'}}"><i class="fa-solid fa-dice-d20"></i></button>{{/if}}
         <span class="button-gap"></span>
         <button type="button" class="icon-button" data-action="endScene" data-tooltip="{{localize 'WWN.Rest.endScene'}}"><i class="fa-solid fa-hourglass-end"></i></button>
         <button type="button" class="icon-button" data-action="rest" data-tooltip="{{localize 'WWN.Rest.night'}}"><i class="fa-solid fa-bed"></i></button>
@@ -31,6 +32,7 @@
       </div>
     </div>
     <div class="subtitle">
+      {{#each heroics}}<a class="sub-item class-link heroic" data-item-id="{{id}}" data-action="itemEdit">{{name}}</a>{{/each}}
       {{#each classes}}<a class="sub-item class-link" data-item-id="{{id}}" data-action="itemEdit">{{name}}</a>{{/each}}
       {{#if system.details.background}}<span class="sub-item">{{system.details.background}}</span>{{/if}}
       <span class="sub-item">{{localize "WWN.Move"}} <strong>{{system.encumbrance.move}}'</strong></span>
@@ -43,7 +45,7 @@
         <span class="badge-caption">{{localize "WWN.AC"}}</span>
       </div>
       {{#each attributes}}
-      <div class="attribute" data-tooltip="{{localize label}}">
+      <div class="attribute{{#if modChange}} mod-changed{{/if}}" data-tooltip="{{localize label}}{{#if modChange}} ({{localize 'WWN.Focus.modChanged'}} {{numberFormat modChange sign=true}}){{/if}}">
         <div class="hex">
           <span class="attr-label">{{localize abbr}}</span>
           <span class="attr-mod">{{numberFormat mod sign=true}}</span>

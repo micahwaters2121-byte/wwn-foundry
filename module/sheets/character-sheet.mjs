@@ -2,7 +2,13 @@ import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 import { WwnCharacterBuilder } from "../builder/builder-app.mjs";
 import { WwnAdvancement, xpTrack } from "../builder/advancement-app.mjs";
 import { canLevelUp } from "../rules/advancement.mjs";
+import { bindLists } from "../character/journal.mjs";
+import { hireActor } from "../character/hirelings.mjs";
+import { TOOL_ACTIONS, TOOL_CONTROLS, TOOL_PARTS, TOOL_TABS, toolContext } from "../character/sheet.mjs";
 import { ACTION_TYPES, COMBAT_ACTIONS, COMBAT_ICONS, runCombatAction } from "../combat/actions.mjs";
+import { modifierOptions } from "../rules/attributes.mjs";
+import { determinationFormula, frayFormula, legateCost } from "../rules/heroic.mjs";
+import { archetypesOf, becomeLegate, heroicDetermination, heroicFray, legatePurchase, legatesEnabled } from "../heroic.mjs";
 
 const T = "systems/wwn-auto/templates/actor";
 
@@ -11,7 +17,9 @@ export class WwnCharacterSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["character"],
     position: { width: 760, height: 860 },
+    window: { controls: TOOL_CONTROLS },
     actions: {
+      ...TOOL_ACTIONS,
       rollSkill: WwnCharacterSheet.#onRollSkill,
       rollAttack: WwnCharacterSheet.#onRollAttack,
       setLocation: WwnCharacterSheet.#onSetLocation,
@@ -19,12 +27,14 @@ export class WwnCharacterSheet extends WwnActorSheet {
       castSpell: WwnCharacterSheet.#onCastSpell,
       combatAction: WwnCharacterSheet.#onCombatAction,
       toggleFrail: WwnCharacterSheet.#onToggleFrail,
-      togglePrepared: WwnCharacterSheet.#onTogglePrepared,
       reclaimEffort: WwnCharacterSheet.#onReclaimEffort,
       endScene: WwnCharacterSheet.#onEndScene,
       rest: WwnCharacterSheet.#onRest,
       openBuilder: WwnCharacterSheet.#onOpenBuilder,
-      openAdvancement: WwnCharacterSheet.#onOpenAdvancement
+      openAdvancement: WwnCharacterSheet.#onOpenAdvancement,
+      heroicAction: WwnCharacterSheet.#onHeroicAction,
+      becomeLegate: WwnCharacterSheet.#onBecomeLegate,
+      legateBuy: WwnCharacterSheet.#onLegateBuy
     }
   };
 
@@ -36,6 +46,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     magic: { template: `${T}/character-magic.hbs`, scrollable: [""] },
     combat: { template: `${T}/character-combat.hbs`, scrollable: [""] },
     effects: { template: `${T}/character-effects.hbs`, scrollable: [""] },
+    ...TOOL_PARTS,
     biography: { template: `${T}/character-biography.hbs`, scrollable: [""] }
   };
 
@@ -47,6 +58,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
         { id: "inventory", icon: "fa-solid fa-sack" },
         { id: "magic", icon: "fa-solid fa-wand-sparkles" },
         { id: "effects", icon: "fa-solid fa-bolt" },
+        ...TOOL_TABS,
         { id: "biography", icon: "fa-solid fa-feather" }
       ],
       initial: "main",
@@ -57,7 +69,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
   /** Characters with no spellcasting or Effort class, spells or arts don't need the Magic tab. */
   get hasMagic() {
     const items = this.document.items;
-    return !!this.document.system.casting
+    return !!this.document.system.casting || this.document.system.legate?.active
+      || (legatesEnabled() && game.user.isGM && items.some(i => i.type === "class"))
       || items.some(i => i.type === "spell" || i.type === "art" || (i.type === "class" && (i.system.spellcaster || i.system.effortSkill)));
   }
 
@@ -80,7 +93,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
     const ofType = (...types) => items.filter(i => types.includes(i.type));
 
     context.attributes = Object.entries(CONFIG.WWN.attributes).map(([key, label]) => ({
-      key, label, abbr: `WWN.AttributeAbbr.${key}`, value: context.system.attributes[key].value, mod: context.system.attributes[key].mod
+      key, label, abbr: `WWN.AttributeAbbr.${key}`, value: context.system.attributes[key].value, mod: context.system.attributes[key].mod,
+      modChange: context.system.attributes[key].modChange
     }));
     context.saves = Object.entries(CONFIG.WWN.saves).map(([key, label]) => ({
       key, label, value: context.system.saves[key]
@@ -89,12 +103,37 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.foci = ofType("focus");
     context.classes = ofType("class");
     context.features = ofType("feature");
+    context.heroics = ofType("heroic");
+    // Origin foci with an attribute modifier still to pick.
+    context.focusNeedsPick = Object.fromEntries(context.foci.map(f => [f.id, focusNeedsPick(f.system)]));
+    // Effort pools, each with the form path its Committed Effort is stored at.
+    context.effortPools = (context.system.effortPools ?? []).map(p => ({
+      ...p, path: p.key === "general" ? "system.effort" : `system.effort.pools.${p.key}`
+    }));
+    if (!context.effortPools.length && !context.system.effort.auto) {
+      context.effortPools = [{ key: "general", label: "", max: 0, scene: 0, day: 0, indefinite: 0, available: 0, path: "system.effort" }];
+    }
+    context.isGM = game.user.isGM;
+    context.showLegate = legatesEnabled() && (context.system.legate.active || game.user.isGM);
+    if (context.system.legate.active) {
+      const legate = context.system.legate;
+      const archetypes = archetypesOf(this.document);
+      context.legateBuys = ["writ", "effort", "skills", "focus"].map(id => {
+        const cost = id === "writ"
+          ? (legate.writPicks ? 0 : legateCost("writ", { inClass: archetypes.length > 0 }))
+          : legateCost(id, { pool: legate.effort });
+        return { id, label: `WWN.Legate.buy.${id}`, cost: id === "writ" && !legate.writPicks ? `${cost}+` : cost, affordable: legate.xp >= cost };
+      });
+    }
+    context.heroicActions = heroicActions(context.system, this._expanded);
     context.weapons = ofType("weapon").map(w => ({ item: w, ...this.document.attackParts(w) }));
     const physical = ofType("weapon", "armor", "gear");
     context.readied = physical.filter(i => i.system.location === "readied");
     context.stowed = physical.filter(i => i.system.location === "stowed");
     context.elsewhere = physical.filter(i => i.system.location === "other");
-    context.spells = ofType("spell");
+    // Spells are prepared in the spell book; the sheet lists only the ones ready to cast.
+    context.spells = ofType("spell").filter(s => s.system.prepared);
+    Object.assign(context, await toolContext(this));
     context.arts = ofType("art");
     const enc = context.system.encumbrance;
     context.encPct = {
@@ -150,6 +189,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   async _onRender(context, options) {
     await super._onRender(context, options);
+    bindLists(this);
     const select = this.element.querySelector(".combat-weapon-select");
     select?.addEventListener("change", event => {
       event.stopPropagation();
@@ -160,6 +200,11 @@ export class WwnCharacterSheet extends WwnActorSheet {
       event.stopPropagation();
       this._combatInMelee = melee.checked;
     });
+  }
+
+  /** A creature dropped on the sheet joins as a hireling. */
+  async _onDropActor(event, actor) {
+    return this.document.isOwner ? hireActor(this.document, actor) : null;
   }
 
   static #onCombatAction(event, target) {
@@ -175,13 +220,23 @@ export class WwnCharacterSheet extends WwnActorSheet {
     return this.document.update({ "system.frail": !this.document.system.frail });
   }
 
-  static #onTogglePrepared(event, target) {
-    const spell = this._itemFromEvent(target);
-    return spell?.update({ "system.prepared": !spell.system.prepared });
+  static #onReclaimEffort(event, target) {
+    return this.document.reclaimEffort(target.dataset.pool);
   }
 
-  static #onReclaimEffort() {
-    return this.document.reclaimEffort();
+  static #onHeroicAction(event, target) {
+    const id = target.dataset.heroic;
+    if (id === "fray") return heroicFray(this.document);
+    if (id === "determination") return heroicDetermination(this.document);
+    return null;
+  }
+
+  static #onBecomeLegate() {
+    return becomeLegate(this.document);
+  }
+
+  static #onLegateBuy(event, target) {
+    return legatePurchase(this.document, target.dataset.purchase);
   }
 
   static #onEndScene() {
@@ -211,4 +266,32 @@ export class WwnCharacterSheet extends WwnActorSheet {
     return item.update({ "system.location": location });
   }
 
+}
+
+/** Whether a focus has a modifier entry still waiting for its owner's pick. */
+function focusNeedsPick(system) {
+  return (system.modifiers ?? []).some((e, i) => {
+    if (e.optional) return false;
+    const options = modifierOptions(e.options);
+    return options.length > 1 && !options.includes(system.modChoices?.[i]);
+  });
+}
+
+/** Heroic Fray and Heroic Determination rows for the Combat tab. */
+function heroicActions(system, expanded) {
+  if (!system.heroic) return [];
+  const level = system.level;
+  const rows = [];
+  const fray = system.heroic.fray;
+  rows.push({
+    id: "fray", img: "icons/svg/sword.svg", type: "WWN.Combat.type.onTurn",
+    name: fray ? `${game.i18n.localize(`WWN.Heroic.fray.${fray}`)} (${frayFormula(fray, level)})` : game.i18n.localize("WWN.Heroic.frayName"),
+    desc: game.i18n.localize(fray ? `WWN.Heroic.frayText.${fray}` : "WWN.Heroic.pickFray")
+  });
+  rows.push({
+    id: "determination", img: "icons/svg/heal.svg", type: "WWN.Combat.type.onTurn",
+    name: `${game.i18n.localize("WWN.Heroic.determination")} (${determinationFormula(level)})`,
+    desc: game.i18n.localize("WWN.Heroic.determinationText")
+  });
+  return rows.map(r => ({ ...r, open: expanded?.has(`heroic-${r.id}`) }));
 }

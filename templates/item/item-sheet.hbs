@@ -35,6 +35,27 @@
         <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="2"></label>
         <label class="check"><input type="checkbox" name="system.combat" {{checked system.combat}}> {{localize "WWN.Focus.combat"}}</label>
         <label class="wide">{{localize "WWN.Focus.bonusSkill"}} <input type="text" name="system.bonusSkill" value="{{system.bonusSkill}}"></label>
+        <fieldset class="wide focus-modifiers"><legend>{{localize "WWN.Focus.modifiers"}}
+          <a class="add" data-action="addModifier" data-tooltip="{{localize 'WWN.Focus.addModifier'}}"><i class="fa-solid fa-plus"></i></a></legend>
+          {{#each modifierRows}}
+          <div class="modifier-row">
+            <label>{{localize "WWN.Focus.modPick"}}
+              <select name="system.modChoices.{{index}}">{{selectOptions choices selected=chosen localize=true}}</select></label>
+            <label data-tooltip="{{localize 'WWN.Focus.modOptionsHint'}}">{{localize "WWN.Focus.modOptions"}} <input type="text" name="system.modifiers.{{index}}.options" value="{{options}}"></label>
+            <label>{{localize "WWN.Focus.modValue"}} <input type="number" name="system.modifiers.{{index}}.value" value="{{value}}"></label>
+            <label data-tooltip="{{localize 'WWN.Focus.modLimitHint'}}">{{localize "WWN.Focus.modLimit"}} <input type="number" name="system.modifiers.{{index}}.limit" value="{{limit}}"></label>
+            <label class="check"><input type="checkbox" name="system.modifiers.{{index}}.optional" {{checked optional}}> {{localize "WWN.Focus.modOptional"}}</label>
+            <a data-action="removeModifier" data-index="{{index}}"><i class="fa-solid fa-trash"></i></a>
+          </div>
+          {{else}}<p class="hint">{{localize "WWN.Focus.noModifiers"}}</p>{{/each}}
+        </fieldset>
+      {{/if}}
+      {{#if isType.heroic}}
+        <label>{{localize "WWN.Heroic.kindLabel"}}
+          <select name="system.kind">{{selectOptions heroicKinds selected=system.kind localize=true}}</select></label>
+        <label>{{localize "WWN.Heroic.frayLabel"}}
+          <select name="system.fray">{{selectOptions heroicFrays selected=system.fray localize=true}}</select></label>
+        <label class="wide">{{localize "WWN.Heroic.skill"}} <input type="text" name="system.heroicSkill" value="{{system.heroicSkill}}"></label>
       {{/if}}
       {{#if isType.class}}
         <label>{{localize "WWN.Class.hitDie"}} <input type="text" name="system.hitDie" value="{{system.hitDie}}"></label>
@@ -78,6 +99,8 @@
         <label>{{localize "WWN.Tradition"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>
         <label>{{localize "WWN.Effort.label"}}
           <select name="system.effort">{{selectOptions config.effortCosts selected=system.effort localize=true}}</select></label>
+        <label data-tooltip="{{localize 'WWN.Legate.categoryHint'}}">{{localize "WWN.Legate.categoryLabel"}}
+          <select name="system.category">{{selectOptions writCategories selected=system.category localize=true}}</select></label>
       {{/if}}
       {{#if animatable}}
         <fieldset class="wide animation-fields"><legend><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "WWN.Animation.label"}}</legend>

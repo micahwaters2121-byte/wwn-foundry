@@ -19,6 +19,8 @@
   "styles": [
     "styles/wwn.css",
     "styles/gm-tools.css",
+    "styles/character-tools.css",
+    "styles/time.css",
     "styles/wwn-integrations.css"
   ],
   "languages": [
@@ -31,13 +33,24 @@
       "lang": "en",
       "name": "English",
       "path": "lang/gm/en.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en-character.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en-time.json"
     }
   ],
   "documentTypes": {
     "Actor": {
       "character": {
         "htmlFields": [
-          "details.biography"
+          "details.biography",
+          "journal.notes"
         ]
       },
       "npc": {
@@ -49,6 +62,11 @@
         "htmlFields": [
           "notes",
           "goal.description"
+        ]
+      },
+      "party": {
+        "htmlFields": [
+          "notes"
         ]
       }
     },
@@ -121,6 +139,11 @@
         ]
       },
       "factionGoal": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "heroic": {
         "htmlFields": [
           "description"
         ]

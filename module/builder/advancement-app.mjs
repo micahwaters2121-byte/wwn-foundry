@@ -6,6 +6,8 @@ import {
   attributeBoostCost, canLevelUp, focusSkillGrant, gainsFocus, payFor, skillPointsGained,
   skillRaiseCost, xpForLevel
 } from "../rules/advancement.mjs";
+import { HEROIC_HP_BONUS } from "../rules/heroic.mjs";
+import { dieHardHp, focusLevels } from "../rules/foci.mjs";
 import { artList, bonusSkillOptions, classSummary, hitPointFormula, levelUpHp, levelUpMagic, skillKey } from "../rules/builder.mjs";
 import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import { gatherItems } from "./builder-app.mjs";
@@ -132,7 +134,10 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!canLevelUp(sys.level, sys.xp, xpTrack())) return;
     const level = sys.level + 1;
     const classes = actorClasses(actor);
-    const roll = await new Roll(hitPointFormula(level, classes, sys.attributes.con.value)).evaluate();
+    // Origin foci can change the Constitution modifier; Heroic Resilience adds 12 to every roll (p.357).
+    const roll = await new Roll(hitPointFormula(level, classes, sys.attributes.con.value, {
+      conMod: sys.attributes.con.mod, bonus: (sys.heroic ? HEROIC_HP_BONUS : 0) + dieHardHp(sys.foci, level)
+    })).evaluate();
     const hp = levelUpHp(sys.hp.max, roll.total);
     const gained = skillPointsGained(classSummary(classes).expert);
     const focus = gainsFocus(level) ? 1 : 0;
@@ -292,9 +297,15 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
       if (!data) return;
       delete data._id;
       data.system.level = 1;
-      await actor.createEmbeddedDocuments("Item", [data]);
+      const [created] = await actor.createEmbeddedDocuments("Item", [data]);
       // A bonus skill from a Focus taken after creation counts as 3 skill points on it.
-      if (data.system.bonusSkill) await this.#grantFocusSkill(data.system.bonusSkill);
+      if (data.system.bonusSkill) {
+        const skill = await this.#grantFocusSkill(data.system.bonusSkill);
+        if (skill) await created?.update({ "system.skill": skill });
+      }
+      // Die Hard is retroactive: two maximum hit points per level already gained.
+      const hp = dieHardHp(focusLevels([data]), actor.system.level);
+      if (hp) await actor.update({ "system.hp.max": actor.system.hp.max + hp, "system.hp.value": actor.system.hp.value + hp });
     }
     await actor.update({ "system.advancement.focusPicks": actor.system.advancement.focusPicks - 1 });
     this.render();
@@ -312,7 +323,7 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
         rejectClose: false,
         ok: { callback: (event, button) => button.form.elements.skill.value }
       });
-      if (!name) return;
+      if (!name) return null;
     }
     const skill = this.actor.items.find(i => i.type === "skill" && skillKey(i.name) === skillKey(name));
     const { level, credit } = focusSkillGrant(skill?.system.level ?? -1);
@@ -321,5 +332,6 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     if (credit) {
       await this.actor.update({ "system.advancement.skillPoints": this.actor.system.advancement.skillPoints + credit });
     }
+    return name;
   }
 }

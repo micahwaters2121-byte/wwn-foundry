@@ -24,11 +24,16 @@ import { registerOrigins } from "./builder/origins.mjs";
 import { registerMigrations } from "./migrations.mjs";
 import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 import { GM_PARTIALS, registerGmTools } from "./gm/register.mjs";
+import { registerCharacterTools } from "./character/index.mjs";
+import { registerTime } from "./time/_module.mjs";
+import { registerHeroicSettings } from "./heroic.mjs";
+import { registerCheckCards } from "./combat/check-card.mjs";
 
 const PARTIALS = [
   "systems/wwn-auto/templates/actor/inventory-list.hbs",
   "systems/wwn-auto/templates/actor/sheet-search.hbs",
   "systems/wwn-auto/templates/actor/item-summary.hbs",
+  "systems/wwn-auto/templates/actor/legate-panel.hbs",
   ...GM_PARTIALS
 ];
 
@@ -51,7 +56,11 @@ Hooks.once("init", async () => {
   registerOrigins();
   registerMigrations();
   registerAdvancementSettings();
+  registerCharacterTools();
+  registerHeroicSettings();
+  registerCheckCards();
   CONFIG.Actor.documentClass = WwnActor;
+  registerTime();
 
   Object.assign(CONFIG.Actor.dataModels, {
     character: models.CharacterData,
@@ -68,7 +77,8 @@ Hooks.once("init", async () => {
     art: models.ArtData,
     feature: models.FeatureData,
     background: models.BackgroundData,
-    package: models.PackageData
+    package: models.PackageData,
+    heroic: models.HeroicData
   });
 
   const { DocumentSheetConfig } = foundry.applications.apps;
