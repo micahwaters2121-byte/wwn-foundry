@@ -90,7 +90,7 @@ export function planCustom({ days = WEEK, difficulty = null, skill = "Craft", co
 
 /**
  * Does a modification suit an item? `applies` lists what it goes on: weapon,
- * melee, ranged (thrown or projectile), projectile, armor, shield or gear.
+ * melee, ranged (thrown or projectile), thrown, projectile, armor, shield or gear.
  * Without a list, its bonuses say whether it is for weapons or armor.
  */
 export function modificationFits(mod, item) {
@@ -103,9 +103,11 @@ export function modificationFits(mod, item) {
   const s = item.system ?? {};
   const kinds = [item.type];
   if (item.type === "weapon") {
-    if (s.skill === "shoot") kinds.push("projectile");
-    else kinds.push("melee");
-    if (s.skill === "shoot" || s.range?.max > 0) kinds.push("ranged");
+    if (s.skill === "shoot") kinds.push("projectile", "ranged");
+    else {
+      kinds.push("melee");
+      if (s.range?.max > 0) kinds.push("thrown", "ranged");
+    }
   }
   // A shield is not a suit of armor.
   if (item.type === "armor" && s.category === "shield") kinds[0] = "shield";

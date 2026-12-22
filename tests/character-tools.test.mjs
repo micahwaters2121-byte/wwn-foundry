@@ -146,6 +146,7 @@ describe("modifications fit their items", () => {
   it("by the listed kinds", () => {
     expect(fits({ applies: ["projectile"] }, bow, spear, sword, shirt)).toEqual([true, false, false, false]);
     expect(fits({ applies: ["ranged"] }, bow, spear, sword)).toEqual([true, true, false]);
+    expect(fits({ applies: ["thrown"] }, bow, spear, sword)).toEqual([false, true, false]);
     expect(fits({ applies: ["melee"] }, bow, spear, sword)).toEqual([false, true, true]);
     expect(fits({ applies: ["armor"] }, shirt, shield)).toEqual([true, false]);
   });
