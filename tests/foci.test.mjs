@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  attackAdjustments, dieHardHp, focusKey, focusLevels, initiativeAdjustments, killingBlow, magicSaveBonus,
+  attackAdjustments, dieHardHp, focusSaveBonuses, focusKey, focusLevels, initiativeAdjustments, killingBlow, magicSaveBonus,
   naturalArmor, polymathLevel, skillDice
 } from "../module/rules/foci.mjs";
 import { armorClass } from "../module/rules/derived.mjs";
@@ -51,5 +51,7 @@ describe("foci that change rolls", () => {
     expect(initiativeAdjustments({ alert: 2 })).toEqual({ die: "2d8kh", sideBonus: 1, first: 50 });
     expect(magicSaveBonus({ "origin-dwarf": 1 })).toBe(2);
     expect(dieHardHp({ "die-hard": 1 }, 4)).toBe(8);
+    expect(dieHardHp({ "die-hard": 1, "origin-dwarf": 1 }, 2)).toBe(6);
+    expect(focusSaveBonuses({ "origin-houri": 1 })).toEqual({ mental: -2 });
   });
 });

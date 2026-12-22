@@ -1,7 +1,7 @@
 import { int, pool, str } from "./fields.mjs";
 import { classEffortMax, effortAvailable, effortPoolKey, effortPools } from "../rules/checks.mjs";
 import { applyModifierChanges, resolveModifierEntries } from "../rules/attributes.mjs";
-import { focusLevels, naturalArmor } from "../rules/foci.mjs";
+import { focusLevels, focusSaveBonuses, naturalArmor } from "../rules/foci.mjs";
 import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
@@ -93,7 +93,8 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     const heroic = ofType("heroic")[0];
     this.heroic = heroic ? { kind: heroic.system.kind, fray: heroic.system.fray || (heroic.system.kind === "adventurer" ? "" : heroic.system.kind), id: heroic.id } : null;
 
-    this.saves = savingThrows(this.level, mods, this.bonuses.saves);
+    const fociSaves = focusSaveBonuses(this.foci);
+    this.saves = savingThrows(this.level, mods, { ...this.bonuses.saves, mental: this.bonuses.saves.mental + fociSaves.mental });
     this.strain.max = systemStrainMax(scores.con);
     // Effort: one pool per tradition (p.63), plus Legate Effort. With none of those,
     // the hand-set pool on the sheet stands.

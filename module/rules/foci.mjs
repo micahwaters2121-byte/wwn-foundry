@@ -132,7 +132,15 @@ export function magicSaveBonus(foci = {}) {
   return foci.nullifier || foci["origin-dwarf"] ? 2 : 0;
 }
 
-/** Die Hard: two extra maximum hit points per level. */
+/** Extra maximum hit points per level: Die Hard +2, and the Dwarf origin's +1 to each hit die. */
 export function dieHardHp(foci = {}, levels = 1) {
-  return foci["die-hard"] ? 2 * levels : 0;
+  return ((foci["die-hard"] ? 2 : 0) + (foci["origin-dwarf"] ? 1 : 0)) * levels;
+}
+
+/** Origins whose nature costs them -2 on Mental saving throws (Halfmen, Houri, Drudges). */
+const MENTAL_PENALTY = ["origin-halfman", "origin-houri", "origin-drudge"];
+
+/** Save bonuses from foci, in the form of system.bonuses.saves (negative is a penalty). */
+export function focusSaveBonuses(foci = {}) {
+  return { mental: MENTAL_PENALTY.some(k => foci[k]) ? -2 : 0 };
 }
