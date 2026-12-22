@@ -156,3 +156,8 @@
 .wwn-auto.party [data-region] .go { flex: none; width: auto; height: 22px; min-height: 0; line-height: 1; }
 .wwn-auto.party [data-region] .col.controls { width: 40px; }
 .wwn-auto.party [data-action="addRegion"] { width: auto; margin-bottom: 8px; }
+/* Tabs scroll under a fixed header, as on the character sheet. */
+.wwn-auto.party .window-content { display: flex; flex-direction: column; overflow: hidden; }
+.wwn-auto.party .window-content > :not(section.tab) { flex: 0 0 auto; }
+.wwn-auto.party .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.wwn-auto.party .window-content > section.tab:not(.active) { display: none; }
