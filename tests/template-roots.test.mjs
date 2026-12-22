@@ -43,7 +43,10 @@ const PARTS = [
   "templates/time/party-regions.hbs",
   "templates/time/party-notes.hbs",
   "templates/builder/builder.hbs",
-  "templates/builder/advancement.hbs"
+  "templates/builder/advancement.hbs",
+  "templates/faction/sheet.hbs",
+  "templates/faction/turn.hbs",
+  "templates/gm/tools.hbs"
 ];
 
 describe("template parts", () => {

@@ -1,0 +1,194 @@
+<div class="builder-body">
+{{#if setup}}
+  <section class="builder-step">
+    <h2>{{localize "WWN.Faction.turn.number" number=number}}</h2>
+    <p class="hint">{{localize "WWN.Faction.turn.setupHint"}}</p>
+    <ol class="pick-list">
+      {{#each factions}}
+      <li><label class="pick-label"><input type="checkbox" name="faction" value="{{id}}" {{checked alive}}>
+        <img src="{{img}}" alt=""><span class="name">{{name}}</span></label></li>
+      {{else}}<li class="empty">{{localize "WWN.Faction.turn.noFactions"}}</li>{{/each}}
+    </ol>
+  </section>
+  <footer class="builder-footer"><span></span>
+    <button type="button" class="primary" data-action="startTurn" {{disabled (eq factions.length 0)}}><i class="fa-solid fa-dice-d8"></i> {{localize "WWN.Faction.turn.start"}}</button></footer>
+{{else}}
+  <div class="turn-columns">
+    <aside class="turn-order">
+      <h3>{{localize "WWN.Faction.turn.number" number=number}}</h3>
+      <ol>
+        {{#each order}}
+        <li class="{{#if current}}current{{/if}}{{#if done}} done{{/if}}">
+          <span class="init">{{initiative}}</span>
+          <a data-action="openSheet" data-id="{{id}}">{{name}}</a>
+          {{#if canRise}}<a data-action="moveUp" data-index="{{@index}}" data-tooltip="{{localize 'WWN.Faction.turn.moveUp'}}" aria-label="{{localize 'WWN.Faction.turn.moveUp'}}"><i class="fa-solid fa-arrow-up"></i></a>{{/if}}
+        </li>
+        {{/each}}
+      </ol>
+      {{#if log.length}}<h4>{{localize "WWN.Faction.turn.log"}}</h4>
+      <ul class="turn-log">{{#each log}}<li>{{text}}</li>{{/each}}</ul>{{/if}}
+      <button type="button" class="quiet" data-action="cancelTurn">{{localize "WWN.Faction.turn.cancel"}}</button>
+    </aside>
+    <div class="turn-main">
+    {{#if missing}}
+      <section class="builder-step"><p>{{localize "WWN.Faction.turn.goneHint"}}</p></section>
+    {{else}}
+      <header class="turn-header">
+        <img src="{{faction.img}}" alt="">
+        <h2>{{faction.name}}</h2>
+        <span class="pill">{{localize "WWN.Faction.stat.cunning"}} <strong>{{sys.cunning}}</strong></span>
+        <span class="pill">{{localize "WWN.Faction.stat.force"}} <strong>{{sys.force}}</strong></span>
+        <span class="pill">{{localize "WWN.Faction.stat.wealth"}} <strong>{{sys.wealth}}</strong></span>
+        <span class="pill">{{localize "WWN.HP"}} <strong>{{sys.hp.value}}/{{sys.hp.max}}</strong></span>
+        <span class="pill treasure">{{localize "WWN.Faction.treasure"}}
+          <a data-action="treasure" data-amount="-1" aria-label="{{localize 'WWN.Faction.turn.less'}}"><i class="fa-solid fa-minus"></i></a>
+          <strong>{{sys.treasure}}</strong>
+          <a data-action="treasure" data-amount="1" aria-label="{{localize 'WWN.Faction.turn.more'}}"><i class="fa-solid fa-plus"></i></a></span>
+      </header>
+      <nav class="builder-steps">
+        {{#each steps}}<a class="builder-step-link{{#if active}} active{{/if}}{{#if done}} done{{/if}}{{#if skipped}} unreachable{{/if}}"
+          {{#unless skipped}}data-action="goStep" data-step="{{id}}"{{/unless}}>{{localize label}}</a>{{/each}}
+      </nav>
+      <section class="builder-step">
+        {{#if paralysed}}<p class="notice">{{localize "WWN.Faction.turn.paralysed"}}</p>{{/if}}
+        {{#if contest}}
+        <div class="contest">
+          <h3>{{localize "WWN.Faction.turn.contest" rival=contest.rival location=contest.location}}</h3>
+          {{#if contest.attackers.length}}{{> "systems/wwn-auto/templates/faction/attack-form.hbs" contest}}{{/if}}
+          <div class="choice-row">
+            {{#if contest.attackers.length}}<button type="button" class="primary" data-action="contestAttack">{{localize "WWN.Faction.action.attack"}}</button>{{/if}}
+            <button type="button" data-action="contestPass">{{localize "WWN.Faction.turn.contestPass"}}</button>
+          </div>
+        </div>
+        {{else}}
+
+        {{#if upkeep}}
+        <table class="builder-table">
+          <tbody>
+            <tr><th>{{localize "WWN.Faction.income"}}</th><td>+{{upkeep.income}}</td></tr>
+            {{#each upkeep.upkeepAssets}}<tr><th>{{name}}</th><td>-{{upkeep}}</td></tr>{{/each}}
+            {{#if upkeep.due.excess}}<tr><th>{{localize "WWN.Faction.excess"}}</th><td>-{{upkeep.due.excess}}</td></tr>{{/if}}
+            {{#unless progress.collected}}<tr class="total"><th>{{localize "WWN.Faction.treasureAfter"}}</th><td>{{upkeep.after}}</td></tr>{{/unless}}
+          </tbody>
+        </table>
+        {{#if progress.collected}}<p class="hint"><i class="fa-solid fa-check gold"></i> {{localize "WWN.Faction.turn.collected"}}</p>
+        {{else}}
+          {{#if upkeep.unpaid}}<p class="builder-error">{{localize "WWN.Faction.turn.unpaid" amount=upkeep.unpaid}}</p>{{/if}}
+          <div class="choice-row"><button type="button" class="primary" data-action="collect"><i class="fa-solid fa-coins"></i> {{localize "WWN.Faction.turn.collect"}}</button></div>
+        {{/if}}
+        {{#if upkeep.losable.length}}
+          <p class="builder-error">{{localize "WWN.Faction.turn.mustLose" count=upkeep.mustLose}}</p>
+          <ol class="pick-list">{{#each upkeep.losable}}<li><span class="name">{{name}}</span><span class="source">{{localize category}}</span>
+            <button type="button" data-action="loseAsset" data-id="{{id}}">{{localize "WWN.Faction.turn.lose"}}</button></li>{{/each}}</ol>
+        {{/if}}
+        {{/if}}
+
+        {{#if abilities}}
+        <p class="hint">{{localize "WWN.Faction.turn.abilitiesHint"}}</p>
+        <datalist id="wwn-faction-places">{{#each abilities.places}}<option value="{{this}}"></option>{{/each}}</datalist>
+        {{#each abilities.assets}}
+        <article class="ability{{#if used}} used{{/if}}">
+          <header><img src="{{img}}" alt=""><strong>{{name}}</strong>
+            <label>{{localize "WWN.Faction.location"}} <input type="text" list="wwn-faction-places" value="{{location}}" data-asset-location="{{id}}"></label>
+            <button type="button" data-action="toggleStealth" data-id="{{id}}" aria-pressed="{{stealth}}">{{localize (ifThen stealth "WWN.Faction.reveal" "WWN.Faction.stealth")}}</button>
+            <button type="button" data-action="useAbility" data-id="{{id}}" {{disabled used}}>{{#if used}}{{localize "WWN.Faction.turn.used"}}{{else}}{{localize "WWN.Faction.turn.use"}}{{#if cost}} (-{{cost}}){{/if}}{{/if}}</button>
+          </header>
+          <div class="ability-text">{{{description}}}</div>
+        </article>
+        {{else}}<p class="hint">{{localize "WWN.Faction.turn.noAbilities"}}</p>{{/each}}
+        {{#if abilities.canExpand}}
+          <h3>{{localize "WWN.Faction.turn.freeExpand"}}</h3>
+          {{> "systems/wwn-auto/templates/faction/expand-form.hbs" abilities free="true"}}
+        {{/if}}
+        {{/if}}
+
+        {{#if action}}
+        <div class="action-choices">
+          {{#each action.choices}}<button type="button" class="{{#if selected}}selected{{/if}}" data-action="pickAction" data-id="{{id}}" {{disabled locked}}
+            data-tooltip="{{localize hint}}">{{localize label}}</button>{{/each}}
+        </div>
+        {{#if action.chosen}}
+        {{#each action.choices}}{{#if selected}}<p class="hint">{{localize hint}}</p>{{/if}}{{/each}}
+        {{#if action.is_attack}}
+          {{#if action.attackers.length}}
+          {{> "systems/wwn-auto/templates/faction/attack-form.hbs" action}}
+          {{#if action.canReroll}}<label class="check"><input type="checkbox" name="reroll"> {{localize "WWN.Faction.turn.reroll"}}</label>{{/if}}
+          <div class="choice-row"><button type="button" class="primary" data-action="attack" {{disabled (eq action.targets.length 0)}}>{{localize "WWN.Faction.turn.rollAttack"}}</button></div>
+          {{else}}<p>{{localize "WWN.Faction.turn.noAttackers"}}</p>{{/if}}
+        {{/if}}
+        {{#if action.is_move}}
+          <datalist id="wwn-faction-places">{{#each action.places}}<option value="{{this}}"></option>{{/each}}</datalist>
+          <ol class="pick-list">{{#each action.assets}}<li><span class="name">{{name}}</span>{{#if subtle}}<span class="tag">{{localize "WWN.Faction.subtle"}}</span>{{/if}}
+            <input type="text" list="wwn-faction-places" value="{{location}}" data-asset-location="{{id}}" aria-label="{{localize 'WWN.Faction.location'}}"></li>{{/each}}</ol>
+        {{/if}}
+        {{#if action.is_repair}}
+          <ol class="pick-list">
+            <li><span class="name">{{faction.name}}</span><span class="source">{{sys.hp.value}}/{{sys.hp.max}}</span>
+              <button type="button" data-action="repairFaction" {{disabled (not action.self.can)}}>{{localize "WWN.Faction.turn.repairFor" heals=action.self.heals cost=1}}</button></li>
+            {{#each action.assets}}<li><span class="name">{{name}}</span><span class="source">{{hp.value}}/{{hp.max}}</span>
+              <button type="button" data-action="repair" data-id="{{id}}" {{disabled (not can)}}>{{localize "WWN.Faction.turn.repairFor" heals=heals cost=cost}}</button></li>{{/each}}
+          </ol>
+        {{/if}}
+        {{#if action.is_expand}}
+          {{#if action.expanded}}<p class="hint"><i class="fa-solid fa-check gold"></i> {{localize "WWN.Faction.turn.expanded"}}</p>
+          {{else}}{{> "systems/wwn-auto/templates/faction/expand-form.hbs" action free="false"}}{{/if}}
+        {{/if}}
+        {{#if action.is_create}}
+          {{#if action.created}}<p class="hint"><i class="fa-solid fa-check gold"></i> {{localize "WWN.Faction.turn.bought"}}</p>
+          {{else if (not action.hasCatalogue)}}<p class="notice">{{localize "WWN.Faction.turn.noCatalogue"}}</p>
+          {{else if (not action.bases.length)}}<p class="notice">{{localize "WWN.Faction.turn.noBases"}}</p>
+          {{else}}
+          <div class="choice-row">
+            <label>{{localize "WWN.Faction.location"}} <select name="buyLocation">{{#each action.bases}}<option value="{{this}}">{{this}}</option>{{/each}}</select></label>
+            <input type="search" data-choice="assetSearch" value="{{action.assetSearch}}" placeholder="{{localize 'WWN.Search'}}">
+          </div>
+          <ol class="pick-list catalogue">{{#each action.catalogue}}<li class="{{#unless ok}}dim{{/unless}}"><span class="name">{{name}}</span>
+            <span class="source">{{localize category}} {{rating}}{{#if needsMagic}}, {{localize "WWN.Faction.magic"}}: {{localize magic}}{{/if}}{{#if hp}}, {{hp}} {{localize "WWN.HP"}}{{/if}}{{#if reasonLabel}}. {{localize reasonLabel}}{{/if}}</span>
+            <button type="button" data-action="buy" data-uuid="{{uuid}}" {{disabled (not ok)}}>{{localize "WWN.Faction.turn.buyFor" cost=cost}}</button></li>{{/each}}</ol>
+          {{/if}}
+        {{/if}}
+        {{#if action.is_hide}}
+          {{#if action.canHide}}
+          <ol class="pick-list">{{#each action.assets}}<li><span class="name">{{name}}</span><span class="source">{{location}}{{#if blocked}} {{localize "WWN.Faction.turn.rivalBase"}}{{/if}}</span>
+            <button type="button" data-action="hide" data-id="{{id}}" {{disabled (not can)}}>{{localize "WWN.Faction.turn.hideFor"}}</button></li>{{/each}}</ol>
+          {{else}}<p class="notice">{{localize "WWN.Faction.turn.cunningTooLow"}}</p>{{/if}}
+        {{/if}}
+        {{#if action.is_sell}}
+          <ol class="pick-list">{{#each action.assets}}<li><span class="name">{{name}}</span>
+            <button type="button" data-action="sell" data-id="{{id}}">{{localize "WWN.Faction.turn.sellFor" value=value}}</button></li>{{/each}}</ol>
+        {{/if}}
+        {{/if}}
+        {{/if}}
+
+        {{#if goal}}
+        {{#if goal.hasGoal}}
+          <h3>{{sys.goal.name}}</h3>
+          <div class="goal-text">{{{sys.goal.description}}}</div>
+          <div class="bar"><div class="fill" style="width: {{goal.percent}}%"></div></div>
+          <div class="choice-row">
+            <label>{{localize "WWN.Faction.progress"}} <input type="number" min="0" value="{{sys.goal.progress}}" data-goal-field="progress"></label>
+            <label>{{localize "WWN.Faction.target"}} <input type="number" min="1" value="{{sys.goal.target}}" data-goal-field="target"></label>
+            <label>{{localize "WWN.Faction.difficulty"}} <input type="number" min="0" value="{{sys.goal.difficulty}}" data-goal-field="difficulty"></label>
+          </div>
+          <div class="choice-row">
+            <button type="button" class="{{#if goal.reached}}primary{{/if}}" data-action="goalDone">{{localize "WWN.Faction.turn.goalDone" xp=sys.goal.difficulty}}</button>
+            <button type="button" data-action="goalDrop" data-tooltip="{{localize 'WWN.Faction.turn.goalDropHint'}}">{{localize "WWN.Faction.turn.goalDrop"}}</button>
+          </div>
+        {{else if goal.goals.length}}
+          <div class="choice-row"><label>{{localize "WWN.Faction.turn.newGoal"}} <select name="newGoal">{{#each goal.goals}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select></label>
+            <button type="button" class="primary" data-action="goalAdopt">{{localize "WWN.Faction.turn.adopt"}}</button></div>
+        {{else}}<p class="notice">{{localize "WWN.Faction.turn.noGoals"}}</p>{{/if}}
+        <h3>{{localize "WWN.Faction.turn.spendXp" xp=sys.xp}}</h3>
+        <div class="choice-row">
+          {{#each goal.stats}}<button type="button" data-action="raise" data-stat="{{key}}" {{disabled (not can)}}>{{localize label}} {{value}}{{#unless max}}: {{localize "WWN.Faction.turn.raiseFor" cost=cost}}{{/unless}}</button>{{/each}}
+        </div>
+        {{/if}}
+        {{/if}}
+      </section>
+    {{/if}}
+      <footer class="builder-footer"><span></span>
+        <button type="button" class="primary" data-action="nextStep">{{#if (or missing (eq step "goal"))}}{{#if last}}{{localize "WWN.Faction.turn.finish"}}{{else}}{{localize "WWN.Faction.turn.nextFaction"}}{{/if}}{{else}}{{localize "WWN.Builder.next"}}{{/if}}</button></footer>
+    </div>
+  </div>
+{{/if}}
+</div>

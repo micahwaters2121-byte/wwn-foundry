@@ -1,0 +1,7 @@
+{{#if sites.length}}
+<div class="choice-row">
+  <label>{{localize "WWN.Faction.location"}} <select name="expandSite">{{#each sites}}<option value="{{this}}">{{this}}</option>{{/each}}</select></label>
+  <label>{{localize "WWN.Faction.turn.baseHp"}} <input type="number" name="expandHp" min="1" max="{{maxBase}}" value="1"></label>
+  <button type="button" class="primary" data-action="expand" data-free="{{free}}" {{disabled (lt maxBase 1)}}>{{localize "WWN.Faction.action.expand"}}</button>
+</div>
+{{else}}<p class="notice">{{localize "WWN.Faction.turn.noSites"}}</p>{{/if}}

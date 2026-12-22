@@ -1,0 +1,146 @@
+<div class="builder-body">
+  <nav class="builder-steps gm-tabs">
+    {{#each tabs}}<a class="builder-step-link{{#if active}} active{{/if}}" data-action="openTab" data-tab="{{id}}"><i class="{{icon}}"></i> {{localize label}}</a>{{/each}}
+  </nav>
+
+  {{#if screen}}
+  <div class="gm-columns">
+    <aside class="gm-side screen-drop">
+      <ol class="screen-nav">
+        {{#each screen.pages}}<li class="{{#if active}}active{{/if}}"><a data-action="showPage" data-page="{{id}}">{{name}}</a>
+          {{#if pinned}}<a data-action="unpin" data-uuid="{{pinned}}" data-tooltip="{{localize 'WWN.GM.screen.unpin'}}" aria-label="{{localize 'WWN.GM.screen.unpin'}}"><i class="fa-solid fa-xmark"></i></a>{{/if}}</li>{{/each}}
+      </ol>
+      {{#if screen.tables.length}}
+      <h4>{{localize "WWN.GM.screen.tables"}}</h4>
+      <ol class="screen-nav">
+        {{#each screen.tables}}<li><a data-action="rollTable" data-uuid="{{uuid}}"><i class="fa-solid fa-dice-d20"></i> {{name}}</a>
+          {{#if pinned}}<a data-action="unpin" data-uuid="{{pinned}}" data-tooltip="{{localize 'WWN.GM.screen.unpin'}}" aria-label="{{localize 'WWN.GM.screen.unpin'}}"><i class="fa-solid fa-xmark"></i></a>{{/if}}
+          {{#if result}}<p class="screen-result">{{result}}</p>{{/if}}</li>{{/each}}
+      </ol>
+      {{/if}}
+      <p class="hint">{{localize "WWN.GM.screen.pinHint"}}</p>
+    </aside>
+    <section class="gm-main builder-step screen-page">
+      {{#if screen.checks}}
+        <h3>{{localize "WWN.GM.screen.skillChecks"}}</h3>
+        <p>{{localize "WWN.GM.screen.skillFormula"}}</p>
+        <ul class="plain">{{#each screen.difficulties}}<li>{{localize this}}</li>{{/each}}</ul>
+        <h3>{{localize "WWN.GM.screen.saves"}}</h3>
+        <p>{{localize "WWN.GM.screen.saveFormula"}}</p>
+        <ul class="plain">{{#each screen.saves}}<li>{{localize this}}</li>{{/each}}</ul>
+        <h3>{{localize "WWN.GM.screen.creatures"}}</h3>
+        <p>{{localize "WWN.GM.screen.creatureChecks"}}</p>
+      {{else if screen.combat}}
+        {{#each screen.actionGroups}}<h3>{{localize label}}</h3>
+        <dl class="action-ref">{{#each actions}}<dt>{{localize name}}</dt><dd>{{localize desc}}</dd>{{/each}}</dl>{{/each}}
+      {{else}}{{{screen.html}}}{{/if}}
+    </section>
+  </div>
+  {{/if}}
+
+  {{#if generate}}
+  <section class="gm-main builder-step">
+    <div class="action-choices">{{#each generate.kinds}}<button type="button" class="{{#if selected}}selected{{/if}}" data-action="pickKind" data-kind="{{kind}}">{{localize label}}</button>{{/each}}</div>
+    {{#if generate.available}}
+    <div class="choice-row">
+      {{#if generate.variants.length}}<label>{{localize "WWN.GM.generate.type"}} <select data-field="gen.variant">{{#each generate.variants}}<option value="{{this}}" {{#if (eq this ../generate.variant)}}selected{{/if}}>{{this}}</option>{{/each}}</select></label>{{/if}}
+      <label>{{localize "WWN.GM.name"}} <input type="text" data-field="gen.name" value="{{generate.name}}"></label>
+      {{#if (and generate.isNpc generate.cultures.length)}}
+      <label>{{localize "WWN.GM.generate.culture"}} <select data-field="gen.culture"><option value="">{{localize "WWN.GM.any"}}</option>{{#each generate.cultures}}<option value="{{this}}" {{#if (eq this ../generate.culture)}}selected{{/if}}>{{this}}</option>{{/each}}</select></label>
+      <button type="button" data-action="rollName"><i class="fa-solid fa-dice"></i> {{localize "WWN.Builder.rollName"}}</button>{{/if}}
+    </div>
+    {{> "systems/wwn-auto/templates/gm/sections.hbs" generate owner="gen"}}
+    {{else}}<p class="notice">{{localize "WWN.GM.noTables"}}</p>{{/if}}
+  </section>
+  <footer class="builder-footer">
+    <button type="button" data-action="generate" class="{{#unless generate.rows.length}}primary{{/unless}}" {{disabled (not generate.available)}}><i class="fa-solid fa-dice"></i> {{localize (ifThen generate.rows.length "WWN.GM.generate.again" "WWN.GM.generate.roll")}}</button>
+    {{#if generate.rows.length}}<span class="footer-group">{{#if generate.isNpc}}<button type="button" data-action="sendToNpc">{{localize "WWN.GM.generate.addStats"}}</button>{{/if}}
+      <button type="button" class="primary" data-action="saveJournal"><i class="fa-solid fa-book"></i> {{localize "WWN.GM.generate.save"}}</button></span>{{/if}}
+  </footer>
+  {{/if}}
+
+  {{#if treasure}}
+  <section class="gm-main builder-step">
+    {{#if treasure.noContent}}<p class="notice">{{localize "WWN.GM.treasure.noContent"}}</p>{{/if}}
+    <div class="field-grid">
+      {{#if treasure.sites.length}}<label>{{localize "WWN.GM.treasure.site"}} <select data-field="loot.site">{{#each treasure.sites}}<option value="{{this}}" {{#if (eq this ../treasure.site)}}selected{{/if}}>{{this}}</option>{{/each}}</select></label>{{/if}}
+      <label>{{localize "WWN.GM.treasure.formula"}} <input type="text" data-field="loot.formula" value="{{treasure.formula}}" placeholder="2d6 * 100"></label>
+      {{#if treasure.troves.length}}<label>{{localize "WWN.GM.treasure.trove"}} <select data-field="loot.trove">{{#each treasure.troves}}<option value="{{this}}" {{#if (eq this ../treasure.trove)}}selected{{/if}}>{{this}}</option>{{/each}}</select></label>{{/if}}
+      <label>{{localize "WWN.GM.treasure.count"}} <input type="text" data-field="loot.count" value="{{treasure.count}}" placeholder="1d3"></label>
+      <label>{{localize "WWN.GM.treasure.share"}} <select data-field="loot.share">{{selectOptions treasure.shares selected=treasure.share localize=true}}</select></label>
+      <label>{{localize "WWN.GM.treasure.grade"}} <select data-field="loot.grade">{{selectOptions treasure.grades selected=treasure.grade localize=true}}</select></label>
+    </div>
+    <label class="check"><input type="checkbox" data-field="loot.curses" {{checked treasure.curses}}> {{localize "WWN.GM.treasure.curses"}}</label>
+    <div class="choice-row">
+      <label>{{localize "WWN.GM.treasure.addOne"}} <select data-field="loot.category">{{selectOptions treasure.categories selected=treasure.category localize=true}}</select></label>
+      <button type="button" data-action="addMagic"><i class="fa-solid fa-plus"></i> {{localize "WWN.GM.treasure.add"}}</button>
+    </div>
+    {{#if treasure.result}}
+    <h3>{{localize "WWN.GM.treasure.total" total=treasure.total}}</h3>
+    <ol class="pick-list chosen">
+      <li><i class="fa-solid fa-coins gold"></i><span class="name">{{localize "WWN.GM.treasure.coin"}}</span><input type="number" min="0" data-field="loot.result.coin" value="{{treasure.result.coin}}" aria-label="{{localize 'WWN.GM.treasure.coin'}}"></li>
+      {{#each treasure.rows}}<li><img src="{{data.img}}" alt=""><span class="name">{{name}}{{#if detail}}<small>{{detail}}</small>{{/if}}{{#if curse}}<small class="warn">{{localize "WWN.GM.treasure.cursed" curse=curse.name}}</small>{{/if}}</span>
+        <span class="source">{{localize kindLabel}}{{#if value}}, {{valueText}} {{localize "WWN.GM.treasure.sp"}}{{/if}}</span>
+        <a data-action="dropLoot" data-id="{{id}}" data-tooltip="{{localize 'WWN.GM.generate.remove'}}" aria-label="{{localize 'WWN.GM.generate.remove'}}"><i class="fa-solid fa-xmark"></i></a></li>{{/each}}
+    </ol>
+    {{/if}}
+  </section>
+  <footer class="builder-footer">
+    <button type="button" class="{{#unless treasure.result}}primary{{/unless}}" data-action="rollTreasure"><i class="fa-solid fa-dice"></i> {{localize (ifThen treasure.result "WWN.GM.generate.again" "WWN.GM.treasure.roll")}}</button>
+    {{#if treasure.result}}<span class="footer-group"><input type="text" data-field="loot.name" value="{{treasure.name}}" placeholder="{{localize 'WWN.GM.treasure.defaultName'}}" aria-label="{{localize 'WWN.GM.name'}}">
+      <button type="button" class="primary" data-action="placeTreasure"><i class="fa-solid fa-sack"></i> {{localize "WWN.GM.treasure.place"}}</button></span>{{/if}}
+  </footer>
+  {{/if}}
+
+  {{#if npc}}
+  <section class="gm-main builder-step">
+    <div class="choice-row">
+      <label>{{localize "WWN.GM.name"}} <input type="text" data-field="npc.name" value="{{npc.name}}"></label>
+      <label>{{localize "WWN.GM.npc.template"}} <select data-field="npc.template"><option value="">{{localize "WWN.GM.npc.blank"}}</option>
+        {{#each npc.groups}}<optgroup label="{{label}}">{{#each templates}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>{{/each}}</select></label>
+      <label>{{localize "WWN.GM.npc.weapon"}} <select data-field="npc.weapon"><option value="">{{localize "WWN.GM.npc.noWeapon"}}</option>{{#each npc.weapons}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+    </div>
+    <div class="stat-grid">
+      <label>{{localize "WWN.NPC.hd"}} <input type="number" step="0.5" min="0.5" data-field="npc.stat.hd" value="{{npc.stat.hd}}"></label>
+      <label>{{localize "WWN.AC"}} <input type="number" data-field="npc.stat.ac" value="{{npc.stat.ac}}"></label>
+      <label>{{localize "WWN.AttackBonus"}} <input type="number" data-field="npc.stat.attackBonus" value="{{npc.stat.attackBonus}}"></label>
+      <label>{{localize "WWN.NPC.attacks"}} <input type="number" min="1" data-field="npc.stat.attacks" value="{{npc.stat.attacks}}"></label>
+      <label>{{localize "WWN.NPC.damage"}} <input type="text" data-field="npc.stat.damage" value="{{npc.stat.damage}}"></label>
+      <label>{{localize "WWN.Shock"}} <input type="text" data-field="npc.stat.shock" value="{{npc.stat.shock}}"></label>
+      <label>{{localize "WWN.Move"}} <input type="text" data-field="npc.stat.move" value="{{npc.stat.move}}"></label>
+      <label>{{localize "WWN.NPC.morale"}} <input type="number" min="2" max="12" data-field="npc.stat.morale" value="{{npc.stat.morale}}"></label>
+      <label>{{localize "WWN.NPC.instinct"}} <input type="number" min="0" max="10" data-field="npc.stat.instinct" value="{{npc.stat.instinct}}"></label>
+      <label>{{localize "WWN.NPC.skill"}} <input type="number" data-field="npc.stat.skill" value="{{npc.stat.skill}}"></label>
+      <label>{{localize "WWN.Save.label"}} <input type="number" min="2" data-field="npc.stat.save" value="{{npc.stat.save}}"></label>
+      <label>{{localize "WWN.NPC.creatureType"}} <input type="text" data-field="npc.stat.creatureType" value="{{npc.stat.creatureType}}"></label>
+    </div>
+    <p class="hint">{{localize "WWN.GM.npc.hdHint"}}</p>
+    <label class="check"><input type="checkbox" data-field="npc.rollHp" {{checked npc.rollHp}}> {{localize "WWN.GM.npc.rollHp"}} <span class="hint">{{npc.hpNote}}</span></label>
+    {{#if npc.hasDetails}}
+    <h3>{{localize "WWN.GM.npc.details"}}</h3>
+    <div class="choice-row">
+      <select data-field="npc.details" aria-label="{{localize 'WWN.GM.npc.details'}}">{{selectOptions npc.detailKinds selected=npc.details localize=true}}</select>
+      {{#if npc.variants.length}}<select data-field="npc.variant" aria-label="{{localize 'WWN.GM.generate.type'}}">{{#each npc.variants}}<option value="{{this}}" {{#if (eq this ../npc.variant)}}selected{{/if}}>{{this}}</option>{{/each}}</select>{{/if}}
+      <button type="button" data-action="rollDetails"><i class="fa-solid fa-dice"></i> {{localize "WWN.GM.npc.rollDetails"}}</button>
+    </div>
+    {{/if}}
+    {{> "systems/wwn-auto/templates/gm/sections.hbs" npc owner="npc"}}
+  </section>
+  <footer class="builder-footer"><span></span><button type="button" class="primary" data-action="createNpc"><i class="fa-solid fa-plus"></i> {{localize "WWN.GM.npc.create"}}</button></footer>
+  {{/if}}
+
+  {{#if factions}}
+  <section class="gm-main builder-step">
+    <p class="hint">{{localize "WWN.GM.factions.hint"}}</p>
+    <ol class="pick-list">
+      {{#each factions.factions}}<li data-action="openActor" data-id="{{id}}"><img src="{{img}}" alt=""><span class="name">{{name}}</span>
+        <span class="source">{{localize "WWN.Faction.stat.cunning"}} {{sys.cunning}}, {{localize "WWN.Faction.stat.force"}} {{sys.force}}, {{localize "WWN.Faction.stat.wealth"}} {{sys.wealth}}</span>
+        <span class="pill">{{sys.hp.value}}/{{sys.hp.max}} {{localize "WWN.HP"}}</span><span class="pill">{{sys.treasure}} {{localize "WWN.Faction.treasure"}}</span></li>
+      {{else}}<li class="empty">{{localize "WWN.GM.factions.none"}}</li>{{/each}}
+    </ol>
+  </section>
+  <footer class="builder-footer">
+    <button type="button" data-action="newFaction"><i class="fa-solid fa-plus"></i> {{localize "WWN.GM.factions.create"}}</button>
+    <button type="button" class="primary" data-action="openTurn" {{disabled (eq factions.factions.length 0)}}>{{factions.turnLabel}}</button></footer>
+  {{/if}}
+</div>

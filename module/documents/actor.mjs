@@ -6,7 +6,7 @@ import { HEROIC_INITIATIVE } from "../rules/heroic.mjs";
 import { attackAdjustments, initiativeAdjustments, magicSaveBonus, polymathLevel, skillDice } from "../rules/foci.mjs";
 import { npcWeaponParts } from "../rules/npc.mjs";
 import { postSpellCard } from "../combat/spell-card.mjs";
-import { parseShock, resolveWeaponShock, weaponItemShock } from "../rules/attack.mjs";
+import { parseShock, resolveWeaponShock, weaponBonuses, weaponItemShock } from "../rules/attack.mjs";
 import {
   commitEffort, endScene, instinctTriggers, moraleHolds, nightsRest, poolForTradition, reclaimEffort,
   saveSucceeds, skillCheckSucceeds
@@ -166,15 +166,14 @@ export class WwnActor extends Actor {
       foci: sys.foci ?? {}, skill: w.skill, thrown, level: sys.level ?? 1, fullWarrior: !!sys.fullWarrior,
       skills: { punch: level("punch"), stab: level("stab"), shoot: level("shoot") }
     });
-    // Masterwork and modifications, set when the work is finished.
-    const crafted = weapon.flags?.["wwn-auto"] ?? {};
-    const craftedDamage = Number(crafted.damageBonus) || 0;
-    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod + adj.hit + (Number(crafted.hitBonus) || 0);
+    // Enchantment, masterwork and modifications together, each total capped at +3.
+    const bonus = weaponBonuses(weapon);
+    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod + adj.hit + bonus.hit;
     let damage = `${adj.die ?? w.damage} + ${attrMod}`;
     if (w.skill === "punch" && skillLevel > 0) damage += ` + ${skillLevel}`;
     if (adj.damage) damage += ` + ${adj.damage}`;
-    if (craftedDamage) damage += ` + ${craftedDamage}`;
-    return { hit, damage, attrMod, skillLevel, shockBonus: attrMod + adj.shock + craftedDamage, shockAnyAC: adj.shockAnyAC, unarmedShock: adj.unarmedShock, notes: adj.notes };
+    if (bonus.damage) damage += ` + ${bonus.damage}`;
+    return { hit, damage, attrMod, skillLevel, shockBonus: attrMod + adj.shock + bonus.damage, shockAnyAC: adj.shockAnyAC, unarmedShock: adj.unarmedShock, notes: adj.notes };
   }
 
   /** NPC attack using the stat line; its Shock already includes modifiers. */
@@ -190,7 +189,7 @@ export class WwnActor extends Actor {
     return rollAttack({
       actor: this, item: weapon,
       label: `${this.name}: ${weapon?.name ?? game.i18n.localize("WWN.NPC.attack")}`,
-      hitBonus: this.system.attackBonus,
+      hitBonus: this.system.attackBonus + (weapon ? weaponBonuses(weapon).hit : 0),
       damageFormula: parts.damageFormula,
       shock: parts.shock,
       melee: weapon ? weapon.system.skill !== "shoot" : true
@@ -204,7 +203,7 @@ export class WwnActor extends Actor {
    * the GM. Null if cancelled.
    */
   async npcAttackParts(weapon = null) {
-    if (weapon) return npcWeaponParts(this.system, weapon.system);
+    if (weapon) return npcWeaponParts(this.system, weapon.system, weaponBonuses(weapon).damage);
     let formula = String(this.system.damage || "1d6").trim();
     let shock = parseShock(this.system.shock);
     if (/wpn/i.test(formula) || shock?.weapon) {

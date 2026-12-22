@@ -1,0 +1,14 @@
+<div class="attack-form">
+  <label>{{localize "WWN.Faction.turn.attacker"}}
+    <select name="attacker" data-choice="attacker">{{#each attackers}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if location}} ({{location}}){{/if}}</option>{{/each}}</select></label>
+  <label>{{localize "WWN.Faction.turn.target"}}
+    <select name="target" data-choice="target">
+      {{#each targets}}<optgroup label="{{name}}">{{#each assets}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}, {{hp}} {{localize "WWN.HP"}}</option>{{/each}}</optgroup>
+      {{else}}<option value="">{{localize "WWN.Faction.turn.noTargets"}}</option>{{/each}}
+    </select></label>
+  <label>{{localize "WWN.Faction.turn.attackerDice"}} <select name="attackerDice">
+    <option value="">{{localize "WWN.Faction.dice.normal"}}</option><option value="extra">{{localize "WWN.Faction.dice.extra"}}</option><option value="hampered">{{localize "WWN.Faction.dice.hampered"}}</option></select></label>
+  <label>{{localize "WWN.Faction.turn.defenderDice"}} <select name="defenderDice">
+    <option value="">{{localize "WWN.Faction.dice.normal"}}</option><option value="extra">{{localize "WWN.Faction.dice.extra"}}</option><option value="hampered">{{localize "WWN.Faction.dice.hampered"}}</option></select></label>
+  <p class="hint wide">{{attackLine}} {{localize "WWN.Faction.turn.diceHint"}}</p>
+</div>

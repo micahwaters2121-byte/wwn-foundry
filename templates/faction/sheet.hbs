@@ -1,0 +1,90 @@
+<div class="npc-sheet faction-sheet">
+  <header class="wwn-banner npc" style="--banner-img: url('{{actor.img}}')">
+    <div class="banner-left">
+      <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+      <div class="meter hp" data-tooltip="{{localize 'WWN.HP'}}">
+        <div class="meter-fill" style="width: {{hpPct}}%"></div>
+        <span class="meter-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}" min="0"><span class="sep">/</span><span>{{system.hp.max}}</span></span>
+        <span class="meter-label">{{localize "WWN.HP"}}</span>
+      </div>
+    </div>
+    <div class="banner-main">
+      <div class="name-row">
+        <input class="actor-name" type="text" name="name" value="{{actor.name}}">
+        {{#if isGM}}<div class="header-buttons"><button type="button" class="icon-button" data-action="openTurn" data-tooltip="{{localize 'WWN.Faction.turn.title'}}" aria-label="{{localize 'WWN.Faction.turn.title'}}"><i class="fa-solid fa-chess-rook"></i></button></div>{{/if}}
+      </div>
+      <div class="subtitle">
+        <span class="sub-item">{{localize "WWN.Faction.headquarters"}} <input class="inline wide" type="text" name="system.headquarters" value="{{system.headquarters}}"></span>
+        <span class="sub-item">{{localize "WWN.Faction.magic"}} <select name="system.magic">{{selectOptions magicOptions selected=system.magic localize=true}}</select></span>
+      </div>
+      <div class="stat-row">
+        {{#each stats}}
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize label}}</span>
+          <input class="attr-mod" type="number" name="system.{{key}}" value="{{value}}" min="1" max="8"></div></div>
+        {{/each}}
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize "WWN.Faction.treasure"}}</span>
+          <input class="attr-mod" type="number" name="system.treasure" value="{{system.treasure}}" min="0"></div>
+          <span class="badge-caption" data-tooltip="{{localize 'WWN.Faction.incomeHint'}}">+{{system.income}} / -{{system.upkeep.total}}</span></div>
+        <div class="attribute"><div class="hex"><span class="attr-label">{{localize "WWN.XP"}}</span>
+          <input class="attr-mod" type="number" name="system.xp" value="{{system.xp}}" min="0"></div></div>
+      </div>
+    </div>
+  </header>
+  <div class="npc-body">
+    {{#if isNew}}<div class="faction-setup"><span>{{localize "WWN.Faction.setUp.prompt"}}</span>
+      <button type="button" class="primary" data-action="setUp">{{localize "WWN.Faction.setUp.title"}}</button></div>{{/if}}
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.Faction.goal"}}</span></h3>
+      <div class="faction-goal">
+        <div class="goal-line">
+          <input type="text" name="system.goal.name" value="{{system.goal.name}}" placeholder="{{localize 'WWN.Faction.noGoal'}}" aria-label="{{localize 'WWN.Faction.goal'}}">
+          <select name="system.goal.metric" aria-label="{{localize 'WWN.Faction.counts'}}">{{selectOptions metricOptions selected=system.goal.metric localize=true}}</select>
+          <label>{{localize "WWN.Faction.progress"}} <input type="number" name="system.goal.progress" value="{{system.goal.progress}}" min="0"> / <input type="number" name="system.goal.target" value="{{system.goal.target}}" min="1"></label>
+          <label>{{localize "WWN.Faction.difficulty"}} <input type="number" name="system.goal.difficulty" value="{{system.goal.difficulty}}" min="0"></label>
+        </div>
+        {{#if system.goal.name}}<div class="bar"><div class="fill" style="width: {{goalPct}}%"></div></div><div class="goal-text">{{{goalHtml}}}</div>{{/if}}
+        {{#if system.paralysed}}<label class="check"><input type="checkbox" name="system.paralysed" checked> {{localize "WWN.Faction.turn.paralysed"}}</label>{{/if}}
+      </div>
+    </div>
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize "WWN.Faction.tags"}}</span>
+        <span class="col controls"><a class="add" data-action="itemCreate" data-type="factionTag" aria-label="{{localize 'WWN.Faction.addTag'}}"><i class="fa-solid fa-plus"></i></a></span></h3>
+      <ol class="item-list">
+        {{#each tags}}
+        <li class="item-row" data-item-id="{{id}}"><img class="item-img" src="{{img}}" alt=""><a class="item-name" data-action="toggleSummary">{{name}}</a>
+          <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}</li>
+        {{else}}<li class="empty">{{localize "WWN.Faction.dropTag"}}</li>{{/each}}
+      </ol>
+    </div>
+    {{#each groups}}
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize label}} <span class="count{{#if over}} over{{/if}}">{{assets.length}}{{#if limit}} / {{limit}}{{/if}}</span></span>
+        <span class="col wide">{{localize "WWN.Faction.location"}}</span><span class="col wide">{{localize "WWN.Faction.attack"}}</span><span class="col">{{localize "WWN.Faction.counter"}}</span><span class="col wide">{{localize "WWN.HP"}}</span>
+        <span class="col controls"><a class="add" data-action="createAsset" data-category="{{category}}" aria-label="{{localize 'WWN.Faction.addAsset'}}"><i class="fa-solid fa-plus"></i></a></span></h3>
+      <ol class="item-list">
+        {{#each assets}}
+        <li class="item-row{{#if system.disabled}} asset-off{{/if}}" data-item-id="{{id}}">
+          <img class="item-img" src="{{img}}" alt="">
+          <a class="item-name" data-action="toggleSummary">{{name}}</a>
+          <span class="col wide">{{system.location}}</span>
+          <span class="col wide">{{attack}}</span>
+          <span class="col">{{counter}}</span>
+          <span class="col wide">{{system.hp.value}} / {{system.hp.max}}</span>
+          <span class="item-controls">
+            <a data-action="toggleAsset" data-field="stealth" data-tooltip="{{localize 'WWN.Faction.stealth'}}" class="{{#if system.stealth}}gold{{/if}}"><i class="fa-solid fa-eye-slash"></i></a>
+            <a data-action="toggleAsset" data-field="disabled" data-tooltip="{{localize 'WWN.Faction.disabled'}}" class="{{#if system.disabled}}gold{{/if}}"><i class="fa-solid fa-ban"></i></a>
+            <a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
+        </li>
+        {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+      </ol>
+    </div>
+    {{/each}}
+    {{#if system.history.length}}
+    <details class="faction-history"><summary>{{localize "WWN.Faction.history"}}</summary>
+      <ol>{{#each system.history}}<li><strong>{{localize "WWN.Faction.turn.number" number=turn}}</strong> {{text}}</li>{{/each}}</ol></details>
+    {{/if}}
+    <prose-mirror name="system.notes" value="{{system.notes}}" toggled>{{{enrichedNotes}}}</prose-mirror>
+  </div>
+</div>

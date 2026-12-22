@@ -8,6 +8,7 @@
   </header>
   <div class="item-body">
     <div class="field-grid">
+      {{#if faction}}{{> "systems/wwn-auto/templates/faction/item-fields.hbs"}}{{/if}}
       {{#if isType.weapon}}
         <label>{{localize "WWN.Weapon.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
         <label>{{localize "WWN.Weapon.skill"}}
@@ -16,6 +17,7 @@
         <label>{{localize "WWN.Weapon.shockAc"}} <input type="number" name="system.shock.ac" value="{{system.shock.ac}}" min="0"></label>
         <label>{{localize "WWN.Weapon.range"}} <input type="number" name="system.range.normal" value="{{system.range.normal}}" min="0"></label>
         <label>{{localize "WWN.Weapon.maxRange"}} <input type="number" name="system.range.max" value="{{system.range.max}}" min="0"></label>
+        <label data-tooltip="{{localize 'WWN.Weapon.magicBonusHint'}}">{{localize "WWN.Weapon.magicBonus"}} <input type="number" name="system.magicBonus" value="{{system.magicBonus}}" min="0" max="3"></label>
         <fieldset class="wide checks"><legend>{{localize "WWN.Weapon.attributes"}}</legend>
           {{#each attributeChoices}}<label><input type="checkbox" name="attr-{{key}}" {{checked checked}}> {{localize label}}</label>{{/each}}
         </fieldset>

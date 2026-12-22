@@ -18,6 +18,7 @@
   ],
   "styles": [
     "styles/wwn.css",
+    "styles/gm-tools.css",
     "styles/character-tools.css",
     "styles/time.css",
     "styles/wwn-integrations.css"
@@ -27,6 +28,11 @@
       "lang": "en",
       "name": "English",
       "path": "lang/en.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/gm/en.json"
     },
     {
       "lang": "en",
@@ -50,6 +56,12 @@
       "npc": {
         "htmlFields": [
           "notes"
+        ]
+      },
+      "faction": {
+        "htmlFields": [
+          "notes",
+          "goal.description"
         ]
       },
       "party": {
@@ -112,6 +124,21 @@
         ]
       },
       "package": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "asset": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "factionTag": {
+        "htmlFields": [
+          "description"
+        ]
+      },
+      "factionGoal": {
         "htmlFields": [
           "description"
         ]

@@ -45,6 +45,8 @@ export class WeaponData extends PhysicalItemData {
       attributes: new SetField(new StringField({ choices: ATTRS }), { initial: ["str"] }),
       skill: choice({ punch: "WWN.Skill.punch", stab: "WWN.Skill.stab", shoot: "WWN.Skill.shoot" }, "stab"),
       shock: new SchemaField({ value: int(0, { min: 0 }), ac: int(0, { min: 0 }) }),
+      // Enchantment: added to hit, damage and Shock.
+      magicBonus: int(0, { min: 0, max: 3 }),
       range: new SchemaField({ normal: int(0, { min: 0 }), max: int(0, { min: 0 }) }),
       traits: new SetField(new StringField())
     };
