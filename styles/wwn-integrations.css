@@ -14,8 +14,8 @@
   --tah-text-tertiary-color: #b8b0a1 !important;
 }
 
-/* Carousel Combat Tracker hides everything else at the top of the screen; keep the calendar bar. */
-.combat-dock-docked #ui-top > #wwn-time-bar { display: block !important; }
+/* The calendar bar makes way for the Carousel Combat Tracker, wherever that is docked, and returns when it closes. */
+.ctd-dock-visible #wwn-time-bar { display: none !important; }
 
 /* Reaction roll card */
 .wwn-card.reaction-hostile .outcome .roll-total,
