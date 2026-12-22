@@ -12,6 +12,8 @@ import {
 } from "./rules/heroic.mjs";
 
 const SYSTEM = "wwn-auto";
+/** Compare names whatever the apostrophe ("Legate’s" in the book, "Legate's" typed). */
+const same = (a, b) => String(a).replace(/’/g, "'").toLowerCase() === String(b).replace(/’/g, "'").toLowerCase();
 
 export function registerHeroicSettings() {
   game.settings.register(SYSTEM, "heroicClasses", {
@@ -95,11 +97,11 @@ export async function gatherWrits() {
 export async function becomeLegate(actor) {
   if (!game.user.isGM) return null;
   const writs = await gatherWrits();
-  const owned = new Set(actor.items.filter(i => i.type === "art").map(i => i.name));
+  const owned = actor.items.filter(i => i.type === "art").map(i => i.name);
   const free = [];
   for (const name of LEGATE_FREE_WRITS) {
-    if (owned.has(name)) continue;
-    const found = writs.find(w => w.name === name);
+    if (owned.some(o => same(o, name))) continue;
+    const found = writs.find(w => same(w.name, name));
     if (found) free.push((await fromUuid(found.uuid)).toObject());
   }
   if (free.length) await actor.createEmbeddedDocuments("Item", free);
@@ -138,8 +140,8 @@ export async function legatePurchase(actor, purchase) {
 async function pickWrit(actor) {
   const legate = actor.system.legate;
   const archetypes = archetypesOf(actor);
-  const owned = new Set(actor.items.filter(i => i.type === "art").map(i => i.name));
-  const writs = (await gatherWrits()).filter(w => !owned.has(w.name) && !LEGATE_FREE_WRITS.includes(w.name));
+  const owned = actor.items.filter(i => i.type === "art").map(i => i.name);
+  const writs = (await gatherWrits()).filter(w => !owned.some(o => same(o, w.name)) && !LEGATE_FREE_WRITS.some(n => same(n, w.name)));
   if (!writs.length) {
     ui.notifications.warn(game.i18n.localize("WWN.Legate.noWrits"));
     return null;
