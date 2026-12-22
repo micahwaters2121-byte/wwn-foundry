@@ -28,6 +28,7 @@
       <span class="target-buttons gm-only">
         {{#if applied}}
           <span class="applied">{{localize "WWN.Attack.applied" amount=applied.amount}}</span>
+          {{#if canLuck}}<button type="button" data-wwn-action="luck" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.luck'}}"><i class="fa-solid fa-clover"></i></button>{{/if}}
           <button type="button" data-wwn-action="undo" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.undo'}}"><i class="fa-solid fa-rotate-left"></i></button>
         {{else if damage}}
           {{#if canLuck}}<button type="button" data-wwn-action="luck" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.luck'}}"><i class="fa-solid fa-clover"></i></button>{{/if}}

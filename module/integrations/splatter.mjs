@@ -1,3 +1,4 @@
+import { isLeadGM } from "../lead-window.mjs";
 /**
  * Ripper's Splatter reads hit points and creature type from paths in its own
  * world settings, which default to 5e-style paths. This points them at ours,
@@ -70,7 +71,7 @@ export function registerSplatter() {
   });
 
   Hooks.once("ready", async () => {
-    if (!game.modules.get("splatter")?.active || !game.user.isActiveGM) return;
+    if (!game.modules.get("splatter")?.active || !isLeadGM()) return;
     if (!game.settings.get(SYSTEM, "splatterSetup")) return;
     // Current Splatter reads health through Ripper System Abstraction when it is installed.
     if (game.modules.get(RSA_ID)?.active) {

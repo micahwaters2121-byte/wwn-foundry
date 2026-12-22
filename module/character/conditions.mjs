@@ -4,6 +4,7 @@
  */
 import { TOTAL_DEFENSE } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 const { DialogV2 } = foundry.applications.api;
@@ -236,11 +237,11 @@ export function registerConditions() {
   });
   Hooks.on("createChatMessage", message => {
     const check = message.getFlag(SYSTEM, "check");
-    if (check?.stabilizes && game.user.isActiveGM) recordStabilized(check);
+    if (check?.stabilizes && isLeadGM()) recordStabilized(check);
   });
 
   Hooks.on("updateActor", async (actor, change) => {
-    if (!game.user.isActiveGM || actor.type !== "character") return;
+    if (!isLeadGM() || actor.type !== "character") return;
     const frail = foundry.utils.getProperty(change, "system.frail");
     if (frail !== undefined) await setCondition(actor, "frail", frail);
     const hp = foundry.utils.getProperty(change, "system.hp.value");
@@ -255,12 +256,12 @@ export function registerConditions() {
   // Toggling the Frail icon on a token sets the sheet's Frail switch, and the reverse above.
   const syncFrail = value => effect => {
     const actor = effect.parent;
-    if (!game.user.isActiveGM || actor?.type !== "character" || !effect.statuses?.has("frail")) return;
+    if (!isLeadGM() || actor?.type !== "character" || !effect.statuses?.has("frail")) return;
     if (actor.system.frail !== value) actor.update({ "system.frail": value });
   };
   Hooks.on("createActiveEffect", syncFrail(true));
   Hooks.on("deleteActiveEffect", syncFrail(false));
   Hooks.on("updateCombat", (combat, change) => {
-    if (game.user.isActiveGM && "round" in change && game.settings.get(SYSTEM, "mortalWounds")) checkDeaths(combat);
+    if (isLeadGM() && "round" in change && game.settings.get(SYSTEM, "mortalWounds")) checkDeaths(combat);
   });
 }

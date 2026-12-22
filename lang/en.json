@@ -451,6 +451,7 @@
   "WWN.Combat.execution.save": "On a hit the target makes a Physical save at -{penalty}. If it fails it is Mortally Wounded; if it succeeds the weapon does maximum damage.",
   "WWN.Combat.do": "Take this action",
   "WWN.Combat.noneReadied": "No Readied weapons",
+  "WWN.Combat.unarmed": "Unarmed Attack",
   "WWN.Spell.save": "Save",
   "WWN.Spell.noSave": "No save",
   "WWN.Spell.onSaveLabel": "A successful save",

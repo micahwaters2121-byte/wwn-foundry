@@ -28,6 +28,7 @@ import { registerCharacterTools } from "./character/index.mjs";
 import { registerTime } from "./time/_module.mjs";
 import { registerHeroicSettings } from "./heroic.mjs";
 import { registerCheckCards } from "./combat/check-card.mjs";
+import { claimLeadWindow } from "./lead-window.mjs";
 
 const PARTIALS = [
   "systems/wwn-auto/templates/actor/inventory-list.hbs",
@@ -38,6 +39,7 @@ const PARTIALS = [
 ];
 
 Hooks.once("init", async () => {
+  claimLeadWindow();
   console.log("wwn-auto | Initializing Worlds Without Number (Automated)");
   CONFIG.WWN = WWN;
   registerNoticeSetting();

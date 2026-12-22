@@ -5,6 +5,7 @@
 import { LIGHTS, burn, lightKind, turnsLeft } from "../rules/dungeon.mjs";
 import { SYSTEM } from "./clock.mjs";
 import { esc, F, L, postTimeCard } from "./chat.mjs";
+import { isLeadGM } from "../lead-window.mjs";
 
 export const lightsOf = actor => actor.getFlag(SYSTEM, "lights") ?? [];
 
@@ -115,7 +116,7 @@ export function registerLights() {
   // One batch at a time, so quick clicks can't burn from a stale value.
   let queue = Promise.resolve();
   Hooks.on("wwn.timePassed", ({ seconds }) => {
-    if (!game.user.isActiveGM) return;
+    if (!isLeadGM()) return;
     queue = queue.then(() => burnAll(seconds)).catch(err => console.error("wwn-auto | Burning lights failed", err));
   });
 }
