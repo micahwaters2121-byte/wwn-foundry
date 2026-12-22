@@ -92,7 +92,14 @@ export async function createLootPile({ name, items = [], currency = {}, position
   }
   const made = await piles.createItemPile(options);
   if (!made) return null;
-  return fromUuid(made.tokenUuid ?? made.actorUuid);
+  const pile = await fromUuid(made.tokenUuid ?? made.actorUuid);
+  // A pile holding one kind of item is otherwise labelled with that item. This can't be passed as a
+  // flag above: on first use Item Piles would copy it to the default that every dropped item follows.
+  if (position) {
+    const flags = { "item-piles": { data: { showItemName: false } } };
+    await pile?.update(pile.actorLink ? { name: label, flags } : { name: label, flags, delta: { flags } });
+  }
+  return pile;
 }
 
 export function registerItemPiles() {

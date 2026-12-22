@@ -8,6 +8,7 @@ import {
 
 /** Works with every 2.x release of Token Action HUD Core. */
 const REQUIRED_CORE = "2";
+const CORE_ID = "token-action-hud-core";
 const SUPPORTED = ["character", "npc"];
 
 /** The default tabs and groups, with names in the player's language. */
@@ -81,7 +82,83 @@ export function hudSystemManager(api) {
   };
 }
 
+/** Where Token Action HUD puts itself until it is dragged, and again after "reset position". */
+const CORE_DEFAULT = { top: 80, left: 150 };
+const GAP = 16;
+
+/**
+ * A default spot clear of the scene navigation and of anything along the top of
+ * the screen: just above the hotbar, right of Foundry's left column. The HUD
+ * opens upward from there, so with "Direction" set to down it stays near the top.
+ * @param {object} o
+ * @param {{width:number, height:number}} o.screen
+ * @param {{width:number, height:number}} o.hud
+ * @param {number} o.columnRight   right edge of the left column
+ * @param {number} o.hotbarTop
+ * @param {boolean} o.opensDown
+ */
+export function hudDefaultSpot({ screen, hud, columnRight, hotbarTop, opensDown }) {
+  const left = Math.max(GAP, Math.min(columnRight + GAP, screen.width - hud.width - GAP));
+  return { left, top: opensDown ? CORE_DEFAULT.top : Math.max(GAP, hotbarTop - hud.height - GAP) };
+}
+
+/** Move the HUD to our default spot, unless this user has dragged it or uses a docked style. */
+function placeHud(hud) {
+  const element = hud.element;
+  if (!element || hud.isDocked) return;
+  const saved = hud.hudPosition;
+  if (saved && !(saved.top === CORE_DEFAULT.top && saved.left === CORE_DEFAULT.left)) return;
+  const edge = (selector, side) => {
+    const rect = document.querySelector(selector)?.getBoundingClientRect();
+    return rect?.width ? rect[side] : null;
+  };
+  const { top, left } = hudDefaultSpot({
+    screen: { width: window.innerWidth, height: window.innerHeight },
+    hud: element.getBoundingClientRect(),
+    columnRight: edge("#ui-left", "right") ?? CORE_DEFAULT.left,
+    hotbarTop: edge("#hotbar", "top") ?? window.innerHeight,
+    opensDown: game.settings.get(CORE_ID, "direction") === "down"
+  });
+  Object.assign(element.style, { top: `${top}px`, left: `${left}px` });
+  hud.topPos = top; // decides whether its groups open up or down
+}
+
+/**
+ * Drop tooltips that only repeat the text on their button, and open the rest
+ * upward so they don't cover the next button.
+ */
+export function tidyTooltips(root) {
+  // While the HUD is unlocked its tooltips wait in data-tooltip-disabled.
+  for (const attribute of ["data-tooltip", "data-tooltip-disabled"]) {
+    for (const el of root.querySelectorAll(`[${attribute}]`)) {
+      const label = el.classList.contains("tah-info") ? el : el.querySelector(".tah-button-text");
+      if (!label) continue;
+      // The HUD wraps even plain names in markup.
+      const tip = foundry.utils.parseHTML(`<div>${el.getAttribute(attribute)}</div>`).textContent;
+      if (label.textContent.trim().toLowerCase() === tip.trim().toLowerCase()) el.removeAttribute(attribute);
+      else el.setAttribute("data-tooltip-direction", "UP");
+    }
+  }
+}
+
+/** Adjust the HUD each time it positions itself or redraws. */
+function adjustHud() {
+  const hud = game.tokenActionHud;
+  const setPosition = hud.setPosition;
+  hud.setPosition = function(...args) {
+    const result = setPosition.apply(this, args);
+    placeHud(this);
+    return result;
+  };
+  Hooks.on("renderTokenActionHud", () => {
+    placeHud(hud);
+    // "Name only" is a choice to see names in tooltips, so leave those be.
+    if (hud.element && game.settings.get(CORE_ID, "tooltips") !== "nameOnly") tidyTooltips(hud.element);
+  });
+}
+
 export function registerTokenActionHud() {
+  Hooks.once("tokenActionHudReady", adjustHud);
   Hooks.once("tokenActionHudCoreApiReady", core => {
     Hooks.callAll("tokenActionHudSystemReady", {
       api: { requiredCoreModuleVersion: REQUIRED_CORE, SystemManager: hudSystemManager(core.api) }
