@@ -47,7 +47,7 @@ class Doc {
   constructor(data, parent = null) {
     Object.assign(this, { id: `id${++Doc.count}`, flags: {}, img: "icons/svg/mystery-man.svg" }, data);
     this.parent = this.actor = parent;
-    this.uuid = `${this.constructor.name}.${this.id}`;
+    this.uuid = `${this.documentName ?? "Doc"}.${this.id}`;
   }
   getFlag(scope, key) { return this.flags[scope]?.[key]; }
   async setFlag(scope, key, value) { return this.update({ [`flags.${scope}.${key}`]: value }); }
@@ -80,7 +80,8 @@ export class FakeActor extends Doc {
   }
   getDependentTokens() { return this.tokens; }
   testUserPermission() { return true; }
-  async rollSave(key) { chat.push({ content: `save:${key}` }); }
+  get _source() { return { system: this.system.source, flags: this.flags }; }
+  getRollData() { return {}; }
 }
 
 const collection = () => Object.assign([], { get(id) { return this.find(d => d.id === id); } });
@@ -92,7 +93,7 @@ export const dice = [];
 export const warnings = [];
 
 export function addActor({ items = [], system = {}, ...data }) {
-  const actor = new FakeActor(data);
+  const actor = new (CONFIG.Actor.documentClass ?? FakeActor)(data);
   actor.items = collection();
   for (const i of items) {
     const item = new FakeItem(i, actor);
@@ -183,7 +184,8 @@ globalThis.foundry = {
     api: { ApplicationV2, HandlebarsApplicationMixin: B => class extends B {}, DialogV2: {} },
     sheets: { ActorSheetV2: ApplicationV2 },
     apps: { DocumentSheetConfig: { registerSheet() {} } },
-    ux: {}
+    ux: {},
+    handlebars: { renderTemplate: async (path, context) => JSON.stringify(context) }
   }
 };
 

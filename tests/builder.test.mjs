@@ -263,3 +263,27 @@ describe("stat bonus dropdowns", () => {
     expect(validStatAllocation({ amount: 2, pool: "physical" }, allocationFromPicks(["str", "con"]))).toBe(true);
   });
 });
+
+describe("heroic builds and origin modifiers", async () => {
+  const { initialState, stepErrors, focusModifierPending, finalModifiers } = await import("../module/builder/state.mjs");
+  it("checks heroic class choices and the Adventurer's Fray", () => {
+    const s = initialState();
+    s.heroic = "adventurer";
+    s.classes = [{ uuid: "w", archetype: "warrior", partial: false }, { uuid: "e", archetype: "expert", partial: true }];
+    expect(stepErrors("class", s)).toEqual(["WWN.Builder.error.heroicFray"]);
+    s.heroicFray = "expert";
+    expect(stepErrors("class", s)).toEqual([]);
+    s.heroicFray = "mage";
+    expect(stepErrors("class", s)).toEqual(["WWN.Builder.error.heroicFray"]);
+  });
+  it("waits for a pick on a two-option modifier and then applies it", () => {
+    const focus = { modifiers: [{ options: "con", value: 1, limit: 2 }, { options: "dex, cha", value: -1, limit: -2 }], modChoices: [] };
+    expect(focusModifierPending(focus)).toBe(true);
+    focus.modChoices = ["", "cha"];
+    expect(focusModifierPending(focus)).toBe(false);
+    const s = initialState();
+    s.attributes = { method: "array", assign: { str: 14, dex: 12, con: 11, int: 10, wis: 9, cha: 7 } };
+    s.foci = [focus];
+    expect(finalModifiers(s)).toMatchObject({ str: 1, con: 1, cha: -2 });
+  });
+});

@@ -27,7 +27,9 @@ export class WwnCombat extends Combat {
       const existing = members.find(c => c.initiative != null && !ids.includes(c.id));
       let value = existing?.initiative;
       if (value == null) {
-        const mod = sideModifier(members.map(c => c.actor?.getRollData().initiativeMod ?? 0));
+        // Alert adds +1 to its side's roll; several Alert heroes don't stack.
+        const data = members.map(c => c.actor?.getRollData() ?? {});
+        const mod = sideModifier(data.map(d => d.initiativeMod ?? 0)) + Math.max(0, ...data.map(d => d.initiativeSideBonus ?? 0));
         const roll = await new Roll("1d8 + @mod", { mod }).evaluate();
         value = sideInitiative(side, roll.total - mod, mod);
         await roll.toMessage({
@@ -66,5 +68,5 @@ export function registerCombat() {
     default: "group"
   });
   CONFIG.Combat.documentClass = WwnCombat;
-  CONFIG.Combat.initiative = { formula: "1d8 + @initiativeMod + @tieBreak", decimals: 2 };
+  CONFIG.Combat.initiative = { formula: "@initiativeDie + @initiativeMod + @tieBreak", decimals: 2 };
 }

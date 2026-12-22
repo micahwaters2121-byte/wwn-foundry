@@ -8,12 +8,15 @@ const { registerWeather, weatherNow, setWeather } = await import("../module/time
 const { registerLights, lightChoices, lightSource, lightsOf, toggleLight } = await import("../module/time/lights.mjs");
 const { PartyData } = await import("../module/time/party-data.mjs");
 const { CharacterData } = await import("../module/data/actor-character.mjs");
+const { WwnActor } = await import("../module/documents/actor.mjs");
 const travel = await import("../module/time/travel.mjs");
 const { dungeon, enterSite, takeTurns, undoTurn, updateDungeon } = await import("../module/time/dungeon.mjs");
 const { addRegion, updateRegion } = await import("../module/time/regions.mjs");
 const { monthsFromText, monthsToText } = await import("../module/time/calendar-app.mjs");
 
 Object.assign(CONFIG.Actor.dataModels, { party: PartyData, character: CharacterData });
+CONFIG.Actor.documentClass = WwnActor;
+CONFIG.WWN = (await import("../module/config.mjs")).WWN;
 registerClock();
 registerWeather();
 registerLights();
@@ -188,7 +191,7 @@ describe("travel", () => {
     dice.push(4);
     await travel.makeCamp(party);
     expect(ana.system.strain.value).toBe(10);
-    expect(text()).toContain("save:physical");
+    expect(text()).toContain("Physical");
   });
 
   it("forages with the best forager and keeps the food fresh for three days", async () => {
@@ -235,6 +238,19 @@ describe("dungeon turns", () => {
     await enterSite();
     await takeTurns(1);
     expect(ana.system.effort.scene).toBe(0);
+  });
+
+  it("returns Effort from every tradition's pool on a turn and after camping", async () => {
+    const mage = name => ({ type: "class", name, system: { effortSkill: "magic", effortAttributes: "int", effortBase: 1, artTradition: name, progression: [] } });
+    const ana = hero("Ana", [mage("High Mage"), mage("Healer")], { effort: { pools: { "high-mage": { scene: 1, day: 0 }, healer: { scene: 0, day: 1 } } } });
+    const party = await setUp([ana], { supplies: { food: 5 } });
+    expect(ana.system.effort).toMatchObject({ scene: 1, day: 1 });
+    await enterSite();
+    await takeTurns(1);
+    expect(ana.system.effort).toMatchObject({ scene: 0, day: 1 });
+    dice.push(4);
+    await travel.makeCamp(party);
+    expect(ana.system.effort).toMatchObject({ scene: 0, day: 0 });
   });
 
   it("burns torches down, spends them, and puts the token's light out", async () => {

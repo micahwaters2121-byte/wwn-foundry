@@ -1,6 +1,5 @@
 /** The dungeon turn tracker: turns, wandering encounter checks and light sources. */
 import { ALERTNESS, checkDue, TURN, turnsToCheck } from "../rules/dungeon.mjs";
-import { endScene } from "../rules/checks.mjs";
 import { SYSTEM, advance, clockText, saveSetting, setting } from "./clock.mjs";
 import { F, L } from "./chat.mjs";
 import { activeParty, encounterCheck, tableChoices } from "./regions.mjs";
@@ -60,7 +59,10 @@ export async function undoTurn() {
 
 async function endSceneFor(actors) {
   for (const actor of actors) {
-    if (actor.type === "character" && actor.system.effort.scene) await actor.update({ "system.effort": endScene(actor.system.effort) });
+    if (actor.type !== "character") continue;
+    const used = actor.system.effort.scene || actor.system.heroicDetermination
+      || actor.getFlag(SYSTEM, "veteransLuck") || actor.getFlag(SYSTEM, "masterfulExpertise");
+    if (used) await actor.endScene({ silent: true });
   }
 }
 

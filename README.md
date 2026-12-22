@@ -50,6 +50,16 @@ Hooks.on("wwn.timePassed", ({ seconds, days, from, to, reason }) => {});
 `wwn.timePassed` doesn't fire when the GM corrects the date, so use it, not
 `updateWorldTime`, to measure elapsed time.
 
+## Supported modules
+
+Support for these is built in. Turn the module on and it works; no extra system module is needed.
+
+- **Token Action HUD Core** (2.x): attacks, combat actions, spells, arts, checks, gear, effects and rests beside the selected token. Right-click an item to open it. Clicking carried gear switches it between Readied and Stowed.
+- **Item Piles**: loot piles, containers and merchants use the item's cost in silver and gold, silver and copper coins. Looted gear arrives Stowed.
+- **Carousel Combat Tracker**: portraits show WWN stats, and "Hide enemy information" applies to them.
+
+The GM can make a reaction roll for the selected creatures from Token Action HUD or from Foundry's own token HUD.
+
 ## Development
 
 Requires Node 24.

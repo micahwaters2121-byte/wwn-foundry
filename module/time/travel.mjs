@@ -7,7 +7,7 @@ import { HOUR, dayLength } from "../rules/calendar.mjs";
 import {
   consume, dailyNeeds, forageDifficulty, forageYield, FORAGE_SPOILS, HALF_DAY, pace, porterCount, privation, roundMiles, TERRAINS, thirstyPeople
 } from "../rules/travel.mjs";
-import { nightsRest, skillCheckSucceeds } from "../rules/checks.mjs";
+import { skillCheckSucceeds } from "../rules/checks.mjs";
 import { weatherEffects } from "../rules/weather.mjs";
 import { advance, calendar, campSeconds, clockText, now, saveSetting, today } from "./clock.mjs";
 import { esc, F, L, postTimeCard } from "./chat.mjs";
@@ -208,22 +208,12 @@ export async function fillWaterskins(party) {
 export async function restCharacters(actors, nights = 1) {
   const lines = [];
   for (const actor of actors.filter(a => a.type === "character")) {
-    const s = actor.system;
-    let effort = s.effort;
-    let strain = s.strain.value;
-    let hp = s.hp.value;
-    for (let i = 0; i < Math.min(nights, 400); i++) {
-      const r = nightsRest({ effort, strain, hp: { value: hp, max: s.hp.max }, level: s.level, frail: s.frail });
-      ({ effort, strain, hp } = r);
+    const before = { hp: actor.system.hp.value, strain: actor.system.strain.value };
+    await actor.rest({ silent: true, nights });
+    const { hp, strain } = actor.system;
+    if (hp.value !== before.hp || strain.value !== before.strain) {
+      lines.push(F("WWN.Travel.recovered", { name: esc(actor.name), hp: hp.value, max: hp.max, strain: strain.value }));
     }
-    if (hp !== s.hp.value || strain !== s.strain.value) {
-      lines.push(F("WWN.Travel.recovered", { name: esc(actor.name), hp, max: s.hp.max, strain }));
-    }
-    await actor.update({
-      "system.effort.scene": 0, "system.effort.day": 0,
-      "system.strain.value": strain, "system.hp.value": hp, "system.spellsCast": 0
-    });
-    Hooks.callAll("wwn.rest", { actor, party: true, nights });
   }
   return lines;
 }

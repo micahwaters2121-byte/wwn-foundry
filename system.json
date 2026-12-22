@@ -18,7 +18,8 @@
   ],
   "styles": [
     "styles/wwn.css",
-    "styles/time.css"
+    "styles/time.css",
+    "styles/wwn-integrations.css"
   ],
   "languages": [
     {
@@ -107,6 +108,11 @@
         "htmlFields": [
           "description"
         ]
+      },
+      "heroic": {
+        "htmlFields": [
+          "description"
+        ]
       }
     }
   },
@@ -130,6 +136,21 @@
         "id": "JB2A_DnD5e",
         "type": "module",
         "reason": "Free animation pack used by the animation bridge (or use the Patreon jb2a_patreon module)."
+      },
+      {
+        "id": "token-action-hud-core",
+        "type": "module",
+        "reason": "Puts attacks, actions, spells and checks beside the selected token. Support is built in."
+      },
+      {
+        "id": "item-piles",
+        "type": "module",
+        "reason": "Loot piles, containers and merchants using WWN coins and prices. Support is built in."
+      },
+      {
+        "id": "combat-tracker-dock",
+        "type": "module",
+        "reason": "Carousel Combat Tracker. Support is built in."
       }
     ]
   }
