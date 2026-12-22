@@ -26,6 +26,7 @@ import { registerAdvancementSettings } from "./builder/advancement-app.mjs";
 import { GM_PARTIALS, registerGmTools } from "./gm/register.mjs";
 import { registerCharacterTools } from "./character/index.mjs";
 import { registerTime } from "./time/_module.mjs";
+import { registerShips } from "./ship/register.mjs";
 import { registerHeroicSettings } from "./heroic.mjs";
 import { registerCheckCards } from "./combat/check-card.mjs";
 import { claimLeadWindow } from "./lead-window.mjs";
@@ -35,6 +36,7 @@ const PARTIALS = [
   "systems/wwn-auto/templates/actor/sheet-search.hbs",
   "systems/wwn-auto/templates/actor/item-summary.hbs",
   "systems/wwn-auto/templates/actor/legate-panel.hbs",
+  "systems/wwn-auto/templates/ship/item-fields.hbs",
   ...GM_PARTIALS
 ];
 
@@ -63,6 +65,7 @@ Hooks.once("init", async () => {
   registerCheckCards();
   CONFIG.Actor.documentClass = WwnActor;
   registerTime();
+  registerShips();
 
   Object.assign(CONFIG.Actor.dataModels, {
     character: models.CharacterData,

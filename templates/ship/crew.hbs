@@ -1,0 +1,44 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="crew">
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.officers"}}</span></h3>
+    <div class="field-grid three panel">
+      {{#each officers}}<label>{{localize label}} <select name="system.officers.{{id}}">{{selectOptions choices selected=value}}</select></label>{{/each}}
+    </div>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.aboard"}} <span class="count">{{people.length}}</span></span>
+      <span class="col">{{localize "WWN.HP"}}</span><span class="col wide">{{localize "WWN.Ship.sailBonus"}}</span><span class="col wide">{{localize "WWN.Ship.strength"}}</span>
+      <span class="col controls">{{#if isGM}}<a data-action="addPlayers" data-tooltip="{{localize 'WWN.Party.addPlayers'}}" aria-label="{{localize 'WWN.Party.addPlayers'}}"><i class="fa-solid fa-user-plus"></i></a>{{/if}}</span></h3>
+    <ol class="item-list">
+      {{#each people}}
+      <li class="item-row" data-uuid="{{uuid}}"><img class="item-img" src="{{img}}" alt=""><a class="item-name" data-action="openPerson">{{name}}</a>
+        <span class="col">{{hp.value}}/{{hp.max}}</span><span class="col wide">{{numberFormat sail sign=true}}</span><span class="col wide">{{strength}}</span>
+        <span class="item-controls">{{#if @root.editable}}<a data-action="removePerson" data-tooltip="{{localize 'WWN.Ship.goAshore'}}" aria-label="{{localize 'WWN.Ship.goAshore'}}"><i class="fa-solid fa-user-minus"></i></a>{{/if}}</span></li>
+      {{else}}<li class="empty">{{localize "WWN.Ship.nobody"}}</li>{{/each}}
+    </ol>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.tab.crew"}}</span><span class="col wide">{{localize "WWN.Ship.number"}}</span><span class="col wide">{{localize "WWN.Ship.strength"}}</span><span class="col wide">{{localize "WWN.Ship.perMonth"}}</span></h3>
+    <ol class="item-list crew-list">
+      {{#each crewRows}}
+      <li class="item-row"><span class="item-name">{{localize label}}</span><span class="col wide"><input type="number" name="system.crew.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{localize label}}"></span>
+        <span class="col wide">{{strength}}</span><span class="col wide">{{pay}} sp</span></li>
+      {{/each}}
+      <li class="item-row"><span class="item-name" data-tooltip="{{localize 'WWN.Ship.extraHint'}}">{{localize "WWN.Ship.extra"}}</span><span class="col wide"></span>
+        <span class="col wide"><input type="number" name="system.crew.extra" value="{{system.crew.extra}}" min="0" step="1" aria-label="{{localize 'WWN.Ship.extra'}}"></span>
+        <span class="col wide"><input type="number" name="system.crew.officerPay" value="{{system.crew.officerPay}}" min="0" step="any" aria-label="{{localize 'WWN.Ship.officerPay'}}"></span></li>
+    </ol>
+    <div class="ship-foot"><span>{{localize "WWN.Ship.payTotal"}} <strong>{{pay}} sp</strong></span>
+      <button type="button" class="order" data-action="payCrew">{{localize "WWN.Ship.payCrew"}}</button></div>
+  </div>
+  <div class="field-grid three panel solo">
+    <label data-tooltip="{{localize 'WWN.Ship.skillHint'}}">{{localize "WWN.Ship.crewSkill"}} <input type="number" name="system.skill" value="{{system.skill}}" step="1"></label>
+    <label data-tooltip="{{localize 'WWN.Ship.hitHint'}}">{{localize "WWN.Ship.hitBonus"}} <input type="number" name="system.hitBonus" value="{{system.hitBonus}}" step="1"></label>
+    <label>{{localize "WWN.Ship.morale"}} <input type="number" name="system.morale" value="{{system.morale}}" min="2" max="12" step="1"></label>
+    <label>{{localize "WWN.Ship.casualties"}} <input type="number" name="system.casualties" value="{{system.casualties}}" min="0" step="1"></label>
+    {{#if isGM}}
+    <label class="check"><input type="checkbox" name="system.npc" {{checked system.npc}}> {{localize "WWN.Ship.npc"}}</label>
+    {{#if system.npc}}<label>{{localize "WWN.Ship.cpRound"}} <input type="number" name="system.commandPoints" value="{{system.commandPoints}}" step="1"></label>{{/if}}
+    {{/if}}
+  </div>
+</section>

@@ -1,0 +1,48 @@
+/* Ship sheet. Colours come from wwn.css. */
+.wwn-auto.ship .window-content { display: flex; flex-direction: column; overflow: hidden; }
+.wwn-auto.ship .window-content > :not(section.tab) { flex: 0 0 auto; }
+.wwn-auto.ship .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.wwn-auto.ship .window-content > section.tab:not(.active) { display: none; }
+.wwn-auto.ship { min-width: 560px; }
+.wwn-auto.ship.minimized { min-width: 0; }
+.wwn-auto.ship .portrait { height: 112px; object-position: center; }
+.wwn-auto.ship .stat-row { gap: 12px; }
+.wwn-auto.ship .head-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.wwn-auto.ship .head-tags .tag { color: var(--wwn-bad); }
+.wwn-auto.ship button { width: auto; }
+.wwn-auto.ship .hint { margin: 8px 0 0; }
+.wwn-auto.ship .field-grid .hint { margin: 0; }
+.wwn-auto.ship .low { color: var(--wwn-bad); }
+.wwn-auto.ship .section-title .who { padding-right: 12px; font-size: 13px; }
+
+/* Battle */
+.wwn-auto.ship .ship-fight { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.wwn-auto.ship .foe-img { width: 40px; height: 40px; border: none; border-radius: var(--wwn-radius-small); object-fit: cover; }
+.wwn-auto.ship .foe-name { flex: 1; min-width: 160px; font-size: 16px; font-weight: 600; }
+.wwn-auto.ship .foe-name .hint { display: block; font-weight: 400; margin: 0; }
+.wwn-auto.ship .ship-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; padding: 8px 12px; background: var(--wwn-panel); border-radius: var(--wwn-radius-small); }
+.wwn-auto.ship .ship-orders strong { flex: 1; min-width: 140px; font-weight: 500; }
+.wwn-auto.ship .ship-orders button, .wwn-auto.ship .ship-buttons button { flex: none; }
+.wwn-auto.ship .ship-buttons { display: flex; gap: 8px; }
+.wwn-auto.ship .ship-departments { columns: 2; column-gap: 12px; }
+.wwn-auto.ship .ship-departments .item-section { break-inside: avoid; }
+.wwn-auto.ship .item-row .act { flex: none; min-width: 56px; height: 28px; min-height: 28px; margin-right: 8px; padding: 0 8px; line-height: 1; font-size: 13px; }
+
+/* Crew, hull and hold */
+.wwn-auto.ship .crew-list input, .wwn-auto.ship .cargo-list .col input { width: 72px; }
+.wwn-auto.ship .cargo-list input.item-name { background: transparent; border-color: transparent; }
+.wwn-auto.ship .cargo-list input.item-name:hover, .wwn-auto.ship .cargo-list input.item-name:focus { border-color: var(--wwn-line); }
+.wwn-auto.ship .ship-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; }
+.wwn-auto.ship .col.buy { width: 152px; }
+.wwn-auto.ship .item-row .col.buy button { width: 136px; height: 28px; min-height: 28px; padding: 0 8px; line-height: 1; font-size: 13px; }
+.wwn-auto.ship .coins input.funds { width: 96px; }
+.wwn-auto.ship .item-row.broken .item-name, .wwn-auto.ship .item-row.broken .col { color: var(--wwn-muted); }
+.wwn-auto.ship .broken .hint { margin-left: 8px; color: var(--wwn-bad); }
+.wwn-auto.ship .ship-warnings { list-style: none; margin: 0 0 12px; padding: 0; color: var(--wwn-gold-bright); }
+.wwn-auto.ship .ship-warnings li { margin: 0; line-height: 20px; }
+.wwn-auto.ship .journey-row { display: flex; align-items: center; gap: 12px; }
+.wwn-auto.ship .journey-row .bar { flex: 1; display: block; margin: 0; }
+.wwn-auto.ship .journey-row .fill { display: block; }
+
+/* Choosing what to fire */
+.wwn-dialog .gun-row { display: grid; grid-template-columns: 1.3fr 1.4fr 1fr; align-items: center; gap: 8px; }

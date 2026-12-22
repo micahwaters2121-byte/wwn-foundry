@@ -1,0 +1,66 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="battle">
+  {{#unless hasActions}}<p class="hint">{{localize "WWN.Ship.noContent"}}</p>{{/unless}}
+  {{#if isActive}}
+  <div class="ship-fight">
+    {{#if foe}}
+    <img class="foe-img" src="{{foe.img}}" alt="">
+    <div class="foe-name"><a data-action="openPerson" data-uuid="{{foe.uuid}}">{{foe.name}}</a>
+      {{#if foe.hp}}<span class="hint">{{localize "WWN.Ship.tab.hull"}} {{foe.hp.value}}/{{foe.hp.max}}, {{localize "WWN.Ship.strength"}} {{foe.strength.value}}, {{localize "WWN.AC"}} {{foe.ac}}</span>{{/if}}</div>
+    {{/if}}
+    <span class="pill">{{localize "WWN.Ship.round"}} <strong>{{battle.round}}</strong></span>
+    {{#if foe}}<span class="pill">{{localize battle.rangeLabel}}</span>{{/if}}
+    {{#if battle.grappled}}<span class="pill">{{localize "WWN.Ship.grappled"}}</span>{{/if}}
+    {{#if battle.boarding}}<span class="pill">{{localize "WWN.Ship.boarding"}}</span>{{/if}}
+    {{#if battle.bolster.cp}}<span class="pill">+{{battle.bolster.cp}} {{localize battle.bolsterLabel}}</span>{{/if}}
+    {{#each battle.boosts}}<span class="pill">{{localize this}}</span>{{/each}}
+  </div>
+  <div class="ship-orders">
+    <strong>{{#if battle.wrecked}}{{localize "WWN.Ship.wrecked"}}{{else if battle.acting}}{{localize "WWN.Ship.yourTurn"}}{{else}}{{localize "WWN.Ship.theirTurn"}}{{/if}}</strong>
+    {{#if battle.canFight}}<button type="button" class="order" data-action="boardingFight"><i class="fa-solid fa-swords" inert></i> {{localize "WWN.Ship.boardingFight"}}</button>{{/if}}
+    <button type="button" class="order primary" data-action="endTurn" data-off="{{#if battle.acting}}false{{else}}true{{/if}}">{{localize "WWN.Ship.endTurn"}}</button>
+    {{#if isGM}}<button type="button" class="order" data-action="addCrisis">{{localize "WWN.Ship.addCrisis"}}</button>
+    <button type="button" class="order" data-action="endBattle">{{localize "WWN.Ship.endBattle"}}</button>{{/if}}
+  </div>
+  {{#if battle.crises}}
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.crises"}} <span class="count">{{battle.crises.length}}</span></span></h3>
+    <ol class="item-list">
+      {{#each battle.crises}}
+      <li class="item-row" data-item-id="{{id}}"><a class="item-name" data-action="toggleSummary">{{name}}</a>
+        <span class="item-controls">{{#if @root.isGM}}<a data-action="resolveCrisis" data-tooltip="{{localize 'WWN.Ship.resolve'}}" aria-label="{{localize 'WWN.Ship.resolve'}}"><i class="fa-solid fa-check"></i></a>{{/if}}</span>
+        <div class="item-summary{{#if open}} open{{/if}}">{{{html}}}</div></li>
+      {{/each}}
+    </ol>
+  </div>
+  {{/if}}
+  <div class="ship-departments">
+    {{#each departments}}
+    <div class="item-section">
+      <h3 class="section-title"><span class="title">{{localize label}}</span><span class="who">{{officer}}</span></h3>
+      <ol class="item-list">
+        {{#each actions}}
+        <li class="item-row" data-item-id="{{uuid}}"><a class="item-name" data-action="toggleSummary">{{name}}</a>
+          <button type="button" class="order act" data-action="shipAct" data-uuid="{{uuid}}" data-off="{{off}}" aria-label="{{localize 'WWN.Ship.take'}} {{name}}">{{#if cost}}{{cost}} {{localize "WWN.Ship.cp"}}{{else}}{{localize "WWN.Ship.free"}}{{/if}}</button>
+          <div class="item-summary{{#if open}} open{{/if}}">{{{html}}}</div></li>
+        {{/each}}
+      </ol>
+    </div>
+    {{/each}}
+  </div>
+  {{else}}
+  {{#if isGM}}
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.battle"}}</span></h3>
+    <div class="field-grid panel">
+      <label>{{localize "WWN.Ship.enemy"}} <select class="start-foe">{{selectOptions foes}}</select></label>
+      <label>{{localize "WWN.Ship.startRange"}} <select class="start-range">{{selectOptions labels.range selected="sighted" localize=true}}</select></label>
+      <div class="wide ship-buttons">
+        <button type="button" class="order primary" data-action="startBattle"><i class="fa-solid fa-burst"></i> {{localize "WWN.Ship.begin"}}</button>
+        <button type="button" class="order" data-action="quickFight"><i class="fa-solid fa-dice"></i> {{localize "WWN.Ship.quick.title"}}</button>
+      </div>
+      <p class="wide hint">{{localize "WWN.Ship.battleHint"}}</p>
+    </div>
+  </div>
+  {{else}}<p class="empty">{{localize "WWN.Ship.noBattle"}}</p>{{/if}}
+  {{/if}}
+</section>

@@ -30,6 +30,25 @@ describe("English text", () => {
   });
 });
 
+/** The ship sheet builds many of its keys from rules data. */
+describe("Ship text", () => {
+  it("names every option", async () => {
+    await import("./fake-world.mjs");
+    const r = await import("../module/rules/ships.mjs");
+    const items = await import("../module/data/ship-items.mjs");
+    const groups = {
+      size: r.SIZES, range: r.RANGES, propulsion: r.PROPULSION, part: r.PART_KINDS, office: [...r.OFFICES, "general"],
+      crew: Object.keys(r.CREW), supply: Object.keys(r.SUPPLIES), crisisKind: r.CRISES.filter(k => k !== "other"),
+      effect: ["none", ...items.ACTION_EFFECTS], limit: ["none", "round", "battle"], harm: ["hull", "crew", "crewShort"], "item.fx": items.FITTING_EFFECTS,
+      boost: ["ready", "confound", "crossT", "aimGuns", "aimSails", "defend", "pressWon", "pressLost", "glory"],
+      gunnery: ["guns", "sails", "hull", "crew", "held"], "log.reason": ["half", "lostFight", "glory", "hungry"],
+      tab: ["battle", "crew", "hull", "hold", "voyage", "notes"], log: ["sunk", "hulk", "careen", "refit", "cargoLost", "crisisStrikes"]
+    };
+    const missing = Object.entries(groups).flatMap(([g, ids]) => ids.map(id => `WWN.Ship.${g}.${id}`)).filter(k => !(k in lang));
+    expect(missing).toEqual([]);
+  });
+});
+
 /** The GM tools shorten their keys: L("turn.start") reads WWN.Faction.turn.start. */
 describe("GM tools text", () => {
   const PREFIX = {

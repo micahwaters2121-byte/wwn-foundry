@@ -50,6 +50,19 @@ Hooks.on("wwn.timePassed", ({ seconds, days, from, to, reason }) => {});
 `wwn.timePassed` doesn't fire when the GM corrects the date, so use it, not
 `updateWorldTime`, to measure elapsed time.
 
+## Ships
+
+Create an actor of type **Ship** for a vessel the party sails or fights.
+
+- **Crew, hull and hold.** Drop characters on the sheet to bring them aboard, then give out the five officer posts. Drop ship weapons and fittings on it to equip her. Armor Class, hit points, Grace, speed, cargo space, Crew Strength and monthly pay are worked out for you.
+- **Voyages.** "Sail for a day" rolls for events, feeds the crew, wears the ship and moves the calendar. "Time in port" covers rest, repairs, maintenance and refits, and pays from the ship's chest.
+- **Battles.** Pick an enemy ship and a starting range. The sheet tracks whose turn it is, Command Points, range, grapples and crises, and rolls each officer's actions. Weapon hits land from the chat card and can be undone.
+- **Players** give orders from the sheet for the characters they play, or for unnamed officers when they own the ship. A GM must be online, because the GM's client carries them out.
+
+Applied by hand: naval spells, what a hero does with their own action, hit points heroes lose in a boarding fight, and sickness at sea. A ship fights one enemy at a time.
+
+Ship types, weapons, fittings, ship actions and event tables come from a content module, or you can make your own items and tables. Tables are found by the flag `flags.wwn-auto.shipTable`: `crises`, `events`, `encounters` or `quick`.
+
 ## Supported modules
 
 Support for these is built in. Turn the module on and it works; no extra system module is needed.
@@ -94,7 +107,7 @@ Either open **Actions → Release → Run workflow** on GitHub and enter a versi
 
 What this system contains:
 
-- **Game mechanics only.** It implements the rules from the free edition of *Worlds Without Number* as code (how saves, attacks, Shock, Effort, System Strain and encumbrance are calculated). Kevin Crawford has publicly said the mechanics of his games are free to use in compatible products, while the setting remains his.
+- **Game mechanics only.** It implements the rules from the free edition of *Worlds Without Number* as code (how saves, attacks, Shock, Effort, System Strain and encumbrance are calculated). Kevin Crawford has publicly said the mechanics of his games are free to use in compatible products, while the setting remains his. The ship rules and the optional grittier rules go beyond the free edition; they too are code only.
 - **No text, art, tables or setting material** from any edition of the book.
 - **No Deluxe edition content.** Material that appears only in the Deluxe edition, and all item, spell and creature data, lives in separate private modules that are not distributed with this system.
 

@@ -1,0 +1,30 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="voyage">
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Travel.journey"}}</span></h3>
+    <div class="field-grid three panel">
+      <label>{{localize "WWN.Travel.destination"}} <input type="text" name="system.voyage.destination" value="{{voyage.destination}}"></label>
+      <label>{{localize "WWN.Travel.distance"}} <input type="number" name="system.voyage.distance" value="{{voyage.distance}}" min="0" step="any"></label>
+      <label>{{localize "WWN.Travel.miles"}} <input type="number" name="system.voyage.miles" value="{{voyage.miles}}" min="0" step="any"></label>
+      {{#if voyage.distance}}<div class="wide journey-row"><span class="bar"><span class="fill" style="width: {{voyage.pct}}%"></span></span>
+        {{#if voyage.daysToGo}}<span>{{localize "WWN.Travel.daysToGo"}} {{voyage.daysToGo}}</span>{{/if}}</div>{{/if}}
+      <label class="check"><input type="checkbox" name="system.voyage.quiet" {{checked voyage.quiet}}> {{localize "WWN.Ship.quietSeas"}}</label>
+      {{#if voyage.oars}}<label class="check"><input type="checkbox" name="system.voyage.byOar" {{checked voyage.byOar}}> {{localize "WWN.Ship.byOar"}}</label>{{/if}}
+      {{#if isGM}}
+      <div class="wide ship-buttons">
+        <button type="button" class="order primary" data-action="sailDay"><i class="fa-solid fa-sailboat"></i> {{localize "WWN.Ship.sailDay"}}</button>
+        <button type="button" class="order" data-action="portDays"><i class="fa-solid fa-anchor"></i> {{localize "WWN.Ship.inPort"}}</button>
+      </div>
+      <p class="wide hint">{{localize "WWN.Ship.sailHint"}}</p>
+      {{/if}}
+    </div>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.upkeep"}}</span></h3>
+    <div class="field-grid three panel">
+      <label>{{localize "WWN.Ship.sinceCareen"}} <input type="number" name="system.voyage.careened" value="{{voyage.careened}}" min="0" step="1"></label>
+      <label>{{localize "WWN.Ship.sinceRefit"}} <input type="number" name="system.voyage.refitted" value="{{voyage.refitted}}" min="0" step="1"></label>
+      <label>{{localize "WWN.Ship.unrest"}} <input type="number" name="system.voyage.unrest" value="{{voyage.unrest}}" min="0" step="1"></label>
+      <p class="wide hint">{{localize "WWN.Ship.upkeepHint"}}{{#if voyage.months}} <strong class="low">{{localize "WWN.Ship.monthsOwed" months=voyage.months}}</strong>{{/if}}</p>
+    </div>
+  </div>
+</section>

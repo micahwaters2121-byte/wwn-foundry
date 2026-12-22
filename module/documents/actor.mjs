@@ -30,6 +30,9 @@ export class WwnActor extends Actor {
         }
       });
     }
+    if (this.type === "ship" && !data.img) {
+      this.updateSource({ img: "icons/svg/anchor.svg", prototypeToken: { actorLink: true, texture: { src: "icons/svg/anchor.svg" } } });
+    }
   }
 
   /** Roll data with initiative helpers: Dex modifier for PCs, a bonus for NPCs. */

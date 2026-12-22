@@ -1,0 +1,18 @@
+<div class="wwn-auto wwn-card attack-card">
+  <header class="card-header"><h3>{{localize "WWN.Ship.gunnery.title"}}</h3></header>
+  <p class="card-note">{{target}} <span class="target-ac gm-only">{{localize "WWN.AC"}} {{ac}}</span></p>
+  <ol class="card-targets">
+    {{#each rows}}
+    <li class="card-target outcome-{{outcome}}">
+      <span class="target-name">{{name}}{{#if ammo}}, {{ammo}}{{/if}}{{#unless (eq total null)}} <span class="target-ac">{{localize "WWN.Attack.hitRoll"}} {{total}}</span>{{/unless}}</span>
+      <span class="target-outcome">{{result}}</span>
+      <span class="target-buttons">
+        {{#if applied}}<span class="applied">{{localize "WWN.Ship.gunnery.applied"}}</span>
+        <button type="button" data-ship-shot="undo" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.undo'}}" aria-label="{{localize 'WWN.Attack.undo'}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
+        {{#if open}}<button type="button" data-ship-shot="apply" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.apply'}}" aria-label="{{localize 'WWN.Attack.apply'}}"><i class="fa-solid fa-heart-crack"></i></button>{{/if}}
+        {{#if hit}}{{#unless held}}<button type="button" data-ship-shot="hold" data-index="{{index}}" data-tooltip="{{localize 'WWN.Ship.gunnery.holdHint'}}">{{localize "WWN.Ship.gunnery.hold"}}</button>{{/unless}}{{/if}}
+      </span>
+    </li>
+    {{/each}}
+  </ol>
+</div>
