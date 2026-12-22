@@ -600,3 +600,19 @@ body.system-wwn-auto .chat-message a.inline-roll { background: rgba(201, 163, 74
 /* Origin foci settings */
 .origin-settings { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
 .origin-settings .origin-row { display: flex; align-items: flex-start; gap: 8px; }
+
+/* Effort pools, Legates, heroic abilities and origin modifiers */
+.wwn-auto .effort-panel + .effort-panel { margin-top: 6px; }
+.wwn-auto .tag.warn { background: transparent; color: var(--wwn-gold-bright); border-color: var(--wwn-gold); cursor: pointer; }
+.wwn-auto .attribute.mod-changed .attr-mod { color: var(--wwn-gold-bright); text-decoration: underline dotted; }
+.wwn-auto .legate-panel { margin: 10px 0; }
+.wwn-auto .legate-row, .wwn-auto .legate-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.wwn-auto .legate-buttons button { flex: 0 0 auto; width: auto; padding: 2px 10px; }
+.wwn-auto .legate-buttons .cost { margin-left: 4px; color: var(--wwn-gold); font-weight: 700; }
+.wwn-auto .legate-become { width: auto; }
+.wwn-auto .focus-modifiers .modifier-row { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; margin: 4px 0; }
+.wwn-auto .focus-modifiers .modifier-row input[type="text"] { width: 90px; }
+.wwn-auto .focus-modifiers .modifier-row input[type="number"] { width: 50px; }
+.wwn-builder .modifier-pick { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.wwn-builder .modifier-pick.pending select { border-color: var(--wwn-gold-bright); }
+.wwn-card .card-reroll { margin-top: 6px; width: 100%; }
