@@ -2,7 +2,7 @@
  * The spell book: every spell and art a character knows. Spells are prepared
  * here; the character sheet lists only the prepared ones.
  */
-import { floatTabs } from "../look.mjs";
+import { nameTabs } from "../look.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -111,7 +111,7 @@ export class WwnSpellBook extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _onRender(context, options) {
     await super._onRender(context, options);
-    floatTabs(this);
+    nameTabs(this);
     const input = this.element.querySelector(".book-search input");
     const filter = () => {
       this.search = input.value;

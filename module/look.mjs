@@ -1,24 +1,14 @@
-/** The look of our windows that styles alone can't do: tabs beside the window, and the banner picture. */
+/** The look of our windows that styles alone can't do: names for the symbol tabs, and the banner picture. */
 const SYSTEM = "wwn-auto";
 
-/**
- * Move a window's tabs out of its content, so they float beside the frame and never cover it.
- * Foundry renders the tabs inside the content; a new set replaces the one already moved.
- */
-export function floatTabs(app) {
-  const root = app.element;
-  const nav = root?.querySelector(".window-content :is(nav.tabs, nav.rail-tabs)");
-  if (!nav || !root.classList.contains("wwn-rail")) return;
-  root.querySelector(":scope > .wwn-floating")?.remove();
-  nav.classList.add("wwn-floating");
-  // Only the symbol shows, so the name goes to the tooltip and to screen readers.
-  for (const tab of nav.querySelectorAll("a")) {
+/** Floating tabs show only their symbol, so each tab's name goes to its tooltip and to screen readers. */
+export function nameTabs(app) {
+  for (const tab of app.element.querySelectorAll(".wwn-rail :is(nav.tabs, nav.rail-tabs) > a")) {
     const name = tab.textContent.trim();
     tab.dataset.tooltip = name;
     tab.dataset.tooltipDirection = "RIGHT";
     tab.setAttribute("aria-label", name);
   }
-  root.append(nav);
 }
 
 /** Settings for the picture behind sheet titles and chat cards. */

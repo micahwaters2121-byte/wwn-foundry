@@ -88,9 +88,11 @@ body.system-wwn-auto,
 }
 
 /* ---------- Floating tabs ----------
-   look.mjs moves the tabs out of the window's content. The window is wider than its frame by the
-   strip they float in, so Foundry keeps them on the screen like the rest of the window. The frame
-   is drawn by ::before; the strip beside it lets clicks through. */
+   The window is wider than its frame by the strip the tabs float in, so Foundry keeps them on the
+   screen like the rest of the window. The frame is drawn by ::before; the strip lets clicks through.
+   The tabs stay inside .window-content, where Foundry looks for them, but are placed against the
+   window. That needs the content to be neither positioned nor blurred: Foundry's backdrop-filter
+   would pull them back over the sheet. */
 .wwn-auto.application.wwn-rail { overflow: visible; pointer-events: none; background: none; border-color: transparent; box-shadow: none; }
 .wwn-auto.application.wwn-rail > * { pointer-events: auto; }
 .wwn-auto.application.wwn-rail::before {
@@ -99,27 +101,26 @@ body.system-wwn-auto,
 }
 .wwn-auto.application.wwn-rail > :is(.window-header, .window-content) { width: auto; margin-right: var(--wwn-rail-width); }
 .wwn-auto.application.wwn-rail > .window-header { border-radius: var(--wwn-radius) var(--wwn-radius) 0 0; }
-.wwn-auto.application.wwn-rail > .window-content { backdrop-filter: none; border-radius: 0 0 var(--wwn-radius) var(--wwn-radius); }
+.wwn-auto.application.wwn-rail > .window-content { position: static; backdrop-filter: none; border-radius: 0 0 var(--wwn-radius) var(--wwn-radius); }
 .wwn-auto.application.wwn-rail > .window-resize-handle { right: var(--wwn-rail-width); }
 .wwn-auto.application.wwn-rail:is(.minimized, .minimizing) { --wwn-rail-width: 0px; }
-.wwn-auto.application.wwn-rail > .window-content :is(nav.tabs, nav.rail-tabs) { display: none; }
 
-.wwn-auto.application.wwn-rail > .wwn-floating {
+.wwn-auto.application.wwn-rail :is(nav.tabs, nav.rail-tabs) {
   position: absolute; top: 44px; bottom: 16px; right: 0; width: 40px; margin: 0; padding: 0;
   display: flex; flex-flow: column nowrap; align-items: stretch; justify-content: flex-start; gap: 8px;
   background: none; border: none; pointer-events: none;
 }
-.wwn-auto.application.wwn-rail:is(.minimized, .minimizing) > .wwn-floating { display: none; }
-.wwn-auto.wwn-rail > .wwn-floating > a {
+.wwn-auto.application.wwn-rail:is(.minimized, .minimizing) :is(nav.tabs, nav.rail-tabs) { display: none; }
+.wwn-auto.wwn-rail :is(nav.tabs, nav.rail-tabs) > a {
   flex: 0 1 40px; min-height: 28px; margin: 0; padding: 0; overflow: hidden; pointer-events: auto;
   display: grid; place-items: center; color: var(--wwn-text-2); text-shadow: none; cursor: pointer;
   background: var(--wwn-panel); border: 1px solid var(--wwn-line); border-radius: var(--wwn-radius); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   transition: background-color var(--wwn-ease), color var(--wwn-ease);
 }
-.wwn-auto.wwn-rail > .wwn-floating > a span { display: none; }
-.wwn-auto.wwn-rail > .wwn-floating > a i { width: 20px; margin: 0; font-size: 16px; line-height: 20px; text-align: center; color: inherit; }
-.wwn-auto.wwn-rail > .wwn-floating > a:hover { background: var(--wwn-panel-2); color: var(--wwn-title); }
-.wwn-auto.wwn-rail > .wwn-floating > a.active { background: var(--wwn-crimson-deep); border-color: var(--wwn-gold); color: var(--wwn-gold-bright); }
+.wwn-auto.wwn-rail :is(nav.tabs, nav.rail-tabs) > a span { display: none; }
+.wwn-auto.wwn-rail :is(nav.tabs, nav.rail-tabs) > a i { width: 20px; margin: 0; font-size: 16px; line-height: 20px; text-align: center; color: inherit; }
+.wwn-auto.wwn-rail :is(nav.tabs, nav.rail-tabs) > a:hover { background: var(--wwn-panel-2); color: var(--wwn-title); }
+.wwn-auto.wwn-rail :is(nav.tabs, nav.rail-tabs) > a.active { background: var(--wwn-crimson-deep); border-color: var(--wwn-gold); color: var(--wwn-gold-bright); }
 
 /* ---------- Sheet frame: sidebar, banner, tab ---------- */
 .wwn-auto.wwn-framed > .window-content, .wwn-auto .sheet-frame {
