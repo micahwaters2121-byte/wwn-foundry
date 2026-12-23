@@ -176,3 +176,11 @@ describe("hireling loyalty", () => {
     expect(hench.loyalty).toBe("steady");
   });
 });
+
+describe("hireling loyalty at the bottom", () => {
+  it("reports nothing when a Disloyal hireling can't fall further", () => {
+    const [h] = accrueWages([{ active: true, wage: 2, period: "day", unpaidDays: 0, loyalty: "disloyal" }], 3);
+    expect(h.loyalty).toBe("disloyal");
+    expect(h.loyaltyDrop).toBeUndefined();
+  });
+});

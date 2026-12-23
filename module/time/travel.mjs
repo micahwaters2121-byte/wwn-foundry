@@ -288,9 +288,12 @@ export async function makeCamp(party) {
  */
 export async function restForNight(party) {
   if (!(await passNight())) return ui.notifications.warn(L("WWN.Rest.alreadyRested"));
-  const players = party.system.people.map(p => p.actor).filter(a => a.type === "character" && a.hasPlayerOwner);
+  const characters = party.system.people.map(p => p.actor).filter(a => a.type === "character");
+  const players = characters.filter(a => a.hasPlayerOwner);
   const lines = await restCharacters(players);
   if (players.length && !lines.length) lines.push(L("WWN.Rest.nothingToRecover"));
+  const skipped = characters.filter(a => !a.hasPlayerOwner).map(a => esc(a.name));
+  if (skipped.length) lines.push(F("WWN.Rest.skipped", { names: skipped.join(", ") }));
   lines.push(F("WWN.Travel.morning", { time: clockText(today()) }));
   return postTimeCard({ title: L("WWN.Rest.night"), lines, actor: party });
 }

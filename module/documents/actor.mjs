@@ -115,7 +115,7 @@ export class WwnActor extends Actor {
     const nonCombat = !skill.system.combat && !isUntrained(skill);
     return postCheck({
       actor: this, roll, total,
-      label: `${attrLabel}${skill.name}-${level}${keepBest === null ? "" : ` (${game.i18n.format("WWN.Check.keptBest", { other: keepBest })})`}`,
+      label: `${attrLabel}${level < 0 ? `${skill.name} (${level})` : `${skill.name}-${level}`}${keepBest === null ? "" : ` (${game.i18n.format("WWN.Check.keptBest", { other: keepBest })})`}`,
       target: difficulty ? game.i18n.format("WWN.Check.difficulty", { value: difficulty }) : "",
       success: skillCheckSucceeds(total, difficulty),
       hook: "wwn.skillCheck",

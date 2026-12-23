@@ -47,7 +47,9 @@ export function accrueWages(list, days) {
     const before = periodsOwed(h);
     const after = periodsOwed(next);
     const drop = h.henchman ? 0 : Math.max(0, after - Math.max(1, before));
-    if (drop) Object.assign(next, { loyalty: loyaltyStep(h.loyalty ?? "steady", -drop), loyaltyDrop: drop });
+    const loyalty = loyaltyStep(h.loyalty ?? "steady", -drop);
+    // Already Disloyal, nothing is lost and nothing is reported.
+    if (drop && loyalty !== (h.loyalty ?? "steady")) Object.assign(next, { loyalty, loyaltyDrop: drop });
     return next;
   });
 }

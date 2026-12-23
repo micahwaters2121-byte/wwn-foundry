@@ -54,9 +54,26 @@ async function backfillClassMagic(actor) {
   await actor.setFlag(SYSTEM, "classMagicBackfilled", true);
 }
 
+/** Items made before unit prices were stored have none, and Item Piles would sell them for free. */
+async function storeUnitPrices() {
+  const stale = items => items.filter(i => i.system?.isPhysical && i._source.system.unitPrice !== i.system.unitPrice)
+    .map(i => ({ _id: i.id, "system.unitPrice": i.system.unitPrice }));
+  try {
+    const world = stale(game.items);
+    if (world.length) await Item.updateDocuments(world);
+    for (const actor of game.actors) {
+      const owned = stale(actor.items);
+      if (owned.length) await actor.updateEmbeddedDocuments("Item", owned);
+    }
+  } catch (err) {
+    console.warn("wwn-auto | storing unit prices failed", err);
+  }
+}
+
 export function registerMigrations() {
   Hooks.once("ready", async () => {
     if (!isLeadGM()) return;
+    await storeUnitPrices();
     for (const actor of game.actors.filter(a => a.type === "character")) {
       try {
         await ensureUntrainedSkill(actor);

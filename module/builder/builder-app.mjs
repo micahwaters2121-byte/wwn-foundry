@@ -595,7 +595,7 @@ export class WwnCharacterBuilder extends HandlebarsApplicationMixin(ApplicationV
         return ui.notifications.warn(game.i18n.localize(errors[0]));
       }
     }
-    if (this.actor.items.size) {
+    if (this.actor.items.some(i => !isUntrained(i))) {
       const ok = await DialogV2.confirm({
         window: { title: game.i18n.localize("WWN.Builder.title") },
         content: `<div class="wwn-auto wwn-dialog"><p>${game.i18n.localize("WWN.Builder.replaceWarning")}</p></div>`

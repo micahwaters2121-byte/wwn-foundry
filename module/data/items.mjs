@@ -34,14 +34,33 @@ class PhysicalItemData extends BaseItemData {
       location: choice(LOCATIONS, "stowed"),
       cost: num(0, { min: 0 }),
       // How many units the cost buys: "Arrows, 20" costs 2 silver for 20 arrows.
-      bundle: int(1, { min: 1 })
+      bundle: int(1, { min: 1 }),
+      // Price of one unit, kept in the stored data because Item Piles reads prices from it.
+      unitPrice: num(0, { min: 0 })
     };
+  }
+
+  /** Price of one unit: a bundle's cost shared out over the bundle. */
+  static unitPriceOf({ cost = 0, bundle = 1 } = {}) {
+    return Math.round((Number(cost) / Math.max(1, Number(bundle) || 1)) * 100) / 100;
   }
 
   prepareDerivedData() {
     super.prepareDerivedData?.();
-    // Price of one unit, for merchants that sell one at a time (Item Piles).
-    this.unitPrice = Math.round((this.cost / Math.max(1, this.bundle)) * 100) / 100;
+    this.unitPrice = PhysicalItemData.unitPriceOf(this);
+  }
+
+  async _preCreate(data, options, user) {
+    if ((await super._preCreate?.(data, options, user)) === false) return false;
+    this.updateSource({ unitPrice: PhysicalItemData.unitPriceOf(this._source ?? this) });
+  }
+
+  async _preUpdate(changes, options, user) {
+    if ((await super._preUpdate?.(changes, options, user)) === false) return false;
+    const system = changes.system;
+    if (!system || !("cost" in system || "bundle" in system)) return;
+    const source = this.parent?._source?.system ?? {};
+    system.unitPrice = PhysicalItemData.unitPriceOf({ cost: system.cost ?? source.cost, bundle: system.bundle ?? source.bundle });
   }
 
   get isPhysical() {
