@@ -1,17 +1,17 @@
-/* Token Action HUD: its default style in black and gold. Its other styles are left alone.
+/* Token Action HUD: its default style in black and crimson. Its other styles are left alone.
    Module styles load after system styles, so these need !important. */
 #token-action-hud-app.tah-style-foundry-vtt-dark {
-  --tah-button-background-color: rgba(22, 21, 20, 0.92) !important;
-  --tah-button-box-shadow: 0 0 0 1px rgba(239, 233, 222, 0.16) !important;
-  --tah-button-hover-box-shadow: 0 0 0 1px #ecc979 !important;
-  --tah-button-hover-text-primary-color: #ecc979 !important;
-  --tah-button-active-background-color: rgba(66, 53, 26, 0.96) !important;
-  --tah-button-active-box-shadow: 0 0 0 1px #c9a34a !important;
-  --tah-button-toggle-hover-background-color: rgba(66, 53, 26, 0.96) !important;
-  --tah-button-toggle-hover-box-shadow: 0 0 0 1px #ecc979 !important;
-  --tah-text-primary-color: #ece6d9 !important;
-  --tah-text-secondary-color: #979082 !important;
-  --tah-text-tertiary-color: #b8b0a1 !important;
+  --tah-button-background-color: rgba(19, 17, 18, 0.92) !important;
+  --tah-button-box-shadow: 0 0 0 1px rgba(239, 226, 220, 0.2) !important;
+  --tah-button-hover-box-shadow: 0 0 0 1px #ffd992 !important;
+  --tah-button-hover-text-primary-color: #ffd992 !important;
+  --tah-button-active-background-color: rgba(74, 16, 21, 0.96) !important;
+  --tah-button-active-box-shadow: 0 0 0 1px #d9b06a !important;
+  --tah-button-toggle-hover-background-color: rgba(74, 16, 21, 0.96) !important;
+  --tah-button-toggle-hover-box-shadow: 0 0 0 1px #ffd992 !important;
+  --tah-text-primary-color: #efe8e0 !important;
+  --tah-text-secondary-color: #a0948d !important;
+  --tah-text-tertiary-color: #c5b9b1 !important;
 }
 
 /* The calendar bar makes way for the Carousel Combat Tracker, wherever that is docked, and returns when it closes. */
@@ -22,9 +22,6 @@
 .wwn-card.reaction-unfriendly .outcome .roll-total { color: var(--wwn-bad); }
 .wwn-card.reaction-friendly .outcome .roll-total,
 .wwn-card.reaction-helpful .outcome .roll-total { color: var(--wwn-good); }
-
-/* Coins carried by a creature */
-.wwn-auto .npc-body .coins { gap: 24px; padding: 12px; background: var(--wwn-panel); }
 
 /* Item Piles chat cards. They follow Foundry's light theme in chat, but our messages are always dark. */
 body.system-wwn-auto .chat-message :is(.item-piles-chat-card, .item-piles-welcome) {

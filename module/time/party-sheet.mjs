@@ -15,8 +15,8 @@ const pct = (v, m) => Math.max(0, Math.min(100, Math.round((v / Math.max(1, m)) 
 
 export class WwnPartySheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
-    classes: ["party"],
-    position: { width: 720, height: 780 },
+    classes: ["party", "wwn-rail"],
+    position: { width: 820, height: 780 },
     actions: {
       openMember: WwnPartySheet.#onOpenMember,
       removeMember: WwnPartySheet.#onRemoveMember,

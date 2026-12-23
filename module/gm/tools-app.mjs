@@ -35,8 +35,8 @@ export function registerGmScreenSetting() {
 export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "wwn-gm-tools",
-    classes: ["wwn-auto", "wwn-builder", "wwn-gm"],
-    position: { width: 860, height: 700 },
+    classes: ["wwn-auto", "wwn-builder", "wwn-gm", "wwn-rail"],
+    position: { width: 944, height: 700 },
     window: { title: "WWN.GM.title", icon: "fa-solid fa-hat-wizard", resizable: true },
     actions: {
       openTab: GmTools.#onOpenTab,

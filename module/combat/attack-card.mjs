@@ -59,6 +59,7 @@ export async function rollAttack({
     actorUuid: actor.uuid,
     itemId: item?.id ?? null,
     label,
+    img: item?.img ?? actor.img ?? "",
     hit: { total: hitRoll.total, formula: hitRoll.formula, natural },
     damage: { total: damageTotal, formula: damageCap !== null && damageTotal < dmgRoll.total ? `${dmgRoll.formula} (max ${damageCap})` : dmgRoll.formula },
     shock, shockBonus, melee, note, casterBonus,

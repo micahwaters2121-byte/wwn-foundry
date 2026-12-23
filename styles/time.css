@@ -26,13 +26,13 @@
 #wwn-time-bar .time-activity.warn { color: var(--wwn-bad); }
 #wwn-time-bar .time-track {
   position: relative; height: 4px;
-  background: linear-gradient(90deg, #2b3246 var(--rise), var(--wwn-gold) var(--rise), var(--wwn-gold) var(--set), #2b3246 var(--set));
+  background: linear-gradient(90deg, #3b2a4a var(--rise), var(--wwn-gold) var(--rise), var(--wwn-gold) var(--set), #3b2a4a var(--set));
 }
 #wwn-time-bar .time-marker { position: absolute; top: 0; width: 4px; height: 4px; margin-left: -2px; background: var(--wwn-title); }
 
 /* ---------- Shared pieces ---------- */
-.wwn-auto .panel { padding: 12px; background: var(--wwn-panel); border-radius: 0 0 var(--wwn-radius-small) var(--wwn-radius-small); }
-.wwn-auto .panel.solo { border-radius: var(--wwn-radius-small); }
+.wwn-auto .panel { padding: 12px; }
+.wwn-auto .panel.solo { margin-bottom: 16px; background: var(--wwn-panel); border: 1px solid var(--wwn-line); border-radius: var(--wwn-radius); }
 .wwn-auto .field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .wwn-auto.wwn-calendar .hint, .wwn-auto.wwn-calendar-settings .hint, .wwn-auto.wwn-dungeon .hint, .wwn-auto.party .hint { margin: 0; }
 .wwn-auto.party .item-section > .hint { margin-top: 8px; }
@@ -41,7 +41,7 @@
 .wwn-calendar .calendar-body { display: flex; height: 100%; min-height: 0; }
 .wwn-calendar .calendar-month { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 .wwn-calendar .month-nav { display: flex; align-items: center; gap: 8px; }
-.wwn-calendar .month-nav h2 { flex: 1; margin: 0; border: none; text-align: center; color: var(--wwn-title); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 28px; font-weight: 400; line-height: 32px; }
+.wwn-calendar .month-nav h2 { flex: 1; margin: 0; border: none; text-align: center; color: var(--wwn-title); font-family: var(--wwn-title-font); font-size: 28px; font-weight: 400; line-height: 32px; }
 .wwn-calendar .month-nav button { flex: none; }
 .wwn-calendar .month-nav .today { width: auto; }
 .wwn-calendar .month-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(52px, 1fr); gap: 4px; }
@@ -52,9 +52,9 @@
 }
 .wwn-calendar .day.blank { background: none; border: none; }
 .wwn-calendar .day.past { background: none; color: var(--wwn-muted); }
-.wwn-calendar .day.today { background: var(--wwn-gold); border-color: transparent; color: var(--wwn-black); }
-.wwn-calendar .day.today i, .wwn-calendar .day.today:hover, .wwn-calendar .day.today:hover:not(:disabled) { color: var(--wwn-black); }
-.wwn-calendar .day.today:hover:not(:disabled) { background: var(--wwn-gold-bright); }
+.wwn-calendar .day.today { background: var(--wwn-crimson); border-color: var(--wwn-crimson-bright); color: var(--wwn-on-crimson); }
+.wwn-calendar .day.today i, .wwn-calendar .day.today:hover, .wwn-calendar .day.today:hover:not(:disabled) { color: var(--wwn-on-crimson); }
+.wwn-calendar .day.today:hover:not(:disabled) { background: var(--wwn-crimson-bright); }
 .wwn-calendar .day.today.picked { border-color: var(--wwn-title); }
 .wwn-calendar .day.picked { border-color: var(--wwn-gold-bright); }
 .wwn-calendar .day .number { position: absolute; left: 8px; top: 8px; font-weight: 500; line-height: 16px; }
@@ -69,7 +69,7 @@
 .wwn-calendar .calendar-tools button { flex: none; width: auto; }
 .wwn-calendar .calendar-tools .icon-button { width: 32px; margin-left: auto; }
 .wwn-calendar .day-panel { flex: 0 0 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--wwn-black); border-left: 1px solid var(--wwn-row-line); }
-.wwn-calendar .day-panel h3 { margin: 0; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 20px; font-weight: 400; line-height: 24px; }
+.wwn-calendar .day-panel h3 { margin: 0; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-size: 20px; font-weight: 400; line-height: 24px; }
 .wwn-calendar .day-panel h4 { margin: 12px 0 0; font-family: var(--wwn-body-font); font-size: 13px; font-weight: 500; line-height: 16px; color: var(--wwn-text-2); }
 .wwn-calendar .day-weather { margin: 0; font-size: 14px; }
 .wwn-calendar .day-weather i { color: var(--wwn-text-2); }
@@ -98,13 +98,10 @@
 .wwn-dungeon .dungeon-body { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .wwn-dungeon .dungeon-head { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--wwn-black); border-bottom: 1px solid var(--wwn-row-line); }
 .wwn-dungeon .dungeon-head > button { flex: none; width: auto; }
-/* The turn number sits in the gilt hexagon, the same badge as an attribute. */
-.wwn-dungeon .turn-count { flex: none; display: flex; flex-direction: column; align-items: center; }
-.wwn-dungeon .turn-count .hex { width: 72px; height: 64px; }
-.wwn-dungeon .turn-count strong { font-size: 28px; line-height: 28px; font-weight: 600; color: var(--wwn-title); }
-.wwn-dungeon .turn-count .attr-label { margin-top: 2px; font-weight: 400; }
+/* The turn number sits in a plaque, the same badge as an attribute. */
+.wwn-dungeon .turn-count { flex: none; width: 72px; }
 .wwn-dungeon .turn-info { flex: 1; min-width: 0; }
-.wwn-dungeon .turn-info h2, .wwn-dungeon .site-name { margin: 0; padding: 0; border-bottom: none; font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 24px; font-weight: 400; color: var(--wwn-title); }
+.wwn-dungeon .turn-info h2, .wwn-dungeon .site-name { margin: 0; padding: 0; border-bottom: none; font-family: var(--wwn-title-font); font-size: 24px; font-weight: 400; color: var(--wwn-title); }
 .wwn-dungeon .site-name { height: 32px; background: transparent; border-color: transparent; padding: 0; }
 .wwn-dungeon .site-name:hover, .wwn-dungeon .site-name:focus { border-color: var(--wwn-gold-line); }
 .wwn-dungeon .turn-controls { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--wwn-row-line); }
@@ -135,10 +132,8 @@
 
 /* ---------- Party sheet ---------- */
 .wwn-auto.party .party-banner { align-items: center; }
-.wwn-auto.party .party-banner .portrait { border-radius: var(--wwn-radius-small); }
-.wwn-auto.party .actor-name { font-size: 28px; }
 .wwn-auto.party .make-active { flex: none; width: auto; }
-.wwn-auto.party .travel-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin: 0; background: var(--wwn-panel); border-top: 1px solid var(--wwn-row-line); }
+.wwn-auto.party .travel-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin: 0; border-top: 1px solid var(--wwn-row-line); }
 .wwn-auto.party .travel-stats div { padding: 12px; }
 .wwn-auto.party .travel-stats dt { color: var(--wwn-text-2); font-size: 12px; font-weight: 400; line-height: 16px; }
 .wwn-auto.party .travel-stats dd { margin: 0; color: var(--wwn-title); font-size: 22px; font-weight: 600; line-height: 28px; }
@@ -158,8 +153,8 @@
 .wwn-auto.party .supply-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 0; }
 .wwn-auto.party .supply-foot button { flex: none; width: auto; }
 .wwn-auto.party [data-region] .section-title { padding-right: 0; }
-.wwn-auto.party [data-region] .section-title input.title { height: 24px; min-width: 0; color: #f8edd0; background: transparent; border-color: transparent; }
-.wwn-auto.party [data-region] .section-title input.title:hover, .wwn-auto.party [data-region] .section-title input.title:focus { background: rgba(0, 0, 0, 0.35); }
+.wwn-auto.party [data-region] .section-title input.title { height: 24px; min-width: 0; color: var(--wwn-gold); background: transparent; border-color: transparent; }
+.wwn-auto.party [data-region] .section-title input.title:hover, .wwn-auto.party [data-region] .section-title input.title:focus { background: var(--wwn-field); }
 .wwn-auto.party [data-region] .go { flex: none; width: auto; height: 24px; min-height: 0; line-height: 1; }
 .wwn-auto.party [data-region] .col.controls { width: 40px; }
 .wwn-auto.party [data-action="addRegion"] { width: auto; margin-bottom: 8px; }
@@ -168,3 +163,4 @@
 .wwn-auto.party .window-content > :not(section.tab) { flex: 0 0 auto; }
 .wwn-auto.party .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .wwn-auto.party .window-content > section.tab:not(.active) { display: none; }
+.wwn-auto.party.wwn-rail nav.tabs::before { flex-basis: 104px; }

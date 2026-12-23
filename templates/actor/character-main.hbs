@@ -21,65 +21,53 @@
     </ol>
   </div>
 
-  <div class="two-col">
-    <div class="item-section">
-      <h3 class="section-title"><span class="title">{{localize "WWN.Section.skills"}} <span class="count">{{skills.length}}</span></span>
-        <span class="col">{{localize "WWN.Level"}}</span>
-        <span class="col controls"><a class="add" data-action="itemCreate" data-type="skill"><i class="fa-solid fa-plus"></i></a></span></h3>
-      <ol class="item-list">
-        {{#each skills}}
-        <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="rollSkill" data-tooltip="{{localize 'WWN.Roll.skill'}}"><i class="fa-solid fa-dice-d6"></i> {{name}}</a>
-          <span class="col strong">{{numberFormat system.level sign=true}}</span>
-          <span class="item-controls">
-            <a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a>
-            <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
-          </span>
-        </li>
-        {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
-      </ol>
-    </div>
-    <div class="item-section">
-      <h3 class="section-title"><span class="title">{{localize "WWN.Section.foci"}} <span class="count">{{foci.length}}</span></span>
-        <span class="col">{{localize "WWN.Level"}}</span>
-        <span class="col controls"><a class="add" data-action="itemCreate" data-type="focus"><i class="fa-solid fa-plus"></i></a></span></h3>
-      <ol class="item-list">
-        {{#each foci}}
-        <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="toggleSummary">{{name}}</a>
-          {{#if (lookup @root.focusNeedsPick id)}}<a class="tag warn" data-action="itemEdit" data-tooltip="{{localize 'WWN.Focus.pickModifierHint'}}">{{localize "WWN.Focus.pickModifier"}}</a>{{/if}}
-          <span class="col strong">{{system.level}}</span>
-          <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
-          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
-        </li>
-        {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
-      </ol>
-      <h3 class="section-title"><span class="title">{{localize "WWN.Section.classes"}}</span>
-        <span class="col controls"><a class="add" data-action="itemCreate" data-type="class"><i class="fa-solid fa-plus"></i></a></span></h3>
-      <ol class="item-list">
-        {{#each classes}}
-        <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="itemEdit">{{name}}</a>
-          {{#if system.partial}}<span class="tag">{{localize "WWN.Class.partial"}}</span>{{/if}}
-          <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
-        </li>
-        {{/each}}
-        {{#each heroics}}
-        <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="toggleSummary">{{name}}</a>
-          <span class="tag">{{localize "WWN.Heroic.tag"}}</span>
-          <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
-          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
-        </li>
-        {{/each}}
-        {{#each features}}
-        <li class="item-row" data-item-id="{{id}}">
-          <a class="item-name" data-action="toggleSummary">{{name}}</a>
-          <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
-          {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
-        </li>
-        {{/each}}
-      </ol>
-    </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Section.foci"}} <span class="count">{{foci.length}}</span></span>
+      <span class="col">{{localize "WWN.Level"}}</span>
+      <span class="col controls"><a class="add" data-action="itemCreate" data-type="focus"><i class="fa-solid fa-plus"></i></a></span></h3>
+    <ol class="item-list">
+      {{#each foci}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
+        {{#if (lookup @root.focusNeedsPick id)}}<a class="tag warn" data-action="itemEdit" data-tooltip="{{localize 'WWN.Focus.pickModifierHint'}}">{{localize "WWN.Focus.pickModifier"}}</a>{{/if}}
+        <span class="col strong">{{system.level}}</span>
+        <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+    </ol>
+  </div>
+
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Section.classes"}}</span>
+      <span class="col controls"><a class="add" data-action="itemCreate" data-type="class"><i class="fa-solid fa-plus"></i></a></span></h3>
+    <ol class="item-list">
+      {{#each classes}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="itemEdit">{{name}}</a>
+        {{#if system.partial}}<span class="tag">{{localize "WWN.Class.partial"}}</span>{{/if}}
+        <span class="item-controls"><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+      </li>
+      {{/each}}
+      {{#each heroics}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
+        <span class="tag">{{localize "WWN.Heroic.tag"}}</span>
+        <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
+      </li>
+      {{/each}}
+      {{#each features}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
+        <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
+      </li>
+      {{/each}}
+    </ol>
   </div>
 </section>

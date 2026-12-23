@@ -32,8 +32,8 @@ async function ask(title, body, { ok = "WWN.Ship.go", icon = "fa-solid fa-ship" 
 
 export class WwnShipSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
-    classes: ["ship"],
-    position: { width: 760, height: 800 },
+    classes: ["ship", "wwn-framed", "wwn-rail"],
+    position: { width: 940, height: 820 },
     actions: {
       shipAct: WwnShipSheet.#onAct,
       startBattle: WwnShipSheet.#onStart,
@@ -57,6 +57,7 @@ export class WwnShipSheet extends WwnActorSheet {
   };
 
   static PARTS = {
+    sidebar: { template: `${T}/sidebar.hbs`, scrollable: [""] },
     header: { template: `${T}/header.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     battle: { template: `${T}/battle.hbs`, scrollable: [""] },

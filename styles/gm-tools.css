@@ -29,7 +29,7 @@
 .wwn-gm .screen-nav li > a:first-child { flex: 1; padding: 6px 8px; line-height: 20px; }
 .wwn-gm .screen-nav li > a i { width: 16px; margin-right: 8px; text-align: center; color: var(--wwn-muted); }
 .wwn-gm .screen-nav li:not(.active):hover { background: var(--wwn-panel); }
-.wwn-gm .screen-nav li.active { background: var(--wwn-panel-2); }
+.wwn-gm .screen-nav li.active { background: var(--wwn-crimson-deep); }
 .wwn-gm .screen-nav li.active > a:first-child { color: var(--wwn-gold-bright); }
 .wwn-gm .screen-result { flex: 1 0 100%; margin: 0; padding: 0 8px 8px 32px; font-size: 13px; color: var(--wwn-text-2); }
 .wwn-gm .gm-side .hint { margin-top: 16px; }
@@ -57,11 +57,11 @@
 .wwn-gm .stat-grid label { flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; line-height: 16px; }
 
 /* Faction turn */
-.faction-turn .turn-order h3 { margin: 0 0 12px; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 20px; font-weight: 400; line-height: 24px; }
+.faction-turn .turn-order h3 { margin: 0 0 12px; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-size: 20px; font-weight: 400; line-height: 24px; }
 .faction-turn .turn-order ol, .faction-turn .turn-log { list-style: none; margin: 0; padding: 0; }
 .faction-turn .turn-order li { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 4px 8px; border-radius: var(--wwn-radius-small); }
 .faction-turn .turn-order li a:first-of-type { flex: 1; }
-.faction-turn .turn-order li.current { background: var(--wwn-panel-2); }
+.faction-turn .turn-order li.current { background: var(--wwn-crimson-deep); }
 .faction-turn .turn-order li.current a { color: var(--wwn-gold-bright); }
 .faction-turn .turn-order li.done { opacity: 0.5; }
 .faction-turn .turn-order .init { flex: 0 0 20px; text-align: center; color: var(--wwn-text-2); }
@@ -70,7 +70,7 @@
 .faction-turn .turn-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .faction-turn .turn-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 12px 16px; }
 .faction-turn .turn-header img { width: 32px; height: 32px; margin-right: 8px; object-fit: cover; border: none; border-radius: var(--wwn-radius-small); }
-.faction-turn .turn-header h2 { flex: 1; min-width: 180px; margin: 0; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 24px; font-weight: 400; line-height: 28px; }
+.faction-turn .turn-header h2 { flex: 1; min-width: 180px; margin: 0; border: none; color: var(--wwn-title); font-family: var(--wwn-title-font); font-size: 24px; font-weight: 400; line-height: 28px; }
 .faction-turn .pill.treasure a { color: var(--wwn-text-2); padding: 0 4px; }
 .faction-turn .pick-label { flex: 1; display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .faction-turn .builder-table tr.total th, .faction-turn .builder-table tr.total td { border-top: 1px solid var(--wwn-gold-line); font-weight: 600; }
@@ -92,9 +92,12 @@
 
 /* Faction sheet */
 .faction-sheet { --wwn-controls: 104px; }
-.faction-sheet .faction-setup { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px; background: var(--wwn-panel); border-radius: var(--wwn-radius-small); }
+.wwn-auto.sheet.faction:not(.minimized) { min-width: 780px; }
+.faction-sheet .col.wide { width: 76px; }
+.faction-sheet .item-row .item-controls { padding-right: 8px; }
+.faction-sheet .faction-setup { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px; background: var(--wwn-panel); border: 1px solid var(--wwn-line); border-radius: var(--wwn-radius); }
 .faction-sheet .faction-setup button { flex: 0 0 auto; width: auto; }
-.faction-sheet .faction-goal { display: flex; flex-direction: column; gap: 12px; padding: 12px; background: var(--wwn-panel); border-radius: 0 0 var(--wwn-radius-small) var(--wwn-radius-small); }
+.faction-sheet .faction-goal { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
 .faction-sheet .goal-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .faction-sheet .goal-line > input { flex: 1 1 160px; }
 .faction-sheet .goal-line select { flex: 0 1 190px; }
@@ -104,6 +107,5 @@
 .faction-sheet .count.over { color: var(--wwn-bad); }
 .faction-sheet .asset-off .item-name { text-decoration: line-through; color: var(--wwn-muted); }
 .faction-sheet .item-controls a.gold { color: var(--wwn-gold-bright); }
-.faction-sheet .subtitle select { width: auto; height: 24px; }
 .faction-sheet .faction-history { margin-bottom: 16px; }
 .wwn-gm-button { white-space: nowrap; }

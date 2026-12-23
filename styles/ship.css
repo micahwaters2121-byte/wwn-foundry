@@ -1,16 +1,13 @@
 /* Ship sheet. Colours come from wwn.css. */
-.wwn-auto.ship .window-content { display: flex; flex-direction: column; overflow: hidden; }
-.wwn-auto.ship .window-content > :not(section.tab) { flex: 0 0 auto; }
-.wwn-auto.ship .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.wwn-auto.ship .window-content > section.tab:not(.active) { display: none; }
-.wwn-auto.ship { min-width: 560px; }
-.wwn-auto.ship.minimized { min-width: 0; }
-.wwn-auto.ship .portrait { height: 112px; object-position: center; }
-.wwn-auto.ship .stat-row { gap: 12px; }
-.wwn-auto.ship .head-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.wwn-auto.ship .head-tags .tag { color: var(--wwn-bad); }
+.wwn-auto.ship .portrait { object-position: center; }
+.wwn-auto.ship .plaque { flex-basis: 84px; }
 .wwn-auto.ship button { width: auto; }
 .wwn-auto.ship .hint { margin: 8px 0 0; }
+.wwn-auto.ship .item-section > .hint { margin: 0; padding: 8px 12px; border-top: 1px solid var(--wwn-row-line); }
+.wwn-auto.ship [data-tab="hull"] { --wwn-controls: 80px; }
+.wwn-auto.ship [data-tab="hull"] .col { width: 44px; }
+.wwn-auto.ship [data-tab="hull"] .col.wide { width: 72px; }
+.wwn-auto.ship [data-tab="hull"] .col.controls { width: var(--wwn-controls); }
 .wwn-auto.ship .field-grid .hint { margin: 0; }
 .wwn-auto.ship .low { color: var(--wwn-bad); }
 .wwn-auto.ship .section-title .who { padding-right: 12px; font-size: 13px; }

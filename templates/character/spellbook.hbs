@@ -1,8 +1,7 @@
 <div class="book">
-  <nav class="book-pages">
-    <a class="{{#if onSpells}}active{{/if}}" data-action="turnPage" data-page="spells">{{localize "WWN.Section.spells"}} <span class="count">{{spellCount}}</span></a>
-    <a class="{{#unless onSpells}}active{{/unless}}" data-action="turnPage" data-page="arts">{{localize "WWN.Section.arts"}} <span class="count">{{artCount}}</span></a>
-    <label class="book-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" value="{{search}}" placeholder="{{localize 'WWN.Book.search'}}"></label>
+  <nav class="rail-tabs">
+    <a class="{{#if onSpells}}active{{/if}}" data-action="turnPage" data-page="spells"><i class="fa-solid fa-wand-sparkles"></i><span>{{localize "WWN.Section.spells"}} {{spellCount}}</span></a>
+    <a class="{{#unless onSpells}}active{{/unless}}" data-action="turnPage" data-page="arts"><i class="fa-solid fa-hand-sparkles"></i><span>{{localize "WWN.Section.arts"}} {{artCount}}</span></a>
   </nav>
   <div class="book-status">
     {{#if onSpells}}
@@ -15,6 +14,7 @@
     {{else}}
       {{#each pools}}<span class="pill">{{label}} <strong>{{available}} / {{max}}</strong></span>{{/each}}
     {{/if}}
+    <label class="book-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" value="{{search}}" placeholder="{{localize 'WWN.Book.search'}}"></label>
   </div>
   <div class="book-spread">
     <div class="book-index">

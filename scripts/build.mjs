@@ -9,7 +9,7 @@
 import { cp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 
 const REPO = "micahwaters2121-byte/wwn-foundry";
-const INCLUDE = ["module", "templates", "styles", "lang", "packs", "LICENSE", "README.md"];
+const INCLUDE = ["module", "templates", "styles", "fonts", "assets", "lang", "packs", "LICENSE", "README.md"];
 
 const version = (process.argv[2] ?? "").replace(/^v/, "");
 const manifest = JSON.parse(await readFile("system.json", "utf8"));

@@ -1,0 +1,24 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="inventory">
+  {{> "systems/wwn-auto/templates/actor/sheet-search.hbs"}}
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Tab.inventory"}} <span class="count">{{physical.length}}</span></span>
+      <span class="col">{{localize "WWN.Qty"}}</span><span class="col">{{localize "WWN.Enc"}}</span>
+      <span class="col controls adders">
+        <a class="add" data-action="itemCreate" data-type="weapon" data-tooltip="{{localize 'TYPES.Item.weapon'}}"><i class="fa-solid fa-khanda"></i></a>
+        <a class="add" data-action="itemCreate" data-type="armor" data-tooltip="{{localize 'TYPES.Item.armor'}}"><i class="fa-solid fa-shield-halved"></i></a>
+        <a class="add" data-action="itemCreate" data-type="gear" data-tooltip="{{localize 'TYPES.Item.gear'}}"><i class="fa-solid fa-plus"></i></a>
+      </span></h3>
+    <ol class="item-list">
+      {{#each physical}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
+        <span class="col">{{system.quantity}}</span>
+        <span class="col strong">{{system.encumbrance}}</span>
+        <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+    </ol>
+  </div>
+</section>

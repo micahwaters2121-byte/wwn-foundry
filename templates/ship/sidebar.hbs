@@ -1,0 +1,20 @@
+<aside class="sheet-side">
+  <div class="side-meter hp">
+    <div class="side-line"><span>{{localize "WWN.Ship.tab.hull"}}</span>
+      <span class="side-values"><input type="number" name="system.hp.value" value="{{system.hp.value}}" min="0" aria-label="{{localize 'WWN.Ship.hullPoints'}}">/<b>{{system.hp.max}}</b></span></div>
+    <div class="meter" data-tooltip="{{localize 'WWN.Ship.hullPoints'}}"><div class="meter-fill" style="width: {{hpPct}}%"></div></div>
+  </div>
+  <div class="side-meter strain" data-tooltip="{{localize 'WWN.Ship.strengthHint'}}">
+    <div class="side-line"><span>{{localize "WWN.Ship.strength"}}</span><span class="side-values"><b>{{state.strength.value}}</b>/<b>{{state.strength.max}}</b></span></div>
+    <div class="meter"><div class="meter-fill" style="width: {{crewPct}}%"></div></div>
+  </div>
+  <div class="side-line"><span>{{localize "WWN.Ship.crewAboard"}}</span><span class="side-values"><b>{{state.heads.all}}</b>/<b>{{system.hull.crewMax}}</b></span></div>
+  {{#if voyage.destination}}
+  <h3 class="side-title">{{localize "WWN.Ship.tab.voyage"}}</h3>
+  <div class="side-line"><span>{{voyage.destination}}</span></div>
+  {{/if}}
+  {{#if headTags}}
+  <h3 class="side-title">{{localize "WWN.Side.condition"}}</h3>
+  <ol class="side-list head-tags">{{#each headTags}}<li>{{localize this}}</li>{{/each}}</ol>
+  {{/if}}
+</aside>

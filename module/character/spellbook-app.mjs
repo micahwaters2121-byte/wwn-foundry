@@ -32,8 +32,8 @@ export class WwnSpellBook extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static DEFAULT_OPTIONS = {
     id: "wwn-spellbook-{id}",
-    classes: ["wwn-auto", "wwn-spellbook"],
-    position: { width: 760, height: 620 },
+    classes: ["wwn-auto", "wwn-spellbook", "wwn-rail"],
+    position: { width: 844, height: 620 },
     window: { icon: "fa-solid fa-book-sparkles", resizable: true },
     actions: {
       turnPage: WwnSpellBook.#onTurnPage,

@@ -26,7 +26,7 @@ export function factionItemContext(item) {
 export class WwnFactionSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["faction"],
-    position: { width: 760, height: 760 },
+    position: { width: 900, height: 780 },
     actions: {
       createAsset: WwnFactionSheet.#onCreateAsset,
       toggleAsset: WwnFactionSheet.#onToggleAsset,
@@ -36,7 +36,7 @@ export class WwnFactionSheet extends WwnActorSheet {
   };
 
   static PARTS = {
-    sheet: { template: `${PATH}/sheet.hbs`, scrollable: [".npc-body"] }
+    sheet: { template: `${PATH}/sheet.hbs`, scrollable: [".frame-body", ".sheet-side"] }
   };
 
   async _prepareContext(opts) {
