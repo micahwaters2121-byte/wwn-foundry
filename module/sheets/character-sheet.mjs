@@ -31,15 +31,16 @@ async function unarmedWeapon(actor) {
   return item;
 }
 
-/** Character sheet laid out like the Tidy 5e sheet: header band, tabs, item rows. */
+/** Character sheet: a persistent sidebar, a banner, and tabs down the right edge. */
 export class WwnCharacterSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
-    classes: ["character"],
-    position: { width: 760, height: 860 },
+    classes: ["character", "wwn-framed", "wwn-rail"],
+    position: { width: 900, height: 860 },
     window: { controls: TOOL_CONTROLS },
     actions: {
       ...TOOL_ACTIONS,
       rollSkill: WwnCharacterSheet.#onRollSkill,
+      toggleSkillEdit: WwnCharacterSheet.#onToggleSkillEdit,
       rollAttack: WwnCharacterSheet.#onRollAttack,
       setLocation: WwnCharacterSheet.#onSetLocation,
       useArt: WwnCharacterSheet.#onUseArt,
@@ -58,6 +59,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
   };
 
   static PARTS = {
+    sidebar: { template: `${T}/character-sidebar.hbs`, scrollable: [""] },
     header: { template: `${T}/character-header.hbs` },
     tabs: { template: "templates/generic/tab-navigation.hbs" },
     main: { template: `${T}/character-main.hbs`, scrollable: [""] },
@@ -76,9 +78,9 @@ export class WwnCharacterSheet extends WwnActorSheet {
         { id: "combat", icon: "fa-solid fa-swords" },
         { id: "inventory", icon: "fa-solid fa-sack" },
         { id: "magic", icon: "fa-solid fa-wand-sparkles" },
-        { id: "effects", icon: "fa-solid fa-bolt" },
         ...TOOL_TABS,
-        { id: "biography", icon: "fa-solid fa-feather" }
+        { id: "biography", icon: "fa-solid fa-feather" },
+        { id: "effects", icon: "fa-solid fa-bolt" }
       ],
       initial: "main",
       labelPrefix: "WWN.Tab"
@@ -118,7 +120,10 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.saves = Object.entries(CONFIG.WWN.saves).map(([key, label]) => ({
       key, label, value: context.system.saves[key]
     }));
-    context.skills = ofType("skill");
+    // The catch-all for skills a character never learned goes after the ones they did.
+    const untrained = s => Number(!!s.getFlag("wwn-auto", "untrained"));
+    context.skills = ofType("skill").sort((a, b) => untrained(a) - untrained(b));
+    context.editSkills = !!this._editSkills;
     context.foci = ofType("focus");
     context.classes = ofType("class");
     context.features = ofType("feature");
@@ -163,6 +168,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
     const pct = (v, m) => Math.max(0, Math.min(100, Math.round((Number(v) || 0) / Math.max(1, Number(m) || 0) * 100)));
     context.hpPct = pct(context.system.hp.value, context.system.hp.max);
     context.strainPct = pct(context.system.strain.value, context.system.strain.max);
+    context.effortPips = pips(context.system.effort.available, context.system.effort.max);
+    context.castPips = context.system.casting ? pips(context.system.casting.left, context.system.casting.max) : null;
     const adv = context.system.advancement;
     context.canLevelUp = canLevelUp(context.system.level, context.system.xp, xpTrack());
     context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;
@@ -200,6 +207,12 @@ export class WwnCharacterSheet extends WwnActorSheet {
 
   static #onRollSkill(event, target) {
     return this.document.rollSkill(this._itemFromEvent(target)?.id);
+  }
+
+  /** Show or hide the edit and delete buttons beside each skill. */
+  static #onToggleSkillEdit() {
+    this._editSkills = !this._editSkills;
+    this.element.querySelector(".side-skills")?.classList.toggle("editing", this._editSkills);
   }
 
   static #onRollAttack(event, target) {
@@ -301,6 +314,11 @@ export class WwnCharacterSheet extends WwnActorSheet {
     return item.update({ "system.location": location });
   }
 
+}
+
+/** Filled and empty pips for a small pool, or null when there are none or too many to read at a glance. */
+function pips(left, max) {
+  return max > 0 && max <= 6 ? Array.from({ length: max }, (_, i) => i < left) : null;
 }
 
 /** Whether a focus has a modifier entry still waiting for its owner's pick. */

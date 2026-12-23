@@ -1,6 +1,6 @@
 <div class="item-section">
   <h3 class="section-title"><span class="title">{{localize title}} <span class="count">{{items.length}}</span></span>
-    <span class="col">{{localize "WWN.Qty"}}</span><span class="col">{{localize "WWN.Enc"}}</span>
+    <span class="col item-qty">{{localize "WWN.Qty"}}</span><span class="col">{{localize "WWN.Enc"}}</span>
     <span class="col controls adders">
       <a class="add" data-action="itemCreate" data-type="weapon" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.weapon'}}"><i class="fa-solid fa-khanda"></i></a>
       <a class="add" data-action="itemCreate" data-type="armor" data-location="{{location}}" data-tooltip="{{localize 'TYPES.Item.armor'}}"><i class="fa-solid fa-shield-halved"></i></a>
@@ -11,11 +11,11 @@
     <li class="item-row" data-item-id="{{id}}">
       <img class="item-img" src="{{img}}" alt="">
       <a class="item-name" data-action="itemEdit">{{name}}</a>
-      <span class="col item-qty">
-        <a data-action="qtyStep" data-step="-1" data-tooltip="{{localize 'WWN.QtyLess'}}"><i class="fa-solid fa-minus"></i></a>
+      <span class="col item-qty">{{#if @root.editable}}
+        <a data-action="qtyStep" data-step="-1" data-tooltip="{{localize 'WWN.QtyLess'}}" aria-label="{{localize 'WWN.QtyLess'}}"><i class="fa-solid fa-minus"></i></a>
         <input type="number" value="{{system.quantity}}" min="0" step="1" data-no-submit aria-label="{{localize 'WWN.Qty'}}">
-        <a data-action="qtyStep" data-step="1" data-tooltip="{{localize 'WWN.QtyMore'}}"><i class="fa-solid fa-plus"></i></a>
-      </span>
+        <a data-action="qtyStep" data-step="1" data-tooltip="{{localize 'WWN.QtyMore'}}" aria-label="{{localize 'WWN.QtyMore'}}"><i class="fa-solid fa-plus"></i></a>
+      {{else}}{{system.quantity}}{{/if}}</span>
       <span class="col strong">{{system.encumbrance}}</span>
       <span class="item-controls">
         <span class="location-picker">

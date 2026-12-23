@@ -1,0 +1,23 @@
+<header class="wwn-banner">
+  <div class="portrait-frame">
+    <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+    <span class="level-badge" data-tooltip="{{localize 'WWN.NPC.hd'}}"><input type="number" name="system.hd" value="{{system.hd}}" min="0" step="0.5" aria-label="{{localize 'WWN.NPC.hd'}}"></span>
+  </div>
+  <div class="banner-main">
+    <input class="actor-name" type="text" name="name" value="{{actor.name}}" data-tooltip="{{actor.name}}">
+    <div class="banner-row"><span class="subtitle">{{localize "WWN.Side.hitDice" n=system.hd}}</span></div>
+    <div class="banner-tags"><input class="banner-tag" type="text" name="system.creatureType" value="{{system.creatureType}}" placeholder="{{localize 'WWN.NPC.creatureTypeHint'}}" aria-label="{{localize 'WWN.NPC.creatureType'}}"></div>
+    <div class="plaques">
+      <div class="plaque"><input class="plaque-value" type="number" name="system.ac" value="{{system.ac}}" aria-label="{{localize 'WWN.AC'}}"><span class="plaque-label">{{localize "WWN.AC"}}</span></div>
+      <div class="plaque" data-tooltip="{{localize 'WWN.AttackBonus'}}"><input class="plaque-value" type="number" name="system.attackBonus" value="{{system.attackBonus}}" aria-label="{{localize 'WWN.AttackBonus'}}"><span class="plaque-label">{{localize "WWN.Hit"}}</span></div>
+      <div class="plaque"><input class="plaque-value" type="number" name="system.morale" value="{{system.morale}}" aria-label="{{localize 'WWN.NPC.morale'}}"><span class="plaque-label">{{localize "WWN.NPC.morale"}}</span>
+        <a class="plaque-foot" data-action="rollMorale">{{localize "WWN.Roll.button"}}</a></div>
+      <div class="plaque"><input class="plaque-value" type="number" name="system.instinct" value="{{system.instinct}}" aria-label="{{localize 'WWN.NPC.instinct'}}"><span class="plaque-label">{{localize "WWN.NPC.instinct"}}</span>
+        <a class="plaque-foot" data-action="rollInstinct">{{localize "WWN.Roll.button"}}</a></div>
+      <div class="plaque"><input class="plaque-value" type="number" name="system.skill" value="{{system.skill}}" aria-label="{{localize 'WWN.NPC.skill'}}"><span class="plaque-label">{{localize "WWN.NPC.skill"}}</span>
+        <a class="plaque-foot" data-action="rollNpcSkill">{{localize "WWN.Roll.button"}}</a></div>
+      <div class="plaque"><input class="plaque-value" type="number" name="system.save" value="{{system.save}}" aria-label="{{localize 'WWN.Save.label'}}"><span class="plaque-label">{{localize "WWN.Save.label"}}</span>
+        <a class="plaque-foot" data-action="rollSave" data-save="save">{{localize "WWN.Roll.button"}}</a></div>
+    </div>
+  </div>
+</header>

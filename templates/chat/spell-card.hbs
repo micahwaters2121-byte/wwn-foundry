@@ -1,5 +1,5 @@
 <div class="wwn-auto wwn-card spell-card">
-  <header class="card-header"><h3>{{label}}</h3></header>
+  <header class="card-header">{{#if img}}<img class="card-img" src="{{img}}" alt="">{{/if}}<h3>{{label}}</h3></header>
   {{#if lines.length}}<ul class="notice-lines">{{#each lines}}<li>{{{this}}}</li>{{/each}}</ul>{{/if}}
   {{#if damage}}
   <div class="card-rolls">

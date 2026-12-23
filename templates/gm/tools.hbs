@@ -1,6 +1,6 @@
 <div class="builder-body">
-  <nav class="builder-steps gm-tabs">
-    {{#each tabs}}<a class="builder-step-link{{#if active}} active{{/if}}" data-action="openTab" data-tab="{{id}}"><i class="{{icon}}"></i> {{localize label}}</a>{{/each}}
+  <nav class="rail-tabs">
+    {{#each tabs}}<a class="{{#if active}}active{{/if}}" data-action="openTab" data-tab="{{id}}"><i class="{{icon}}"></i><span>{{localize label}}</span></a>{{/each}}
   </nav>
 
   {{#if screen}}

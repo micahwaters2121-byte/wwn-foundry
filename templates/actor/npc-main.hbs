@@ -1,0 +1,50 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="main">
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Section.attacks"}} <span class="count">{{attackCount}}</span></span>
+      <span class="col wide">{{localize "WWN.Attack.damage"}}</span><span class="col wide">{{localize "WWN.Shock"}}</span>
+      <span class="col controls"><a class="add" data-action="itemCreate" data-type="weapon" data-tooltip="{{localize 'TYPES.Item.weapon'}}"><i class="fa-solid fa-plus"></i></a></span></h3>
+    <ol class="item-list">
+      {{#if showStatAttack}}
+      <li class="item-row">
+        <img class="item-img rollable" src="icons/svg/combat.svg" alt="" data-action="rollNpcAttack">
+        <a class="item-name" data-action="rollNpcAttack">{{localize "WWN.NPC.statAttack"}}{{#if (gt system.attacks 1)}} ×{{system.attacks}}{{/if}}</a>
+        <span class="col wide">{{system.damage}}</span>
+        <span class="col wide">{{system.shock}}</span>
+        <span class="item-controls"></span>
+      </li>
+      {{/if}}
+      {{#each weapons}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img rollable" src="{{img}}" alt="" data-action="rollNpcAttack">
+        <a class="item-name" data-action="rollNpcAttack">{{name}}{{#if range}} <span class="qty">{{range}}</span>{{/if}}</a>
+        <span class="col wide">{{damage}}</span>
+        <span class="col wide">{{shock}}</span>
+        <span class="item-controls">
+          <a data-action="toggleSummary"><i class="fa-solid fa-circle-info"></i></a>
+          <a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a>
+          <a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a>
+        </span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
+      </li>
+      {{/each}}
+    </ol>
+    <div class="statline">
+      <label>{{localize "WWN.NPC.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
+      <label>{{localize "WWN.Shock"}} <input type="text" name="system.shock" value="{{system.shock}}"></label>
+    </div>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Section.abilities"}} <span class="count">{{abilities.length}}</span></span>
+      <span class="col controls"><a class="add" data-action="itemCreate" data-type="feature"><i class="fa-solid fa-plus"></i></a></span></h3>
+    <ol class="item-list">
+      {{#each abilities}}
+      <li class="item-row" data-item-id="{{id}}">
+        <img class="item-img" src="{{img}}" alt="">
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
+        <span class="item-controls"><a data-action="itemEdit"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete"><i class="fa-solid fa-trash"></i></a></span>
+        {{> "systems/wwn-auto/templates/actor/item-summary.hbs"}}
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+    </ol>
+  </div>
+</section>

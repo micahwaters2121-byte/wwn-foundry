@@ -114,3 +114,5 @@ What this system contains:
 ## License
 
 All rights reserved. You may view the source and install the system for personal, non-commercial play; copying, modifying, redistributing or selling it is not permitted. See [LICENSE](LICENSE). *Worlds Without Number* is a trademark of Sine Nomine Publishing.
+
+The title font, [Germania One](https://fonts.google.com/specimen/Germania+One), is used under the SIL Open Font License; its license is in `fonts/`. The banner scenes in `assets/` were drawn for this system.

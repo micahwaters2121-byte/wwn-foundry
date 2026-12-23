@@ -1,8 +1,8 @@
 <div class="wwn-auto wwn-card attack-card">
   <header class="card-header">
-    <h3>{{label}}</h3>
+    {{#if img}}<img class="card-img" src="{{img}}" alt="">{{/if}}
+    <div><h3>{{label}}</h3>{{#if note}}<p class="card-note">{{note}}</p>{{/if}}</div>
   </header>
-  {{#if note}}<p class="card-note">{{note}}</p>{{/if}}
   <div class="card-rolls">
     {{#if hit}}
     <div class="card-roll" data-tooltip="{{hit.formula}}">

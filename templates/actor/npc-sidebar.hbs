@@ -1,0 +1,25 @@
+<aside class="sheet-side">
+  <div class="side-meter hp">
+    <div class="side-line"><span>{{localize "WWN.HP"}}</span>
+      <span class="side-values"><input type="number" name="system.hp.value" value="{{system.hp.value}}" aria-label="{{localize 'WWN.HP'}}">/<input type="number" name="system.hp.max" value="{{system.hp.max}}" aria-label="{{localize 'WWN.HPMax'}}"></span></div>
+    <div class="meter"><div class="meter-fill" style="width: {{hpPct}}%"></div></div>
+  </div>
+  <h3 class="side-title">{{localize "WWN.Tab.combat"}}</h3>
+  <div class="side-grid">
+    <label class="side-box"><input type="number" name="system.attacks" value="{{system.attacks}}"><span>{{localize "WWN.NPC.attacks"}}</span></label>
+    <label class="side-box" data-tooltip="{{localize 'WWN.Initiative.bonus'}}"><input type="number" name="system.initiativeBonus" value="{{system.initiativeBonus}}"><span>{{localize "WWN.Side.initiative"}}</span></label>
+    <label class="side-box"><input type="text" name="system.move" value="{{system.move}}"><span>{{localize "WWN.Move"}}</span></label>
+    <label class="side-box"><input type="number" name="system.effort" value="{{system.effort}}"><span>{{localize "WWN.Effort.label"}}</span></label>
+  </div>
+  <h3 class="side-title">{{localize "WWN.NPC.coins"}}</h3>
+  <div class="side-grid three">
+    <label class="side-box"><input type="number" name="system.currency.gp" value="{{system.currency.gp}}" min="0"><span>{{localize "WWN.Currency.gp"}}</span></label>
+    <label class="side-box"><input type="number" name="system.currency.sp" value="{{system.currency.sp}}" min="0"><span>{{localize "WWN.Currency.sp"}}</span></label>
+    <label class="side-box"><input type="number" name="system.currency.cp" value="{{system.currency.cp}}" min="0"><span>{{localize "WWN.Currency.cp"}}</span></label>
+  </div>
+  <h3 class="side-title">{{localize "WWN.Tab.effects"}}</h3>
+  <ol class="side-list">
+    {{#each activeEffects}}<li data-effect-uuid="{{uuid}}"><a data-action="effectEdit">{{name}}</a></li>
+    {{else}}<li class="empty">{{localize "WWN.Side.noEffects"}}</li>{{/each}}
+  </ol>
+</aside>

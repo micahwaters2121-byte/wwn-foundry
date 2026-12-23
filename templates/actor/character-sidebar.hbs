@@ -1,0 +1,57 @@
+<aside class="sheet-side">
+  <div class="side-meter hp">
+    <div class="side-line"><span>{{localize "WWN.HP"}}</span>
+      <span class="side-values"><input type="number" name="system.hp.value" value="{{system.hp.value}}" aria-label="{{localize 'WWN.HP'}}">/<input type="number" name="system.hp.max" value="{{system.hp.max}}" aria-label="{{localize 'WWN.HPMax'}}"></span></div>
+    <div class="meter"><div class="meter-fill" style="width: {{hpPct}}%"></div></div>
+  </div>
+  <div class="side-meter strain" data-tooltip="{{#if system.strain.permanent}}{{localize 'WWN.StrainPermanent' count=system.strain.permanent}}{{else}}{{localize 'WWN.Strain'}}{{/if}}">
+    <div class="side-line"><span>{{localize "WWN.Strain"}}</span>
+      <span class="side-values"><input type="number" name="system.strain.value" value="{{system.strain.value}}" aria-label="{{localize 'WWN.Strain'}}">/<b>{{system.strain.max}}</b></span></div>
+    <div class="meter"><div class="meter-fill" style="width: {{strainPct}}%"></div></div>
+  </div>
+  <div class="side-line pips-line"{{#if system.effort.auto}} data-tooltip="{{localize 'WWN.Effort.autoHint'}}"{{/if}}><span>{{localize "WWN.Effort.label"}}</span>
+    {{#if effortPips}}<span class="pips" aria-hidden="true">{{#each effortPips}}<i class="pip{{#if this}} on{{/if}}"></i>{{/each}}</span>{{/if}}
+    <span class="side-values"><b>{{system.effort.available}}</b>/{{#if system.effort.auto}}<b>{{system.effort.max}}</b>{{else}}<input type="number" name="system.effort.max" value="{{system.effort.max}}" aria-label="{{localize 'WWN.Effort.label'}}">{{/if}}</span></div>
+  {{#if system.casting}}
+  <div class="side-line pips-line" data-tooltip="{{localize 'WWN.Spell.castsToday'}}"><span>{{localize "WWN.Section.spells"}}</span>
+    {{#if castPips}}<span class="pips" aria-hidden="true">{{#each castPips}}<i class="pip{{#if this}} on{{/if}}"></i>{{/each}}</span>{{/if}}
+    <span class="side-values"><b>{{system.casting.left}}</b>/<b>{{system.casting.max}}</b></span></div>
+  {{/if}}
+
+  <h3 class="side-title">{{localize "WWN.Tab.combat"}}</h3>
+  <div class="side-grid three">
+    <div class="side-box"><b>{{system.ac}}</b><span>{{localize "WWN.AC"}}</span></div>
+    <div class="side-box" data-tooltip="{{localize 'WWN.AttackBonus'}}"><b>{{numberFormat system.attackBonus sign=true}}</b><span>{{localize "WWN.Hit"}}</span></div>
+    <div class="side-box"><b>{{system.encumbrance.move}}'</b><span>{{localize "WWN.Move"}}</span></div>
+  </div>
+
+  <h3 class="side-title">{{localize "WWN.Side.saves"}}</h3>
+  <div class="side-grid">
+    {{#each saves}}
+    <button type="button" class="side-box save" data-action="rollSave" data-save="{{key}}" data-tooltip="{{localize 'WWN.Roll.save'}}"><b>{{value}}+</b><span>{{localize label}}</span></button>
+    {{/each}}
+  </div>
+
+  <section class="side-skills{{#if editSkills}} editing{{/if}}">
+    <h3 class="side-title">{{localize "WWN.Section.skills"}}
+      <span class="side-tools">
+        <a data-action="toggleSkillEdit" data-tooltip="{{localize 'WWN.Side.editSkills'}}" aria-label="{{localize 'WWN.Side.editSkills'}}"><i class="fa-solid fa-pen"></i></a>
+        <a data-action="itemCreate" data-type="skill" data-tooltip="{{localize 'WWN.Side.addSkill'}}" aria-label="{{localize 'WWN.Side.addSkill'}}"><i class="fa-solid fa-plus"></i></a>
+      </span></h3>
+    <ol class="chips">
+      {{#each skills}}
+      <li class="chip" data-item-id="{{id}}">
+        <a class="chip-roll" data-action="rollSkill" data-tooltip="{{localize 'WWN.Roll.skill'}}">{{name}} <b>{{numberFormat system.level sign=true}}</b></a>
+        <a class="chip-tool" data-action="itemEdit" aria-label="{{localize 'WWN.Edit'}} {{name}}"><i class="fa-solid fa-pen"></i></a>
+        <a class="chip-tool" data-action="itemDelete" aria-label="{{localize 'WWN.Delete'}} {{name}}"><i class="fa-solid fa-trash"></i></a>
+      </li>
+      {{else}}<li class="empty">{{localize "WWN.Empty"}}</li>{{/each}}
+    </ol>
+  </section>
+
+  <h3 class="side-title">{{localize "WWN.Side.carried"}}</h3>
+  <div class="side-load"><div class="side-line"><span>{{localize "WWN.Location.readied"}}</span><span class="side-values"><b>{{system.encumbrance.readied.value}}</b>/<b>{{system.encumbrance.readied.max}}</b></span></div>
+    <div class="bar"><div class="fill" style="width: {{encPct.readied}}%"></div></div></div>
+  <div class="side-load"><div class="side-line"><span>{{localize "WWN.Location.stowed"}}</span><span class="side-values"><b>{{system.encumbrance.stowed.value}}</b>/<b>{{system.encumbrance.stowed.max}}</b></span></div>
+    <div class="bar"><div class="fill" style="width: {{encPct.stowed}}%"></div></div></div>
+</aside>

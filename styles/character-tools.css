@@ -3,13 +3,10 @@
 /* ---------- Sheet additions ---------- */
 .wwn-auto .tab .hint, .wwn-crafting .hint, .wwn-spellbook .hint { margin: 0; }
 .wwn-auto .tab .effect-hint { margin: 0 0 12px; }
-.wwn-auto.character nav.tabs { flex-wrap: wrap; gap: 0; }
-.wwn-auto.character nav.tabs > a { padding-inline: 8px; font-size: 13px; white-space: nowrap; }
 .wwn-auto .section-title .band-button {
   width: auto; min-height: 24px; height: 24px; margin: 0 8px 0 0; padding: 0 12px; font-size: 12px;
-  background: rgba(0, 0, 0, 0.3); color: #f8edd0; border-color: transparent;
+  background: var(--wwn-panel-2); color: var(--wwn-text);
 }
-.wwn-auto .section-title .band-button:hover { background: rgba(0, 0, 0, 0.5); }
 .wwn-auto .section-title .band-note { padding: 0 8px; }
 .wwn-auto .open-book { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; margin: 0 0 16px; padding: 0 12px; }
 .wwn-auto .open-book i { color: var(--wwn-gold); }
@@ -33,6 +30,7 @@
 .wwn-auto .project-actions button { width: auto; min-height: 28px; height: 28px; margin: 0; padding: 0 12px; font-size: 13px; }
 .wwn-auto .hireling { display: flex; align-items: center; gap: 12px; }
 .wwn-auto .hireling-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wwn-auto .hireling-loyalty a { display: inline-grid; place-items: center; width: 20px; height: 20px; font-size: 10px; }
 .wwn-auto .hireling-wage { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--wwn-text-2); }
 .wwn-auto .hireling-wage strong { color: var(--wwn-gold-bright); font-weight: 500; }
 
@@ -50,12 +48,10 @@
 .wwn-spellbook .window-content { padding: 0; overflow: hidden; }
 .wwn-spellbook [data-application-part], .wwn-crafting [data-application-part] { flex: 1; min-height: 0; }
 .wwn-spellbook .book { display: flex; flex-direction: column; height: 100%; }
-.wwn-spellbook .book-pages { display: flex; align-items: center; gap: 4px; padding: 0 12px; background: var(--wwn-black); border-bottom: 1px solid var(--wwn-row-line); }
-.wwn-spellbook .count { color: var(--wwn-muted); }
 .wwn-spellbook .book-search { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--wwn-muted); }
 .wwn-spellbook .book-search input { width: 180px; height: 28px; }
 .wwn-spellbook .book-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-bottom: 1px solid var(--wwn-row-line); }
-.wwn-spellbook .book-status button { width: auto; height: 28px; min-height: 28px; margin: 0 0 0 auto; font-size: 13px; }
+.wwn-spellbook .book-status button { width: auto; height: 28px; min-height: 28px; margin: 0; font-size: 13px; }
 .wwn-spellbook .book-spread { flex: 1; min-height: 0; display: grid; grid-template-columns: 272px 1fr; }
 .wwn-spellbook .book-index { overflow-y: auto; padding: 16px 0; border-right: 1px solid var(--wwn-row-line); }
 .wwn-spellbook .book-shelf h3 { margin: 0 16px 4px; font-size: 18px; }
@@ -66,14 +62,14 @@
 .wwn-spellbook .book-entry input { flex: none; margin: 0; }
 .wwn-spellbook .book-entry .name { flex: 1; padding: 4px 0; line-height: 20px; }
 .wwn-spellbook .book-entry:hover { background: var(--wwn-panel); }
-.wwn-spellbook .book-entry.selected { background: var(--wwn-panel-2); }
+.wwn-spellbook .book-entry.selected { background: var(--wwn-crimson-deep); }
 .wwn-spellbook .book-entry.selected .name { color: var(--wwn-gold-bright); }
 .wwn-spellbook .book-entry.dim .name { color: var(--wwn-muted); }
 .wwn-spellbook .book-new { width: calc(100% - 32px); margin: 16px 16px 0; }
 .wwn-spellbook .book-text { overflow-y: auto; padding: 20px 24px; }
 .wwn-spellbook .book-text header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--wwn-row-line); }
-.wwn-spellbook .book-text header img { width: 44px; height: 44px; border: none; border-radius: var(--wwn-radius-small); }
-.wwn-spellbook .book-text h2 { margin: 0; border: none; font-family: var(--wwn-title-font); font-variant: small-caps; font-size: 24px; font-weight: 400; line-height: 28px; color: var(--wwn-title); }
+.wwn-spellbook .book-text header img { width: 48px; height: 48px; border: 2px solid var(--wwn-gold); border-radius: var(--wwn-radius-small); }
+.wwn-spellbook .book-text h2 { margin: 0; border: none; font-family: var(--wwn-title-font); font-size: 24px; font-weight: 400; line-height: 28px; color: var(--wwn-title); }
 .wwn-spellbook .book-buttons { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .wwn-spellbook .book-buttons button { width: auto; margin: 0; padding: 0 12px; white-space: nowrap; }
 .wwn-spellbook .book-body { font-size: 14px; line-height: 22px; max-width: 68ch; }
@@ -85,8 +81,8 @@
 .wwn-crafting .craft-kinds a { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; line-height: 16px; color: var(--wwn-text-2); border-radius: var(--wwn-radius-small); }
 .wwn-crafting .craft-kinds a i { flex: none; width: 16px; text-align: center; color: var(--wwn-muted); }
 .wwn-crafting .craft-kinds a:hover { color: var(--wwn-title); }
-.wwn-crafting .craft-kinds a.active i { color: var(--wwn-gold); }
-.wwn-crafting .craft-kinds a.active { color: var(--wwn-title); background: var(--wwn-panel-2); }
+.wwn-crafting .craft-kinds a.active i { color: var(--wwn-gold-bright); }
+.wwn-crafting .craft-kinds a.active { color: var(--wwn-gold-bright); background: var(--wwn-crimson-deep); }
 .wwn-crafting .craft-form { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding: 16px; }
 .wwn-crafting .craft-form > label:not(.check) { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; }
 .wwn-crafting .craft-form > label > span { color: var(--wwn-text-2); }
@@ -118,4 +114,4 @@
 /* ---------- Combat tracker ---------- */
 .wwn-morale-bar { display: flex; gap: 8px; padding: 8px; }
 .wwn-morale-bar button { flex: 1; height: 28px; min-height: 28px; margin: 0; font-size: 12px; }
-.wwn-broken { display: block; width: max-content; font-size: 11px; color: #e58b7f; }
+.wwn-broken { display: block; width: max-content; font-size: 11px; color: var(--wwn-bad); }

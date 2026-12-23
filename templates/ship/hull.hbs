@@ -1,7 +1,7 @@
 <section class="tab {{tab.cssClass}}" data-group="primary" data-tab="hull">
   {{#if warnings}}<ul class="ship-warnings">{{#each warnings}}<li><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</li>{{/each}}</ul>{{/if}}
   <div class="item-section">
-    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.weapons"}} <span class="count">{{system.fit.weaponTons}} / {{system.hull.weapons}} {{localize "WWN.Ship.tonsUnit"}}</span></span>
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.weapons"}}</span>
       <span class="col">{{localize "WWN.Hit"}}</span><span class="col wide">{{localize "WWN.Ship.damage"}}</span><span class="col">{{localize "WWN.Ship.rangeShort"}}</span><span class="col">{{localize "WWN.Ship.tab.crew"}}</span><span class="col">{{localize "WWN.Ship.tons"}}</span>
       <span class="col controls">{{#if editable}}<a data-action="itemCreate" data-type="shipPart" data-tooltip="{{localize 'WWN.Ship.addPart'}}" aria-label="{{localize 'WWN.Ship.addPart'}}"><i class="fa-solid fa-plus"></i></a>{{/if}}</span></h3>
     <ol class="item-list">
@@ -12,6 +12,7 @@
         <div class="item-summary{{#if open}} open{{/if}}">{{{description}}}</div></li>
       {{else}}<li class="empty">{{localize "WWN.Ship.noWeapons"}}</li>{{/each}}
     </ol>
+    <p class="hint">{{localize "WWN.Ship.weaponTons"}}: {{system.fit.weaponTons}} / {{system.hull.weapons}}</p>
   </div>
   <div class="item-section">
     <h3 class="section-title"><span class="title">{{localize "WWN.Ship.fittings"}}</span><span class="col">{{localize "WWN.Ship.tons"}}</span><span class="col controls"></span></h3>

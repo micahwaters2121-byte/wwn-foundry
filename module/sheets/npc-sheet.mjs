@@ -1,10 +1,13 @@
 import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 
-/** NPC sheet built around the WWN stat line. */
+const T = "systems/wwn-auto/templates/actor";
+const PHYSICAL = ["weapon", "armor", "gear"];
+
+/** Creature sheet built around the WWN stat line, in the character sheet's frame. */
 export class WwnNpcSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
-    classes: ["npc"],
-    position: { width: 680, height: 680 },
+    classes: ["npc", "wwn-framed", "wwn-rail"],
+    position: { width: 900, height: 720 },
     actions: {
       rollNpcAttack: WwnNpcSheet.#onAttack,
       rollMorale: WwnNpcSheet.#onMorale,
@@ -14,7 +17,26 @@ export class WwnNpcSheet extends WwnActorSheet {
   };
 
   static PARTS = {
-    sheet: { template: "systems/wwn-auto/templates/actor/npc-sheet.hbs", scrollable: [".npc-body"] }
+    sidebar: { template: `${T}/npc-sidebar.hbs`, scrollable: [""] },
+    header: { template: `${T}/npc-header.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    main: { template: `${T}/npc-main.hbs`, scrollable: [""] },
+    inventory: { template: `${T}/npc-inventory.hbs`, scrollable: [""] },
+    biography: { template: `${T}/npc-biography.hbs`, scrollable: [""] },
+    effects: { template: `${T}/npc-effects.hbs`, scrollable: [""] }
+  };
+
+  static TABS = {
+    primary: {
+      tabs: [
+        { id: "main", icon: "fa-solid fa-dice-d20" },
+        { id: "inventory", icon: "fa-solid fa-sack" },
+        { id: "biography", icon: "fa-solid fa-feather" },
+        { id: "effects", icon: "fa-solid fa-bolt" }
+      ],
+      initial: "main",
+      labelPrefix: "WWN.Tab"
+    }
   };
 
   async _prepareContext(options) {
@@ -27,7 +49,8 @@ export class WwnNpcSheet extends WwnActorSheet {
       const shock = s.shock?.value > 0 ? `${s.shock.value}/${s.shock.ac > 0 ? s.shock.ac : "-"}` : "\u2014";
       return { id: w.id, name: w.name, img: w.img, damage: s.damage, shock, range };
     });
-    context.abilities = context.items.filter(i => i.type !== "weapon");
+    context.abilities = context.items.filter(i => !PHYSICAL.includes(i.type));
+    context.physical = context.items.filter(i => PHYSICAL.includes(i.type));
     // The stat line's own attack stays unless it only says "use the weapon" and weapons exist.
     context.showStatAttack = !(weapons.length && /wpn/i.test(String(context.system.damage)));
     context.attackCount = weapons.length + (context.showStatAttack ? 1 : 0);
@@ -38,6 +61,9 @@ export class WwnNpcSheet extends WwnActorSheet {
     context.hpPct = Math.max(0, Math.min(100, Math.round((Number(hp.value) || 0) / Math.max(1, Number(hp.max) || 0) * 100)));
     context.enrichedNotes = await this._enrich(context.system.notes);
     Object.assign(context, effectContext(this.document));
+    const effects = context.effectGroups.flatMap(g => g.effects);
+    context.effectCount = effects.length;
+    context.activeEffects = effects.filter(e => !e.disabled);
     return context;
   }
 
