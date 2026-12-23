@@ -220,11 +220,6 @@ async function checkDeaths(combat) {
 }
 
 export function registerConditions() {
-  game.settings.register(SYSTEM, "mortalWounds", {
-    name: "WWN.Settings.mortalWounds.name", hint: "WWN.Settings.mortalWounds.hint",
-    scope: "world", config: true, type: Boolean, default: true
-  });
-
   // WWN conditions come first in the token menu; Foundry's other icons stay available after them.
   CONDITIONS.forEach((c, order) => {
     CONFIG.statusEffects[c.id] = { ...(CONFIG.statusEffects[c.id] ?? {}), ...c, order: order - CONDITIONS.length };
@@ -252,7 +247,7 @@ export function registerConditions() {
     const frail = foundry.utils.getProperty(change, "system.frail");
     if (frail !== undefined) await setCondition(actor, "frail", frail);
     const hp = foundry.utils.getProperty(change, "system.hp.value");
-    if (hp === undefined || !game.settings.get(SYSTEM, "mortalWounds")) return;
+    if (hp === undefined) return;
     const down = actor.statuses.has("mortallyWounded") || actor.statuses.has("dead");
     if (hp <= 0 && !down) await fallMortallyWounded(actor);
     else if (hp > 0 && down) {
@@ -269,6 +264,6 @@ export function registerConditions() {
   Hooks.on("createActiveEffect", syncFrail(true));
   Hooks.on("deleteActiveEffect", syncFrail(false));
   Hooks.on("updateCombat", (combat, change) => {
-    if (isLeadGM() && "round" in change && game.settings.get(SYSTEM, "mortalWounds")) checkDeaths(combat);
+    if (isLeadGM() && "round" in change) checkDeaths(combat);
   });
 }

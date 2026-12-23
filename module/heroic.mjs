@@ -28,6 +28,32 @@ export function registerHeroicSettings() {
   });
 }
 
+/**
+ * Unbroken (Heroic Warrior): once a day, when brought to 0 HP, push through at 1 HP.
+ * Happens on its own; the card says so, and the sheet's Unbroken button covers hostile magic.
+ */
+export function registerUnbroken() {
+  Hooks.on("preUpdateActor", (actor, change, options) => {
+    const hp = foundry.utils.getProperty(change, "system.hp.value");
+    if (hp === undefined || hp > 0 || actor.system.heroic?.kind !== "warrior") return;
+    if (actor.system.hp.value <= 0 || actor.getFlag(SYSTEM, "unbrokenUsed")) return;
+    foundry.utils.setProperty(change, "system.hp.value", 1);
+    foundry.utils.setProperty(change, `flags.${SYSTEM}.unbrokenUsed`, true);
+    options.wwnUnbroken = true;
+  });
+  Hooks.on("updateActor", (actor, change, options, userId) => {
+    if (!options.wwnUnbroken || userId !== game.user.id) return;
+    postNotice({ actor, label: game.i18n.localize("WWN.Heroic.unbroken"), lines: [game.i18n.format("WWN.Heroic.unbrokenHp", { name: actor.name })] });
+  });
+}
+
+/** Unbroken against hostile magic: negate the effect and drop to 1 HP. */
+export async function heroicUnbroken(actor) {
+  if (actor.getFlag(SYSTEM, "unbrokenUsed")) return ui.notifications.warn(game.i18n.localize("WWN.Heroic.unbrokenUsed"));
+  await actor.update({ "system.hp.value": 1, [`flags.${SYSTEM}.unbrokenUsed`]: true });
+  return postNotice({ actor, label: game.i18n.localize("WWN.Heroic.unbroken"), lines: [game.i18n.format("WWN.Heroic.unbrokenMagic", { name: actor.name })] });
+}
+
 export const heroicEnabled = () => game.settings.get(SYSTEM, "heroicClasses");
 export const legatesEnabled = () => game.settings.get(SYSTEM, "legates");
 

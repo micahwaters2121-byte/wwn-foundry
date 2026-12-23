@@ -32,8 +32,16 @@ class PhysicalItemData extends BaseItemData {
       encumbrance: num(1, { min: 0 }),
       perItem: int(1, { min: 1 }),
       location: choice(LOCATIONS, "stowed"),
-      cost: num(0, { min: 0 })
+      cost: num(0, { min: 0 }),
+      // How many units the cost buys: "Arrows, 20" costs 2 silver for 20 arrows.
+      bundle: int(1, { min: 1 })
     };
+  }
+
+  prepareDerivedData() {
+    super.prepareDerivedData?.();
+    // Price of one unit, for merchants that sell one at a time (Item Piles).
+    this.unitPrice = Math.round((this.cost / Math.max(1, this.bundle)) * 100) / 100;
   }
 
   get isPhysical() {

@@ -4,7 +4,6 @@ import { isLeadGM } from "../lead-window.mjs";
  * world settings, which default to 5e-style paths. This points them at ours,
  * once, without overwriting paths a GM has changed.
  */
-const SYSTEM = "wwn-auto";
 
 /** Splatter's setting -> [its stock default, our path]. */
 export const SPLATTER_PATHS = {
@@ -61,18 +60,8 @@ async function configureRsa() {
 }
 
 export function registerSplatter() {
-  game.settings.register(SYSTEM, "splatterSetup", {
-    name: "WWN.Settings.splatter.name",
-    hint: "WWN.Settings.splatter.hint",
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: true
-  });
-
   Hooks.once("ready", async () => {
     if (!game.modules.get("splatter")?.active || !isLeadGM()) return;
-    if (!game.settings.get(SYSTEM, "splatterSetup")) return;
     // Current Splatter reads health through Ripper System Abstraction when it is installed.
     if (game.modules.get(RSA_ID)?.active) {
       await configureRsa();

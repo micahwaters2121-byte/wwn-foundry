@@ -7,7 +7,7 @@ import { F, L } from "./chat.mjs";
 import { activeParty, addRegion, deleteRegion, regionById, regions, tableChoices, updateRegion } from "./regions.mjs";
 import { describeWeather, rerollWeather, weatherNow } from "./weather.mjs";
 import { ACTIVITY_LABELS, FORAGE_LABELS, FOUL_LABELS, RESOURCE_LABELS, TERRAIN_LABELS } from "./party-data.mjs";
-import { carriedSupplies, conditions, downtime, fillWaterskins, makeCamp, needsOf, peopleCount, preserveForage, spendDay } from "./travel.mjs";
+import { carriedSupplies, conditions, downtime, fillWaterskins, makeCamp, restForNight, needsOf, peopleCount, preserveForage, spendDay } from "./travel.mjs";
 import { describeLights } from "./lights.mjs";
 
 const T = `systems/${SYSTEM}/templates/time`;
@@ -24,6 +24,7 @@ export class WwnPartySheet extends WwnActorSheet {
       makeActive: WwnPartySheet.#onMakeActive,
       spendDay: WwnPartySheet.#onSpendDay,
       makeCamp: WwnPartySheet.#onMakeCamp,
+      restNight: WwnPartySheet.#onRestNight,
       downtime: WwnPartySheet.#onDowntime,
       resetJourney: WwnPartySheet.#onResetJourney,
       fillWaterskins: WwnPartySheet.#onFillWaterskins,
@@ -234,6 +235,10 @@ export class WwnPartySheet extends WwnActorSheet {
 
   static #onMakeCamp() {
     return this.#run(() => makeCamp(this.document));
+  }
+
+  static #onRestNight() {
+    return this.#run(() => restForNight(this.document));
   }
 
   static #onDowntime() {

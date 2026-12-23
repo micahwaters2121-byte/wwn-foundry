@@ -2,13 +2,14 @@ import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 import { WwnCharacterBuilder } from "../builder/builder-app.mjs";
 import { WwnAdvancement, xpTrack } from "../builder/advancement-app.mjs";
 import { canLevelUp } from "../rules/advancement.mjs";
+import { focusActions, runFocusAction } from "../character/foci-actions.mjs";
 import { bindLists } from "../character/journal.mjs";
 import { hireActor } from "../character/hirelings.mjs";
 import { TOOL_ACTIONS, TOOL_CONTROLS, TOOL_PARTS, TOOL_TABS, toolContext } from "../character/sheet.mjs";
 import { ACTION_TYPES, COMBAT_ACTIONS, COMBAT_ICONS, runCombatAction } from "../combat/actions.mjs";
 import { modifierOptions } from "../rules/attributes.mjs";
 import { determinationFormula, frayFormula, legateCost } from "../rules/heroic.mjs";
-import { archetypesOf, becomeLegate, heroicDetermination, heroicFray, legatePurchase, legatesEnabled } from "../heroic.mjs";
+import { archetypesOf, becomeLegate, heroicDetermination, heroicFray, heroicUnbroken, legatePurchase, legatesEnabled } from "../heroic.mjs";
 
 const T = "systems/wwn-auto/templates/actor";
 
@@ -144,6 +145,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
       });
     }
     context.heroicActions = heroicActions(context.system, this._expanded);
+    context.focusActions = focusActions(this.document).map(r => ({ ...r, open: this._expanded?.has(`heroic-${r.id}`) }));
     context.weapons = ofType("weapon").map(w => ({ item: w, ...this.document.attackParts(w) }));
     const physical = ofType("weapon", "armor", "gear");
     context.readied = physical.filter(i => i.system.location === "readied");
@@ -232,11 +234,16 @@ export class WwnCharacterSheet extends WwnActorSheet {
     return this.document.isOwner ? hireActor(this.document, actor) : null;
   }
 
-  static async #onCombatAction(event, target) {
+  /** The weapon picked on the Combat tab, making the unarmed attack if that was picked. */
+  async _combatWeapon() {
     const weapons = this.document.items.filter(i => i.type === "weapon" && combatReady(i));
     let weapon = weapons.find(w => w.id === this._combatWeaponId) ?? null;
     if (!weapon && (this._combatWeaponId === UNARMED_ID || !weapons.length)) weapon = await unarmedWeapon(this.document);
-    weapon ??= weapons[0] ?? null;
+    return weapon ?? weapons[0] ?? null;
+  }
+
+  static async #onCombatAction(event, target) {
+    const weapon = await this._combatWeapon();
     return runCombatAction(this.document, target.dataset.combat, {
       weapon, inMelee: !!this._combatInMelee,
       showMagic: () => this.hasMagic && this.changeTab("magic", "primary")
@@ -251,11 +258,12 @@ export class WwnCharacterSheet extends WwnActorSheet {
     return this.document.reclaimEffort(target.dataset.pool);
   }
 
-  static #onHeroicAction(event, target) {
+  static async #onHeroicAction(event, target) {
     const id = target.dataset.heroic;
     if (id === "fray") return heroicFray(this.document);
     if (id === "determination") return heroicDetermination(this.document);
-    return null;
+    if (id === "unbroken") return heroicUnbroken(this.document);
+    return runFocusAction(this.document, id, await this._combatWeapon());
   }
 
   static #onBecomeLegate() {
@@ -320,5 +328,8 @@ function heroicActions(system, expanded) {
     name: `${game.i18n.localize("WWN.Heroic.determination")} (${determinationFormula(level)})`,
     desc: game.i18n.localize("WWN.Heroic.determinationText")
   });
+  if (system.heroic.kind === "warrior") {
+    rows.push({ id: "unbroken", img: "icons/svg/aura.svg", type: "WWN.Combat.type.instant", name: game.i18n.localize("WWN.Heroic.unbroken"), desc: game.i18n.localize("WWN.Heroic.unbrokenText") });
+  }
   return rows.map(r => ({ ...r, open: expanded?.has(`heroic-${r.id}`) }));
 }

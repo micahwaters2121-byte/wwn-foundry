@@ -1,7 +1,7 @@
 /** The bar across the top of the screen: date, time, weather and what the party is doing. */
 import { dayPhase, daylight, formatDate, secondsUntilHour } from "../rules/calendar.mjs";
 import { roundMiles } from "../rules/travel.mjs";
-import { SYSTEM, advance, calendar, clockText, now, setting, today } from "./clock.mjs";
+import { SYSTEM, advance, calendar, clockText, now, today } from "./clock.mjs";
 import { F, L } from "./chat.mjs";
 import { activeParty } from "./regions.mjs";
 import { describeWeather, weatherNow } from "./weather.mjs";
@@ -114,11 +114,6 @@ export class TimeBar extends HandlebarsApplicationMixin(ApplicationV2) {
 let bar = null;
 
 export function refreshBar() {
-  if (!setting("showTimeBar")) {
-    bar?.close({ animate: false });
-    bar = null;
-    return;
-  }
   bar ??= new TimeBar();
   bar.render({ force: true });
 }

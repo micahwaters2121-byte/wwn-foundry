@@ -27,7 +27,7 @@ import { GM_PARTIALS, registerGmTools } from "./gm/register.mjs";
 import { registerCharacterTools } from "./character/index.mjs";
 import { registerTime } from "./time/_module.mjs";
 import { registerShips } from "./ship/register.mjs";
-import { registerHeroicSettings } from "./heroic.mjs";
+import { registerHeroicSettings, registerUnbroken } from "./heroic.mjs";
 import { registerCheckCards } from "./combat/check-card.mjs";
 import { claimLeadWindow } from "./lead-window.mjs";
 
@@ -62,6 +62,7 @@ Hooks.once("init", async () => {
   registerAdvancementSettings();
   registerCharacterTools();
   registerHeroicSettings();
+  registerUnbroken();
   registerCheckCards();
   CONFIG.Actor.documentClass = WwnActor;
   registerTime();

@@ -1,6 +1,6 @@
 /** Hirelings and henchmen on the employer's sheet: hiring, wages and Morale. */
 import { postCheck, postNotice } from "../combat/check-card.mjs";
-import { henchmenLimit, payWages, wageOf, wagesOwed } from "../rules/hirelings.mjs";
+import { henchmenLimit, loyaltyStep, payWages, wageOf, wagesOwed } from "../rules/hirelings.mjs";
 import { moraleHolds } from "../rules/checks.mjs";
 import { addEntry, getList, LOYALTIES, SHARES, updateEntry } from "./data.mjs";
 import { silver, spend } from "./projects.mjs";
@@ -81,7 +81,7 @@ export async function payHireling(actor, id) {
   if (!h?.wage) return null;
   const { cost, hireling } = payWages(h);
   if (!await spend(actor, cost)) return null;
-  await updateEntry(actor, "hirelings", id, { unpaidDays: hireling.unpaidDays });
+  await updateEntry(actor, "hirelings", id, { unpaidDays: hireling.unpaidDays, loyaltyLog: logged(h, game.i18n.format("WWN.Hire.paidLog", { cost: silver(cost) })) });
   return postNotice({ actor, label: loc("WWN.Hire.wages"), lines: [game.i18n.format("WWN.Hire.paid", { name: esc(h.name), cost: silver(cost) })] });
 }
 
@@ -96,8 +96,24 @@ export async function hirelingMorale(actor, id) {
     target: game.i18n.format("WWN.Check.moraleTarget", { value: h.morale }), success,
     successLabel: "WWN.Hire.stays", failureLabel: "WWN.Hire.leaves", hook: "wwn.hirelingMorale", data: { hireling: h.name }
   });
-  if (!success) await updateEntry(actor, "hirelings", id, { active: false });
+  const text = loc(success ? "WWN.Hire.moraleHeld" : "WWN.Hire.moraleBroke");
+  await updateEntry(actor, "hirelings", id, { ...(success ? {} : { active: false }), loyaltyLog: logged(h, text) });
   return success;
+}
+
+/** Note something that moved a hireling's loyalty, keeping the last 20. */
+function logged(h, text) {
+  return [...(h.loyaltyLog ?? []), { text, when: game.time?.worldTime ?? 0 }].slice(-20);
+}
+
+/** Raise or lower a hireling's loyalty by a step from the sheet. */
+export async function changeLoyalty(actor, id, delta) {
+  const h = getList(actor, "hirelings").find(x => x.id === id);
+  if (!h) return null;
+  const loyalty = loyaltyStep(h.loyalty, delta);
+  if (loyalty === h.loyalty) return null;
+  const text = game.i18n.format(delta > 0 ? "WWN.Hire.loyaltyUp" : "WWN.Hire.loyaltyDown", { loyalty: loc(`WWN.HireLoyalty.${loyalty}`) });
+  return updateEntry(actor, "hirelings", id, { loyalty, loyaltyLog: logged(h, text) });
 }
 
 export function hirelingContext(actor) {
@@ -105,7 +121,8 @@ export function hirelingContext(actor) {
     const owed = wagesOwed(h);
     return {
       ...h, owed: silver(owed), wageText: h.wage ? `${silver(wageOf(h))} ${loc("WWN.Hire.perShort")} ${loc(`WWN.HirePeriod.${h.period}`)}` : "\u2014",
-      loyaltyLabel: `WWN.HireLoyalty.${h.loyalty}`, shareLabel: h.share === "none" ? "" : `WWN.HireShare.${h.share}`
+      loyaltyLabel: `WWN.HireLoyalty.${h.loyalty}`, shareLabel: h.share === "none" ? "" : `WWN.HireShare.${h.share}`,
+      loyaltyHistory: (h.loyaltyLog ?? []).map(e => e.text).reverse().join("\n")
     };
   });
   const keeper = actor.items.some(i => i.type === "focus" && i.name.toLowerCase().startsWith("henchkeeper"));

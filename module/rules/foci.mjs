@@ -171,3 +171,61 @@ const MENTAL_PENALTY = ["origin-halfman", "origin-houri", "origin-drudge"];
 export function focusSaveBonuses(foci = {}) {
   return { mental: MENTAL_PENALTY.some(k => foci[k]) ? -2 : 0 };
 }
+
+/**
+ * Execution Attacks with Sniper's Eye (bow, hurlant or thrown weapon): level 1 rolls the
+ * skill check on 3d6 keeping the best two; level 2 never misses, gives the target -4 more
+ * on its save, and a target that saves still takes double damage.
+ */
+export function executionAdjustments(foci = {}, ranged = false) {
+  const sniper = ranged ? (foci["snipers-eye"] ?? 0) : 0;
+  return {
+    dice: sniper >= 1 ? "3d6kh2" : null,
+    autoHit: sniper >= 2,
+    savePenalty: sniper >= 2 ? 4 : 0,
+    doubleOnSave: sniper >= 2
+  };
+}
+
+/**
+ * Screen Ally with Valiant Defender: +2 on the skill check and one more attacker
+ * screened at level 1; at level 2 the round's first check succeeds and the screener
+ * gains +2 AC.
+ */
+export function screenAdjustments(foci = {}) {
+  const level = foci["valiant-defender"] ?? 0;
+  return { checkBonus: level >= 1 ? 2 : 0, extraAttackers: level >= 1 ? 1 : 0, firstSucceeds: level >= 2, ac: level >= 2 ? 2 : 0 };
+}
+
+/** Unarmed Combatant level 2: a Punch attack that misses still does an unmodified 1d6. */
+export function unarmedMissDamage(foci = {}, skill) {
+  return skill === "punch" && (foci["unarmed-combatant"] ?? 0) >= 2 ? "1d6" : null;
+}
+
+/**
+ * Whether a character can cast or use arts in their armor. Without Armored Magic a
+ * Mage can't; at level 1 armor of Encumbrance 2 or less is fine, and a shield is
+ * fine if the other hand is free; at level 2 any armor is fine.
+ * @param {object} foci
+ * @param {{encumbrance:number, shield:boolean}} worn  heaviest worn armor and whether a shield is readied
+ * @returns {"ok"|"armor"|"shield"} why casting is hindered, or "ok"
+ */
+export function armoredCasting(foci = {}, { encumbrance = 0, shield = false } = {}) {
+  const level = foci["armored-magic"] ?? 0;
+  if (level >= 2) return "ok";
+  if (encumbrance > (level >= 1 ? 2 : 0)) return "armor";
+  if (shield && level < 1) return "shield";
+  return "ok";
+}
+
+/** Lucky (level 1): once a week, a blow or effect that would kill, mortally wound or disable fails. */
+export const LUCKY_WEEK = 7 * 24 * 60 * 60;
+export function luckyReady(foci = {}, lastUsed = null, now = 0) {
+  if (!foci.lucky) return false;
+  return lastUsed === null || lastUsed === undefined || now - lastUsed >= LUCKY_WEEK;
+}
+
+/** Lucky (level 2): trust to luck once a session; 2 or more on 1d6 helps, 1 makes it worse. */
+export function trustToLuck(roll) {
+  return roll >= 2 ? "fortunate" : "worse";
+}
