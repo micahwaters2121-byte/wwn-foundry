@@ -17,20 +17,23 @@ const TEMPLATE = "systems/wwn-auto/templates/chat/check-card.hbs";
  * @param {string} opts.hook         hook name fired after posting, e.g. "wwn.save"
  * @param {object} [opts.data]       extra data for the hook and message flags
  */
-export async function postCheck({ actor, roll, label, target = "", success = null, successLabel, failureLabel, hook, data = {}, secret = false, reroll = null }) {
+export async function postCheck({
+  actor, roll, label, target = "", success = null, successLabel, failureLabel, hook, data = {}, secret = false, reroll = null,
+  legendary = null, total = roll.total
+}) {
   const outcome = success === null ? null : (success ? "success" : "failure");
   const outcomeLabel = outcome === null ? "" : game.i18n.localize(success
     ? (successLabel ?? "WWN.Roll.success")
     : (failureLabel ?? "WWN.Roll.failure"));
   const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, {
-    label, target, total: roll.total, formula: roll.formula, outcome, outcomeLabel, reroll
+    label, target, total, formula: roll.formula, outcome, outcomeLabel, reroll, legendary
   });
   const message = await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content,
     rolls: [roll],
     sound: CONFIG.sounds.dice,
-    flags: { "wwn-auto": { check: { kind: hook, label, total: roll.total, success, ...data, ...(reroll ? { reroll } : {}) } } },
+    flags: { "wwn-auto": { check: { kind: hook, label, total, success, ...data, ...(reroll ? { reroll } : {}), ...(legendary ? { legendary } : {}) } } },
     ...(secret ? gmOnly() : {})
   });
   Hooks.callAll(hook, { message, actor, roll, success, ...data });
@@ -53,6 +56,27 @@ export async function postNotice({ actor, label, lines = [], body = "", hook = n
  * its card. Only the actor's owners see the button.
  */
 export function registerCheckCards() {
+  // Legendary Expertise (Heroic Experts): once per scene, a non-combat check of difficulty
+  // 12 or less succeeds; otherwise (opposed checks) roll again and keep the better.
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    const check = message.getFlag("wwn-auto", "check");
+    const button = html.querySelector("[data-wwn-legendary]");
+    if (!button) return;
+    const actor = game.actors.get(message.speaker?.actor);
+    if (!check?.legendary || !actor?.isOwner || actor.getFlag("wwn-auto", "legendaryExpertise")) {
+      button.remove();
+      return;
+    }
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      await actor.setFlag("wwn-auto", "legendaryExpertise", true);
+      const { itemId, difficulty } = check.legendary;
+      if (difficulty && difficulty <= 12) {
+        return postNotice({ actor, label: game.i18n.localize("WWN.Check.legendary"), lines: [game.i18n.format("WWN.Check.legendarySuccess", { name: actor.name, check: check.label })] });
+      }
+      return actor.rollSkill(itemId, { ...check.legendary, prompt: false, rerolled: true, keepBest: check.total });
+    });
+  });
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const check = message.getFlag("wwn-auto", "check");
     const button = html.querySelector("[data-wwn-reroll]");

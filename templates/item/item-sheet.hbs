@@ -121,6 +121,7 @@
         <label>{{localize "WWN.Item.location"}}
           <select name="system.location">{{selectOptions config.locations selected=system.location localize=true}}</select></label>
         <label>{{localize "WWN.Item.cost"}} <input type="number" name="system.cost" value="{{system.cost}}" min="0" step="any"></label>
+        <label data-tooltip="{{localize 'WWN.Item.bundleHint'}}">{{localize "WWN.Item.bundle"}} <input type="number" name="system.bundle" value="{{system.bundle}}" min="1"></label>
       {{/if}}
       <label class="wide">{{localize "WWN.Source"}} <input type="text" name="system.source" value="{{system.source}}"></label>
     </div>

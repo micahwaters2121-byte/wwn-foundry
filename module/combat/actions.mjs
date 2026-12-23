@@ -6,6 +6,7 @@ import { postNotice } from "./check-card.mjs";
 import { TOTAL_DEFENSE } from "./attack-card.mjs";
 import { isLeadGM } from "../lead-window.mjs";
 import { isRangedWeapon } from "../rules/attack.mjs";
+import { executionAdjustments, screenAdjustments } from "../rules/foci.mjs";
 
 const SYSTEM = "wwn-auto";
 
@@ -27,7 +28,7 @@ export const COMBAT_ACTIONS = [
   { id: "shatter", type: "main", run: "attack", hitMod: 0, noDamage: true, note: "WWN.Combat.shatter.note" },
   { id: "castSpell", type: "main", run: "magic" },
   { id: "totalDefense", type: "instant", run: "totalDefense" },
-  { id: "screen", type: "move", run: "notice" },
+  { id: "screen", type: "move", run: "screen" },
   { id: "withdraw", type: "main", run: "notice" },
   { id: "run", type: "move", run: "notice" },
   { id: "useSkill", type: "main", run: "notice" },
@@ -168,14 +169,30 @@ export async function runCombatAction(actor, id, { weapon = null, inMelee = fals
       if (!needWeapon()) return null;
       const skill = actor.items.find(i => i.type === "skill" && i.name.toLowerCase() === weapon.system.skill);
       const level = Math.max(0, skill?.system.level ?? 0);
-      const ranged = isRangedWeapon(weapon.system);
+      // Sniper's Eye covers bows, hurlants and thrown weapons.
+      const ranged = isRangedWeapon(weapon.system) || (weapon.system.range?.max ?? 0) > 0;
+      const foci = actor.system.foci ?? {};
+      const sniper = executionAdjustments(foci, ranged);
       const lines = [
-        game.i18n.localize(ranged ? "WWN.Combat.execution.ranged" : "WWN.Combat.execution.melee"),
-        game.i18n.format("WWN.Combat.execution.save", { penalty: level })
+        game.i18n.localize(sniper.autoHit ? "WWN.Combat.execution.sure" : ranged ? "WWN.Combat.execution.ranged" : "WWN.Combat.execution.melee"),
+        game.i18n.format(sniper.doubleOnSave ? "WWN.Combat.execution.saveDouble" : "WWN.Combat.execution.save", { penalty: level + sniper.savePenalty })
       ];
+      if ((foci.assassin ?? 0) >= 2) lines.push(game.i18n.localize("WWN.Combat.execution.assassin"));
       await postNotice({ actor, label: `${name}: ${weapon.name}`, lines, hook: "wwn.combatAction", data: { action: id, item: weapon } });
-      if (ranged && skill) return actor.rollSkill(skill.id);
+      if (ranged && skill && !sniper.autoHit) return actor.rollSkill(skill.id, { dice: sniper.dice });
       return null;
+    }
+    case "screen": {
+      // Valiant Defender: +2 on the check, one more attacker, and at level 2 a sure first check and +2 AC.
+      const defend = screenAdjustments(actor.system.foci ?? {});
+      const lines = [game.i18n.localize("WWN.Combat.screen.note")];
+      if (defend.checkBonus) lines.push(game.i18n.format("WWN.Combat.screen.valiant", { bonus: defend.checkBonus, more: defend.extraAttackers }));
+      if (defend.firstSucceeds) lines.push(game.i18n.localize("WWN.Combat.screen.sure"));
+      if (defend.ac) {
+        await addEffect(actor, { name, img: "icons/svg/shield.svg", changes: [addAc(defend.ac)], expires: "nextTurn" });
+        lines.push(game.i18n.format("WWN.Combat.screen.ac", { ac: defend.ac }));
+      }
+      return postNotice({ actor, label: name, lines, hook: "wwn.combatAction", data: { action: id, checkBonus: defend.checkBonus } });
     }
     case "totalDefense":
       await addEffect(actor, {

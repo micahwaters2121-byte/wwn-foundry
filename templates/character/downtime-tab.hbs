@@ -47,7 +47,7 @@
         <img class="item-img {{#if actorUuid}}rollable{{/if}}" src="{{img}}" alt="" {{#if actorUuid}}data-action="openHireling" data-tooltip="{{localize 'WWN.Hire.openSheet'}}"{{/if}}>
         <div class="hireling-main">
           <span class="project-name">{{name}}{{#if henchman}} <span class="tag">{{localize "WWN.Hire.henchman"}}</span>{{/if}}</span>
-          <span class="hint">{{#if role}}{{role}} · {{/if}}{{localize loyaltyLabel}}{{#if shareLabel}} · {{localize shareLabel}}{{/if}}{{#if notes}} · {{notes}}{{/if}}</span>
+          <span class="hint">{{#if role}}{{role}} · {{/if}}<span class="hireling-loyalty" {{#if loyaltyHistory}}data-tooltip="{{loyaltyHistory}}"{{/if}}>{{#if @root.editable}}<a data-action="loyaltyStep" data-step="-1" data-tooltip="{{localize 'WWN.Hire.loyaltyLower'}}"><i class="fa-solid fa-chevron-down"></i></a> {{/if}}{{localize loyaltyLabel}}{{#if @root.editable}} <a data-action="loyaltyStep" data-step="1" data-tooltip="{{localize 'WWN.Hire.loyaltyRaise'}}"><i class="fa-solid fa-chevron-up"></i></a>{{/if}}</span>{{#if shareLabel}} · {{localize shareLabel}}{{/if}}{{#if notes}} · {{notes}}{{/if}}</span>
         </div>
         {{#if active}}
         <div class="hireling-wage"><span>{{wageText}}</span>{{#if owed}}<strong>{{localize "WWN.Hire.owed" n=owed}}</strong>{{/if}}</div>

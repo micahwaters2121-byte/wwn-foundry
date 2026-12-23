@@ -183,3 +183,22 @@ describe("dungeon turns", () => {
     expect(lightKind("Foil cape")).toBeNull();
   });
 });
+
+import { precipitationIntensity } from "../module/rules/weather.mjs";
+
+describe("weather tables by region", () => {
+  it("reads the precipitation table", () => {
+    expect([1, 8, 15].map(precipitationIntensity)).toEqual(["violent", "violent", "violent"]);
+    expect([2, 4, 9, 11, 16, 18].every(r => precipitationIntensity(r) === "moderate")).toBe(true);
+    expect([5, 7, 12, 14, 19, 20].every(r => precipitationIntensity(r) === "mild")).toBe(true);
+  });
+  it("rains more in the tropics than the desert", () => {
+    const wet = climate => {
+      let n = 0;
+      for (let i = 0; i < 2000; i++) if (["drizzle", "rain", "storm", "fog"].includes(rollWeather({ climate, season: "spring" }).key)) n++;
+      return n;
+    };
+    expect(wet("tropical")).toBeGreaterThan(wet("temperate"));
+    expect(wet("temperate")).toBeGreaterThan(wet("arid"));
+  });
+});

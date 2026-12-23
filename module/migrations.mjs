@@ -7,6 +7,7 @@
  * grant the picks the character missed on levels already gained.
  */
 import { levelUpMagic } from "./rules/builder.mjs";
+import { ensureUntrainedSkill } from "./character/untrained.mjs";
 import { isLeadGM } from "./lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
@@ -58,6 +59,7 @@ export function registerMigrations() {
     if (!isLeadGM()) return;
     for (const actor of game.actors.filter(a => a.type === "character")) {
       try {
+        await ensureUntrainedSkill(actor);
         await backfillClassMagic(actor);
       } catch (err) {
         console.warn(`wwn-auto | class backfill failed for ${actor.name}`, err);

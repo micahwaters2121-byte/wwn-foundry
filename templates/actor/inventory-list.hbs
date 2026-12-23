@@ -11,7 +11,11 @@
     <li class="item-row" data-item-id="{{id}}">
       <img class="item-img" src="{{img}}" alt="">
       <a class="item-name" data-action="itemEdit">{{name}}</a>
-      <span class="col">{{system.quantity}}</span>
+      <span class="col item-qty">
+        <a data-action="qtyStep" data-step="-1" data-tooltip="{{localize 'WWN.QtyLess'}}"><i class="fa-solid fa-minus"></i></a>
+        <input type="number" value="{{system.quantity}}" min="0" step="1" data-no-submit aria-label="{{localize 'WWN.Qty'}}">
+        <a data-action="qtyStep" data-step="1" data-tooltip="{{localize 'WWN.QtyMore'}}"><i class="fa-solid fa-plus"></i></a>
+      </span>
       <span class="col strong">{{system.encumbrance}}</span>
       <span class="item-controls">
         <span class="location-picker">

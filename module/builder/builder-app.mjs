@@ -9,6 +9,7 @@ import {
   artFitsPick, artKeyList, artList, artPicksByList, baseArtName, startingGrantedArts, startingFocusPicks, startingHp, silverAfterShopping
 } from "../rules/builder.mjs";
 import { attributeModifier } from "../rules/attributes.mjs";
+import { isUntrained } from "../character/untrained.mjs";
 import {
   activeSteps, baseAttributes, finalAttributes, finalModifiers, focusModifierPending, heroicFrayChoice,
   initialState, resolveSkills, statResults, stepErrors
@@ -628,8 +629,9 @@ async function startingGear(state) {
     const pkg = await fromUuid(state.packageUuid);
     if (!pkg) return { gearItems, silver: state.silver };
     for (const line of pkg.system.contents ?? []) {
-      const overrides = { system: { quantity: line.quantity, location: line.location } };
-      const data = line.uuid ? await itemData(line.uuid, overrides) : null;
+      const data = line.uuid ? await itemData(line.uuid, { system: { location: line.location } }) : null;
+      // "Arrows, 20" holds 20 arrows, so a package's one bundle gives 20.
+      if (data) data.system.quantity = (data.system.quantity ?? 1) * line.quantity;
       gearItems.push(data ?? { name: line.name, type: "gear", system: { quantity: line.quantity, location: line.location } });
     }
     return { gearItems, silver: pkg.system.silver ?? 0 };
@@ -696,7 +698,7 @@ export async function applyBuild(actor, state, allSkills) {
 
   // Replace earlier class/background/focus/skill/spell/art items; keep gear.
   const replaced = ["background", "class", "focus", "skill", "spell", "art", "heroic"];
-  const old = actor.items.filter(i => replaced.includes(i.type)).map(i => i.id);
+  const old = actor.items.filter(i => replaced.includes(i.type) && !isUntrained(i)).map(i => i.id);
   if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
 
   await actor.update({

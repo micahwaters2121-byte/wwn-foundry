@@ -2,7 +2,7 @@
 import { addEntry, getList, removeEntry, updateEntry } from "./data.mjs";
 import { WwnCrafting } from "./crafting-app.mjs";
 import { openDiceStyle, hasPolyhedron } from "./dice.mjs";
-import { hireDialog, hirelingContext, hirelingMorale, payHireling } from "./hirelings.mjs";
+import { changeLoyalty, hireDialog, hirelingContext, hirelingMorale, payHireling } from "./hirelings.mjs";
 import { journalContext } from "./journal.mjs";
 import { finishProject, projectContext, pushReaction, restartProject, takeFlaw, workOn } from "./projects.mjs";
 import { WwnSpellBook } from "./spellbook-app.mjs";
@@ -52,6 +52,7 @@ export const TOOL_ACTIONS = {
   editHireling(event, target) { return hireDialog(this.document, getList(this.document, "hirelings").find(h => h.id === entryId(target))); },
   payHireling(event, target) { return payHireling(this.document, entryId(target)); },
   hirelingMorale(event, target) { return hirelingMorale(this.document, entryId(target)); },
+  loyaltyStep(event, target) { return changeLoyalty(this.document, entryId(target), Number(target.dataset.step)); },
   rehire(event, target) { return updateEntry(this.document, "hirelings", entryId(target), { active: true }); },
   removeHireling(event, target) { return confirmRemove(this.document, "hirelings", target); },
   async openHireling(event, target) {

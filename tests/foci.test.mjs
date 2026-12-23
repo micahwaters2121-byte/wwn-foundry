@@ -55,3 +55,38 @@ describe("foci that change rolls", () => {
     expect(focusSaveBonuses({ "origin-houri": 1 })).toEqual({ mental: -2 });
   });
 });
+
+import { armoredCasting, executionAdjustments, luckyReady, LUCKY_WEEK, screenAdjustments, trustToLuck, unarmedMissDamage } from "../module/rules/foci.mjs";
+
+describe("remaining foci", () => {
+  it("Sniper's Eye changes ranged Execution Attacks only", () => {
+    expect(executionAdjustments({ "snipers-eye": 1 }, true)).toEqual({ dice: "3d6kh2", autoHit: false, savePenalty: 0, doubleOnSave: false });
+    expect(executionAdjustments({ "snipers-eye": 2 }, true)).toMatchObject({ autoHit: true, savePenalty: 4, doubleOnSave: true });
+    expect(executionAdjustments({ "snipers-eye": 2 }, false).autoHit).toBe(false);
+  });
+  it("Valiant Defender improves Screen Ally", () => {
+    expect(screenAdjustments({})).toEqual({ checkBonus: 0, extraAttackers: 0, firstSucceeds: false, ac: 0 });
+    expect(screenAdjustments({ "valiant-defender": 2 })).toEqual({ checkBonus: 2, extraAttackers: 1, firstSucceeds: true, ac: 2 });
+  });
+  it("Unarmed Combatant 2 does 1d6 on a Punch miss", () => {
+    expect(unarmedMissDamage({ "unarmed-combatant": 2 }, "punch")).toBe("1d6");
+    expect(unarmedMissDamage({ "unarmed-combatant": 1 }, "punch")).toBeNull();
+    expect(unarmedMissDamage({ "unarmed-combatant": 2 }, "stab")).toBeNull();
+  });
+  it("Armored Magic allows light armor, then any", () => {
+    expect(armoredCasting({}, { encumbrance: 1 })).toBe("armor");
+    expect(armoredCasting({}, { shield: true })).toBe("shield");
+    expect(armoredCasting({ "armored-magic": 1 }, { encumbrance: 2, shield: true })).toBe("ok");
+    expect(armoredCasting({ "armored-magic": 1 }, { encumbrance: 3 })).toBe("armor");
+    expect(armoredCasting({ "armored-magic": 2 }, { encumbrance: 6 })).toBe("ok");
+    expect(armoredCasting({}, {})).toBe("ok");
+  });
+  it("Lucky comes back after a week", () => {
+    expect(luckyReady({}, null, 0)).toBe(false);
+    expect(luckyReady({ lucky: 1 }, null, 0)).toBe(true);
+    expect(luckyReady({ lucky: 1 }, 100, 100 + LUCKY_WEEK - 1)).toBe(false);
+    expect(luckyReady({ lucky: 1 }, 100, 100 + LUCKY_WEEK)).toBe(true);
+    expect(trustToLuck(1)).toBe("worse");
+    expect(trustToLuck(2)).toBe("fortunate");
+  });
+});

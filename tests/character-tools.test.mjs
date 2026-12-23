@@ -156,3 +156,23 @@ describe("modifications fit their items", () => {
     expect(fits({}, sword, shirt)).toEqual([true, true]);
   });
 });
+
+import { loyaltyStep, LOYALTY_ORDER } from "../module/rules/hirelings.mjs";
+
+describe("hireling loyalty", () => {
+  it("steps along the ladder and stops at the ends", () => {
+    expect(loyaltyStep("steady", 1)).toBe("loyal");
+    expect(loyaltyStep("steady", -1)).toBe("wavering");
+    expect(loyaltyStep("devoted", 1)).toBe("devoted");
+    expect(loyaltyStep("wavering", -3)).toBe(LOYALTY_ORDER.at(-1));
+  });
+  it("falls a step for each pay period owed past the first, except henchmen", () => {
+    const guard = { active: true, wage: 2, period: "day", unpaidDays: 0, loyalty: "steady" };
+    const [one] = accrueWages([guard], 1);
+    expect(one.loyalty).toBe("steady");
+    const [three] = accrueWages([guard], 3);
+    expect(three).toMatchObject({ loyalty: "disloyal", loyaltyDrop: 2 });
+    const [hench] = accrueWages([{ ...guard, henchman: true }], 3);
+    expect(hench.loyalty).toBe("steady");
+  });
+});

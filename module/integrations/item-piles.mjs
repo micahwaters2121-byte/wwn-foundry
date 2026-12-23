@@ -5,7 +5,7 @@
 const MODULE_ID = "item-piles";
 
 /** Raise this when the profile changes, so Item Piles applies the new one in existing worlds. */
-const PROFILE_VERSION = "1.0.0";
+const PROFILE_VERSION = "1.1.0";
 
 /**
  * Natural attacks are weapon items on creatures but can't be looted. Item Piles
@@ -43,8 +43,8 @@ export const ITEM_PILES_PROFILE = {
   ITEM_CLASS_WEAPON_TYPE: "weapon",
   ITEM_CLASS_EQUIPMENT_TYPE: "armor",
   ITEM_QUANTITY_ATTRIBUTE: "system.quantity",
-  // Prices are in silver, the primary coin.
-  ITEM_PRICE_ATTRIBUTE: "system.cost",
+  // Prices are in silver, the primary coin, per unit: a bundle of 20 arrows sells arrow by arrow.
+  ITEM_PRICE_ATTRIBUTE: "system.unitPrice",
   ITEM_FILTERS: [
     { path: "type", filters: NOT_LOOT.join(",") },
     { path: "name", filters: NATURAL_WEAPONS.join(",") }

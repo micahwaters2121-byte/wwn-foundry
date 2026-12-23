@@ -16,7 +16,8 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       effectCreate: WwnActorSheet.#onEffectCreate,
       effectEdit: WwnActorSheet.#onEffectEdit,
       effectDelete: WwnActorSheet.#onEffectDelete,
-      effectToggle: WwnActorSheet.#onEffectToggle
+      effectToggle: WwnActorSheet.#onEffectToggle,
+      qtyStep: WwnActorSheet.#onQtyStep
     }
   };
 
@@ -49,6 +50,15 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** Keep each tab's search text across re-renders and hide rows that do not match. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    // Quantity typed straight into an inventory row.
+    for (const input of this.element.querySelectorAll(".item-qty input")) {
+      input.addEventListener("change", event => {
+        event.stopPropagation();
+        const item = this.document.items.get(input.closest("[data-item-id]")?.dataset.itemId);
+        const value = Math.max(0, Math.floor(Number(input.value) || 0));
+        if (item && value !== item.system.quantity) item.update({ "system.quantity": value });
+      });
+    }
     this._filters ??= {};
     for (const input of this.element.querySelectorAll("input.item-filter")) {
       const tab = input.closest("[data-tab]")?.dataset.tab ?? "sheet";
@@ -66,6 +76,14 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   _itemFromEvent(target) {
     const id = target.closest("[data-item-id]")?.dataset.itemId;
     return this.document.items.get(id);
+  }
+
+  /** The − and + beside an inventory row's quantity. */
+  static #onQtyStep(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    if (!item) return null;
+    const value = Math.max(0, (item.system.quantity ?? 0) + Number(target.dataset.step || 0));
+    return item.update({ "system.quantity": value });
   }
 
   static async #onItemCreate(event, target) {

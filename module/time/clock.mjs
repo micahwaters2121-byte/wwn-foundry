@@ -98,18 +98,6 @@ export async function passNight() {
   return true;
 }
 
-/** A player rested from their sheet: ask the GM before moving everyone's clock. */
-async function askToPassNight({ name }) {
-  if (setting("restAdvances") === "never") return false;
-  const last = setting("lastRest");
-  if (resting || (last !== null && now() - last >= 0 && now() - last < 4 * HOUR)) return false;
-  const ok = await foundry.applications.api.DialogV2.confirm({
-    window: { title: game.i18n.localize("WWN.Rest.night"), icon: "fa-solid fa-bed" },
-    content: `<div class="wwn-auto wwn-dialog"><p class="hint">${game.i18n.format("WWN.Time.restAsk", { name: foundry.utils.escapeHTML(name) })}</p></div>`,
-    rejectClose: false
-  });
-  return ok ? passNight() : false;
-}
 
 /** Tell Foundry's own time display about the calendar, so other modules agree on the date. */
 function installCalendar() {
@@ -133,7 +121,9 @@ function installCalendar() {
   try {
     CONFIG.time.worldCalendarConfig = toCoreConfig(cal);
     CONFIG.time.worldCalendarClass = WwnCalendar;
-    game.time.initializeCalendar();
+    // At init game.time doesn't exist yet: Foundry builds it from CONFIG.time later.
+    // A calendar change mid-game rebuilds the live one.
+    game.time?.initializeCalendar?.();
   } catch (err) {
     console.warn("wwn-auto | Foundry's own calendar could not be set up; the WWN time bar still works.", err);
   }
@@ -161,11 +151,6 @@ export function registerClock() {
   const option = (key, data) => game.settings.register(SYSTEM, key, {
     name: `WWN.Time.settings.${key}.name`, hint: `WWN.Time.settings.${key}.hint`, config: true, onChange: refreshTime, ...data
   });
-  option("showTimeBar", { scope: "client", type: Boolean, default: true });
-  option("restAdvances", {
-    scope: "world", type: String, default: "ask",
-    choices: { ask: "WWN.Time.settings.restAdvances.ask", never: "WWN.Time.settings.restAdvances.never" }
-  });
   option("rollWeather", { scope: "world", type: Boolean, default: true });
   option("tempUnit", { scope: "client", type: String, default: "F", choices: { F: "WWN.Time.settings.tempUnit.f", C: "WWN.Time.settings.tempUnit.c" } });
   option("twelveHour", { scope: "client", type: Boolean, default: true });
@@ -180,8 +165,6 @@ export function registerClock() {
     format, advance, setDate
   };
 
-  if (CONFIG.queries) CONFIG.queries[`${SYSTEM}.passNight`] = askToPassNight;
-
   Hooks.on("updateWorldTime", (worldTime, delta, options = {}) => {
     if (options.wwnSetDate) Hooks.callAll("wwn.dateSet", { to: worldTime });
     else if (delta) {
@@ -191,13 +174,5 @@ export function registerClock() {
       });
     }
     refreshTime();
-  });
-
-  // A night's rest from a character sheet. Camping with the party moves the clock itself.
-  Hooks.on("wwn.rest", ({ actor, party }) => {
-    if (party || setting("restAdvances") === "never") return;
-    if (game.user.isGM) return passNight();
-    game.users.activeGM?.query(`${SYSTEM}.passNight`, { name: actor?.name ?? game.user.name }, { timeout: 120000 })
-      .catch(err => console.warn("wwn-auto | The GM did not answer the rest request.", err));
   });
 }
