@@ -56,7 +56,6 @@ body.system-wwn-auto,
   --wwn-title-font: "Germania One", "Palatino Linotype", serif;
   --wwn-body-font: var(--font-sans, "Signika", sans-serif);
   --wwn-ease: 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  /* Kept for content that still reads the older names. */
 }
 
 /* ---------- Windows ---------- */
