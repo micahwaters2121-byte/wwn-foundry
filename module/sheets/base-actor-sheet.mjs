@@ -1,3 +1,5 @@
+import { floatTabs } from "../look.mjs";
+
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
@@ -50,6 +52,7 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** Keep each tab's search text across re-renders and hide rows that do not match. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    floatTabs(this);
     // Quantity typed straight into an inventory row.
     for (const input of this.element.querySelectorAll(".item-qty input")) {
       input.addEventListener("change", event => {

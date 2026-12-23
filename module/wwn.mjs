@@ -11,6 +11,7 @@ import { registerNoticeSetting, showFanNotice } from "./notice.mjs";
 import { registerAttackCards } from "./combat/attack-card.mjs";
 import { registerCombat } from "./combat/combat.mjs";
 import { registerSecrecySetting } from "./secrecy.mjs";
+import { registerLook } from "./look.mjs";
 import { registerAnimationBridge } from "./animation/bridge.mjs";
 import { registerDefeat } from "./combat/defeat.mjs";
 import { registerCombatActionExpiry } from "./combat/actions.mjs";
@@ -48,6 +49,7 @@ Hooks.once("init", async () => {
   registerAttackCards();
   registerCombat();
   registerSecrecySetting();
+  registerLook();
   registerAnimationBridge();
   registerDefeat();
   registerCombatActionExpiry();

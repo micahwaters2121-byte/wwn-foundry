@@ -3,7 +3,7 @@
 /* ---------- Time bar ---------- */
 #wwn-time-bar {
   display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; padding: 0;
-  color: var(--wwn-text); background: var(--wwn-bg); border: 1px solid var(--wwn-row-line); border-radius: 0 0 6px 6px; border-top: none;
+  color: var(--wwn-on-banner); background: var(--wwn-banner); border: 1px solid var(--wwn-crimson-line); border-top: none; border-radius: 0 0 var(--wwn-radius) var(--wwn-radius); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   pointer-events: auto; overflow: hidden; flex: none;
 }
 #wwn-time-bar.floating { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 60; }
@@ -13,20 +13,22 @@
 #wwn-time-bar button.icon { width: 28px; padding: 0; }
 #wwn-time-bar button i { margin: 0; }
 #wwn-time-bar .time-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 4px 8px; }
-#wwn-time-bar .time-date { background: none; border-color: transparent; font-size: 14px; }
-#wwn-time-bar .time-date strong { color: var(--wwn-title); font-size: 16px; font-weight: 600; }
+#wwn-time-bar .time-buttons button { background: var(--wwn-black); border-color: var(--wwn-crimson-line); color: var(--wwn-text); }
+#wwn-time-bar .time-buttons button:hover { background: var(--wwn-crimson); border-color: var(--wwn-gold); color: var(--wwn-on-crimson); }
+#wwn-time-bar .time-date { background: none; border-color: transparent; color: var(--wwn-on-banner); font-size: 14px; }
+#wwn-time-bar .time-date strong { color: var(--wwn-title); font-family: var(--wwn-title-font); font-size: 20px; font-weight: 400; }
 #wwn-time-bar .time-date i, #wwn-time-bar .time-weather i { color: var(--wwn-gold); }
 #wwn-time-bar .time-weather { white-space: nowrap; }
 #wwn-time-bar .time-buttons { display: flex; gap: 4px; }
 #wwn-time-bar .time-activity {
-  display: flex; width: 100%; justify-content: center; flex-wrap: wrap; height: auto; padding: 4px 8px; gap: 2px 16px; border: none; border-top: 1px solid var(--wwn-row-line); border-radius: 0;
-  background: var(--wwn-panel); color: var(--wwn-muted);
+  display: flex; width: 100%; justify-content: center; flex-wrap: wrap; height: auto; padding: 4px 8px; gap: 2px 16px; border: none; border-top: 1px solid var(--wwn-crimson-line); border-radius: 0;
+  background: var(--wwn-side); color: var(--wwn-text-2);
 }
 #wwn-time-bar .time-activity i { color: var(--wwn-muted); }
 #wwn-time-bar .time-activity.warn { color: var(--wwn-bad); }
 #wwn-time-bar .time-track {
   position: relative; height: 4px;
-  background: linear-gradient(90deg, #3b2a4a var(--rise), var(--wwn-gold) var(--rise), var(--wwn-gold) var(--set), #3b2a4a var(--set));
+  background: linear-gradient(90deg, var(--wwn-crimson-deep) var(--rise), var(--wwn-gold) var(--rise), var(--wwn-gold) var(--set), var(--wwn-crimson-deep) var(--set));
 }
 #wwn-time-bar .time-marker { position: absolute; top: 0; width: 4px; height: 4px; margin-left: -2px; background: var(--wwn-title); }
 
@@ -163,4 +165,3 @@
 .wwn-auto.party .window-content > :not(section.tab) { flex: 0 0 auto; }
 .wwn-auto.party .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .wwn-auto.party .window-content > section.tab:not(.active) { display: none; }
-.wwn-auto.party.wwn-rail nav.tabs::before { flex-basis: 104px; }

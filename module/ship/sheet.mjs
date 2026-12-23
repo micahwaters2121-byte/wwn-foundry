@@ -33,7 +33,7 @@ async function ask(title, body, { ok = "WWN.Ship.go", icon = "fa-solid fa-ship" 
 export class WwnShipSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["ship", "wwn-framed", "wwn-rail"],
-    position: { width: 940, height: 820 },
+    position: { width: 904, height: 820 },
     actions: {
       shipAct: WwnShipSheet.#onAct,
       startBattle: WwnShipSheet.#onStart,

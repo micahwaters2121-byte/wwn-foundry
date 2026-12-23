@@ -5,7 +5,7 @@
    - Surfaces, borders and text come from one near-black ramp with a little red in it. Depth is a surface step plus a hairline.
    - Crimson marks where you are (the open tab) and the main action. Gold is for titles, values you can change by hand and picked things.
    - The house-shaped plaque is the system's mark. It holds a rating or a count and nothing else.
-   - Tabs hang off the right edge of a window (.wwn-rail). A sheet's left sidebar stays put while its tabs change (.wwn-framed).
+   - Tabs float beside the right edge of a window as symbols (.wwn-rail). A sheet's left sidebar stays put while its tabs change (.wwn-framed).
    - Spacing is on a 4px grid. Titles use the title font; labels and buttons never do. */
 @font-face {
   font-family: "Germania One"; font-style: normal; font-weight: 400; font-display: swap;
@@ -22,6 +22,7 @@ body.system-wwn-auto,
   --wwn-crimson-line: #7a3b34;
   --wwn-on-crimson: #fff1e2;
   --wwn-banner: #36090d;
+  --wwn-banner-shade: rgba(36, 8, 11, 0.6);
   --wwn-on-banner: #ecd9c4;
   /* Gold: titles and picked things */
   --wwn-gold: #d9b06a;
@@ -51,7 +52,7 @@ body.system-wwn-auto,
   /* Shape, type and motion */
   --wwn-radius: 8px;
   --wwn-radius-small: 6px;
-  --wwn-rail-width: 84px;
+  --wwn-rail-width: 48px;
   --wwn-plaque: polygon(50% 0, 100% 16px, 100% 100%, 0 100%, 0 16px);
   --wwn-title-font: "Germania One", "Palatino Linotype", serif;
   --wwn-body-font: var(--font-sans, "Signika", sans-serif);
@@ -86,9 +87,10 @@ body.system-wwn-auto,
   scrollbar-color: #5b4d4d transparent;
 }
 
-/* ---------- Tabs on the right edge ----------
-   The window is wider than its frame by the width of the tabs, so Foundry keeps them on the screen
-   like the rest of the window. The frame is drawn by ::before; the strip beside it lets clicks through. */
+/* ---------- Floating tabs ----------
+   look.mjs moves the tabs out of the window's content. The window is wider than its frame by the
+   strip they float in, so Foundry keeps them on the screen like the rest of the window. The frame
+   is drawn by ::before; the strip beside it lets clicks through. */
 .wwn-auto.application.wwn-rail { overflow: visible; pointer-events: none; background: none; border-color: transparent; box-shadow: none; }
 .wwn-auto.application.wwn-rail > * { pointer-events: auto; }
 .wwn-auto.application.wwn-rail::before {
@@ -97,30 +99,27 @@ body.system-wwn-auto,
 }
 .wwn-auto.application.wwn-rail > :is(.window-header, .window-content) { width: auto; margin-right: var(--wwn-rail-width); }
 .wwn-auto.application.wwn-rail > .window-header { border-radius: var(--wwn-radius) var(--wwn-radius) 0 0; }
-.wwn-auto.application.wwn-rail > .window-content { position: static; border-radius: 0 0 var(--wwn-radius) var(--wwn-radius); }
+.wwn-auto.application.wwn-rail > .window-content { backdrop-filter: none; border-radius: 0 0 var(--wwn-radius) var(--wwn-radius); }
 .wwn-auto.application.wwn-rail > .window-resize-handle { right: var(--wwn-rail-width); }
 .wwn-auto.application.wwn-rail:is(.minimized, .minimizing) { --wwn-rail-width: 0px; }
-.wwn-auto.application.wwn-rail:is(.minimized, .minimizing) nav:is(.tabs, .rail-tabs) { display: none; }
+.wwn-auto.application.wwn-rail > .window-content :is(nav.tabs, nav.rail-tabs) { display: none; }
 
-.wwn-auto.wwn-rail nav:is(.tabs, .rail-tabs) {
-  position: absolute; top: 48px; bottom: 16px; right: 0; width: var(--wwn-rail-width); margin: 0; padding: 0;
-  display: flex; flex-flow: column nowrap; align-items: flex-start; justify-content: flex-start; gap: 0;
+.wwn-auto.application.wwn-rail > .wwn-floating {
+  position: absolute; top: 44px; bottom: 16px; right: 0; width: 40px; margin: 0; padding: 0;
+  display: flex; flex-flow: column nowrap; align-items: stretch; justify-content: flex-start; gap: 8px;
   background: none; border: none; pointer-events: none;
 }
-/* The gap above the tabs lines them up under the banner, and closes first when the window is short. */
-.wwn-auto.wwn-rail nav.tabs::before { content: ""; flex: 0 1000 228px; }
-.wwn-auto.wwn-rail nav:is(.tabs, .rail-tabs) > a {
-  flex: 0 1 56px; min-height: 28px; width: 76px; margin: 0 0 6px; padding: 0 4px; overflow: hidden; pointer-events: auto;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  color: var(--wwn-text-2); font-size: 13px; line-height: 16px; white-space: nowrap; text-shadow: none; cursor: pointer;
-  background: var(--wwn-panel); border: 1px solid var(--wwn-line); border-left: none; border-radius: 0 var(--wwn-radius) var(--wwn-radius) 0;
+.wwn-auto.application.wwn-rail:is(.minimized, .minimizing) > .wwn-floating { display: none; }
+.wwn-auto.wwn-rail > .wwn-floating > a {
+  flex: 0 1 40px; min-height: 28px; margin: 0; padding: 0; overflow: hidden; pointer-events: auto;
+  display: grid; place-items: center; color: var(--wwn-text-2); text-shadow: none; cursor: pointer;
+  background: var(--wwn-panel); border: 1px solid var(--wwn-line); border-radius: var(--wwn-radius); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   transition: background-color var(--wwn-ease), color var(--wwn-ease);
 }
-.wwn-auto.wwn-rail nav:is(.tabs, .rail-tabs) > a i { flex: none; width: 20px; margin: 0; font-size: 18px; line-height: 20px; text-align: center; color: var(--wwn-text-2); }
-.wwn-auto.wwn-rail nav:is(.tabs, .rail-tabs) > a:hover { background: var(--wwn-panel-2); color: var(--wwn-title); }
-.wwn-auto.wwn-rail nav:is(.tabs, .rail-tabs) > a.active { width: 84px; background: var(--wwn-crimson-deep); border-color: var(--wwn-gold); color: var(--wwn-gold-bright); }
-.wwn-auto.wwn-rail nav:is(.tabs, .rail-tabs) > a.active i { color: var(--wwn-gold-bright); }
-.wwn-auto.wwn-rail nav:is(.tabs, .rail-tabs) > a:focus-visible { outline-offset: -3px; }
+.wwn-auto.wwn-rail > .wwn-floating > a span { display: none; }
+.wwn-auto.wwn-rail > .wwn-floating > a i { width: 20px; margin: 0; font-size: 16px; line-height: 20px; text-align: center; color: inherit; }
+.wwn-auto.wwn-rail > .wwn-floating > a:hover { background: var(--wwn-panel-2); color: var(--wwn-title); }
+.wwn-auto.wwn-rail > .wwn-floating > a.active { background: var(--wwn-crimson-deep); border-color: var(--wwn-gold); color: var(--wwn-gold-bright); }
 
 /* ---------- Sheet frame: sidebar, banner, tab ---------- */
 .wwn-auto.wwn-framed > .window-content, .wwn-auto .sheet-frame {
@@ -265,13 +264,18 @@ body.system-wwn-auto,
 /* ---------- Banner ---------- */
 .wwn-auto .wwn-banner {
   position: relative; display: flex; gap: 16px; padding: 16px; color: var(--wwn-text);
-  background: var(--wwn-banner) url("../assets/banner-ruins.webp") right center / cover no-repeat;
+  background: var(--wwn-banner) right center / cover no-repeat;
   border-bottom: 1px solid var(--wwn-crimson-line);
 }
-.wwn-auto.npc .wwn-banner { background-image: url("../assets/banner-marsh.webp"); }
-.wwn-auto .wwn-banner.art-sea { background-image: url("../assets/banner-sea.webp"); }
-.wwn-auto .wwn-banner.art-road { background-image: url("../assets/banner-road.webp"); }
-.wwn-auto .wwn-banner.art-city { background-image: url("../assets/banner-city.webp"); }
+/* The world's banner setting (look.mjs) adds a picture; without one the banner is plain crimson. */
+.wwn-banner-scenes :is(.wwn-auto .wwn-banner, .wwn-auto.item .wwn-header), .wwn-banner-scenes .wwn-card .card-header::before { background-image: url("../assets/banner-ruins.webp"); }
+.wwn-banner-scenes .wwn-auto.npc .wwn-banner { background-image: url("../assets/banner-marsh.webp"); }
+.wwn-banner-scenes .wwn-auto .wwn-banner.art-sea { background-image: url("../assets/banner-sea.webp"); }
+.wwn-banner-scenes .wwn-auto .wwn-banner.art-road { background-image: url("../assets/banner-road.webp"); }
+.wwn-banner-scenes .wwn-auto .wwn-banner.art-city { background-image: url("../assets/banner-city.webp"); }
+.wwn-banner-custom :is(.wwn-auto .wwn-banner, .wwn-auto.item .wwn-header), .wwn-banner-custom .wwn-card .card-header::before {
+  background-image: linear-gradient(var(--wwn-banner-shade), var(--wwn-banner-shade)), var(--wwn-banner-image); background-size: cover;
+}
 .wwn-auto .wwn-banner input:where(:not([type="checkbox"], [type="radio"])) { color: inherit; background: transparent; border-color: transparent; }
 .wwn-auto .wwn-banner input:is(:hover, :focus) { border-color: var(--wwn-line); background: rgba(0, 0, 0, 0.4); }
 .wwn-auto .portrait-frame { position: relative; flex: none; align-self: flex-start; width: 124px; height: 188px; }
@@ -505,7 +509,7 @@ body.system-wwn-auto,
 /* ---------- Item sheet ---------- */
 .wwn-auto.item .wwn-header {
   display: flex; gap: 16px; align-items: center; padding: 16px;
-  background: var(--wwn-banner) url("../assets/banner-ruins.webp") right center / cover no-repeat; border-bottom: 1px solid var(--wwn-crimson-line);
+  background: var(--wwn-banner) right center / cover no-repeat; border-bottom: 1px solid var(--wwn-crimson-line);
 }
 .wwn-auto.item .wwn-header input { background: transparent; border-color: transparent; }
 .wwn-auto.item .wwn-header input:hover { border-color: var(--wwn-line); }
@@ -552,7 +556,7 @@ body.system-wwn-auto .chat-message .flavor-text .flavor-lines {
 .wwn-card .card-header { position: relative; display: flex; align-items: center; gap: 12px; min-height: 32px; margin-bottom: 12px; padding: 4px 0 8px; }
 .wwn-card .card-header::before {
   content: ""; position: absolute; inset: -64px -16px 0; z-index: -1; pointer-events: none;
-  background: var(--wwn-banner) url("../assets/banner-ruins.webp") right bottom / auto 128px no-repeat; border-bottom: 1px solid var(--wwn-crimson-line);
+  background: var(--wwn-banner) right bottom / auto 128px no-repeat; border-bottom: 1px solid var(--wwn-crimson-line);
 }
 .wwn-card .card-header h3 { margin: 0; color: var(--wwn-title); font-size: 24px; line-height: 28px; overflow-wrap: anywhere; }
 .wwn-card .card-header .card-note { margin: 0; color: var(--wwn-on-banner); }

@@ -35,7 +35,7 @@ async function unarmedWeapon(actor) {
 export class WwnCharacterSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["character", "wwn-framed", "wwn-rail"],
-    position: { width: 900, height: 860 },
+    position: { width: 864, height: 860 },
     window: { controls: TOOL_CONTROLS },
     actions: {
       ...TOOL_ACTIONS,
