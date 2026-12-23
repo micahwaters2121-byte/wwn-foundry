@@ -5,7 +5,7 @@ export const PROJECT_KINDS = ["mundane", "magic", "modification", "learn", "rese
 export const PROJECT_STATES = ["active", "paused", "failed", "done", "lost"];
 export const ATTITUDES = ["ally", "friendly", "neutral", "wary", "hostile"];
 export const QUEST_STATES = ["open", "done", "failed"];
-export const LOYALTIES = ["devoted", "loyal", "steady", "wavering"];
+export const LOYALTIES = ["devoted", "loyal", "steady", "wavering", "disloyal"];
 export const SHARES = ["none", "half", "full"];
 
 export function characterToolsSchema() {
@@ -33,6 +33,8 @@ export function characterToolsSchema() {
       wage: num(0, { min: 0 }), period: pick(["day", "week", "month"], "day"), lodging: flag(),
       share: pick(SHARES, "none"), unpaidDays: num(0),
       morale: int(8, { min: 2, max: 12 }), loyalty: pick(LOYALTIES, "steady"),
+      // What moved their loyalty, newest last: [{text, when}] (when = world time).
+      loyaltyLog: new ArrayField(new SchemaField({ text: str(), when: num(0) })),
       notes: str()
     })),
     journal: new SchemaField({

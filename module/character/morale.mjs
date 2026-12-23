@@ -12,7 +12,8 @@ import { rollToolTable } from "./tables.mjs";
 import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
-const mode = () => game.settings.get(SYSTEM, "autoMorale");
+// Morale and Instinct are always checked automatically (Micah, 2026-12-23: no setting).
+const mode = () => "both";
 const pending = new Map();
 
 const sideFor = c => sideOf({ disposition: c.token?.disposition ?? -1, playerOwned: c.actor?.hasPlayerOwner ?? false });
@@ -103,12 +104,6 @@ function queueReview(combat) {
 }
 
 export function registerMorale() {
-  game.settings.register(SYSTEM, "autoMorale", {
-    name: "WWN.Settings.autoMorale.name", hint: "WWN.Settings.autoMorale.hint",
-    scope: "world", config: true, type: String, default: "both",
-    choices: { both: "WWN.Settings.autoMorale.both", morale: "WWN.Settings.autoMorale.morale", off: "WWN.Settings.autoMorale.off" }
-  });
-
   Hooks.on("updateActor", (actor, change) => {
     if (foundry.utils.getProperty(change, "system.hp.value") === undefined) return;
     for (const combat of game.combats) if (combat.combatants.some(c => c.actor === actor)) queueReview(combat);

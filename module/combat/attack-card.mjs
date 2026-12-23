@@ -7,6 +7,8 @@ import { slayerHits } from "../rules/heroic.mjs";
 import { ruleTotal } from "../rules/effects.mjs";
 import { hideEnemyInfo } from "../secrecy.mjs";
 import { isLeadGM } from "../lead-window.mjs";
+import { luckyReady } from "../rules/foci.mjs";
+import { postNotice } from "./check-card.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
@@ -26,20 +28,28 @@ export const TOTAL_DEFENSE = "wwn-total-defense";
  * @param {boolean} [opts.melee]
  * @param {number} [opts.casterBonus]  extra damage and Shock against spellcasters
  * @param {number|null} [opts.autoHitHd] Slayer: targets with this many hit dice or fewer are always hit
+ * @param {boolean} [opts.autoHit]      the attack can't miss (Assassin, Sniper's Eye)
+ * @param {boolean} [opts.shockOnly]    no attack roll: only Shock lands (Whirlwind Assault)
+ * @param {string|null} [opts.missDamage] damage dealt even on a miss (Unarmed Combatant 2)
+ * @param {Token[]|null} [opts.targetTokens] targets other than the user's targeted tokens
  */
 export async function rollAttack({
   actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true,
-  shockAnyAC = false, note = "", noDamage = false, damageCap = null, casterBonus = 0, autoHitHd = null
+  shockAnyAC = false, note = "", noDamage = false, damageCap = null, casterBonus = 0, autoHitHd = null,
+  autoHit = false, shockOnly = false, missDamage = null, targetTokens = null
 }) {
   if (noDamage) casterBonus = 0;
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
   // Shatter a Shield does no damage; Swarm Attack can't push damage past the blow's usual maximum.
-  const dmgRoll = await new Roll(noDamage ? "0" : damageFormula).evaluate();
+  const dmgRoll = await new Roll(noDamage || shockOnly ? "0" : damageFormula).evaluate();
+  const missRoll = missDamage && !noDamage ? await new Roll(missDamage).evaluate() : null;
   const damageTotal = damageCap === null ? dmgRoll.total : Math.min(dmgRoll.total, damageCap);
   if (noDamage) shock = null;
   const natural = hitRoll.dice[0]?.total ?? null;
   if (shock && shockAnyAC) shock = { ...shock, ac: null };
-  const targets = [...game.user.targets].map(token => {
+  const round = combatRound();
+  const shieldedThisRound = shieldsUsed(round);
+  const targets = [...(targetTokens ?? game.user.targets)].map(token => {
     const ac = token.actor?.system.ac ?? 10;
     // Total Defense makes the target immune to Shock for the round.
     const immune = token.actor?.statuses?.has(TOTAL_DEFENSE);
@@ -47,12 +57,22 @@ export async function rollAttack({
     const slayer = autoHitHd != null && token.actor?.type === "npc" && slayerHits(token.actor.system.hd, autoHitHd);
     const shockTaken = ruleTotal(token.actor?.system.rules, "shockTaken");
     const caster = !!casterBonus && isCaster(token.actor);
+    const sure = slayer || autoHit;
     const result = resolveAttack({
       bonus: caster ? casterBonus : 0, shockTaken,
-      hitTotal: slayer ? Infinity : hitRoll.total, targetAC: ac, damageTotal, shock: immune ? null : shock, shockBonus, melee,
-      natural: slayer ? null : natural
+      hitTotal: shockOnly ? -Infinity : sure ? Infinity : hitRoll.total, targetAC: ac, damageTotal, shock: immune ? null : shock, shockBonus, melee,
+      natural: sure || shockOnly ? null : natural
     });
-    return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, slayer, caster, shockTaken, immune: !!immune, applied: null };
+    // A readied shield ignores the first Shock its bearer would take each round.
+    let shielded = false;
+    if (result.shock && hasShield(token.actor) && !shieldedThisRound.has(token.document.uuid)) {
+      shielded = true;
+      shieldedThisRound.add(token.document.uuid);
+      Object.assign(result, { damage: result.hit ? Math.max(0, damageTotal + (caster ? casterBonus : 0)) : 0, shock: false });
+    }
+    // Unarmed Combatant 2: a miss still does an unmodified 1d6, plus any Shock.
+    if (!result.hit && missRoll) Object.assign(result, { damage: result.damage + missRoll.total, missHit: missRoll.total });
+    return { tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name, ac, ...result, slayer, caster, shockTaken, immune: !!immune, shielded, applied: null };
   });
 
   const data = {
@@ -60,9 +80,9 @@ export async function rollAttack({
     itemId: item?.id ?? null,
     label,
     img: item?.img ?? actor.img ?? "",
-    hit: { total: hitRoll.total, formula: hitRoll.formula, natural },
+    hit: shockOnly ? null : { total: hitRoll.total, formula: hitRoll.formula, natural, sure: autoHit },
     damage: { total: damageTotal, formula: damageCap !== null && damageTotal < dmgRoll.total ? `${dmgRoll.formula} (max ${damageCap})` : dmgRoll.formula },
-    shock, shockBonus, melee, note, casterBonus,
+    shock, shockBonus, melee, note, casterBonus, round,
     targets
   };
 
@@ -105,6 +125,33 @@ async function toggleCaster(message, index) {
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
 }
 
+/** This round of the running fight, as "combatId.round", or null outside combat. */
+function combatRound() {
+  const combat = game.combat;
+  return combat?.started ? `${combat.id}.${combat.round}` : null;
+}
+
+/** Whether an actor has a shield readied (and isn't bashing with it). */
+function hasShield(actor) {
+  return !!actor?.items?.some(i => i.type === "armor" && i.system.category === "shield" && i.system.location === "readied");
+}
+
+/**
+ * Tokens whose shield already stopped a Shock this round, read from this round's attack
+ * cards, so any user's client can tell without writing to the target. Outside combat
+ * every Shock counts as the first.
+ */
+function shieldsUsed(round) {
+  const used = new Set();
+  if (!round) return used;
+  for (const message of game.messages.contents.slice(-100)) {
+    const data = message.getFlag(SYSTEM, "attack");
+    if (data?.round !== round) continue;
+    for (const t of data.targets ?? []) if (t.shielded) used.add(t.tokenUuid);
+  }
+  return used;
+}
+
 async function renderCard(data) {
   const attacker = data.actorUuid ? await fromUuid(data.actorUuid) : null;
   const rows = data.targets.map((t, index) => ({
@@ -137,6 +184,12 @@ export async function applyAttackDamage(message, changes) {
     if (!actor?.system.hp) continue;
     if (undo) {
       if (!target.applied) continue;
+      if (target.applied.lucky) {
+        // Undoing Lucky gives the week's luck back and lets the blow be applied after all.
+        await actor.unsetFlag(SYSTEM, "luckyUsed");
+        Object.assign(target, { applied: null, lucky: false, luckDeclined: true });
+        continue;
+      }
       // Undo restores what was actually lost, so damage past 0 HP isn't healed back.
       const lost = target.applied.lost ?? target.applied.amount;
       await actor.update({ "system.hp.value": applyHp(actor.system.hp, -lost) });
@@ -145,12 +198,35 @@ export async function applyAttackDamage(message, changes) {
       if (target.applied) continue;
       const amount = scaleDamage(target.damage, multiplier);
       const before = actor.system.hp.value;
+      // Lucky: once a week a blow that would drop the character fails to connect.
+      const now = game.time?.worldTime ?? 0;
+      if (amount >= before && before > 0 && !target.luckDeclined && actor.type === "character"
+          && luckyReady(actor.system.foci, actor.getFlag(SYSTEM, "luckyUsed") ?? null, now)) {
+        await actor.setFlag(SYSTEM, "luckyUsed", now);
+        Object.assign(target, { applied: { amount: 0, multiplier, lost: 0, lucky: true }, lucky: true });
+        continue;
+      }
       const after = applyHp(actor.system.hp, amount);
       await actor.update({ "system.hp.value": after });
-      target.applied = { amount, multiplier, lost: before - after };
+      // Read HP back: Unbroken can stop it at 1, and Undo should give back only what was lost.
+      target.applied = { amount, multiplier, lost: before - (actor.system.hp.value ?? after) };
+      if (before > 0 && (actor.system.hp.value ?? after) <= 0) await whirlwindFollowUp(data.actorUuid);
     }
   }
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
+}
+
+/**
+ * Whirlwind Assault 2: the first kill in a round with a normal attack gives the
+ * attacker a second attack. Posts the reminder once per round.
+ */
+async function whirlwindFollowUp(attackerUuid) {
+  const attacker = attackerUuid ? await fromUuid(attackerUuid) : null;
+  if ((attacker?.system?.foci?.["whirlwind-assault"] ?? 0) < 2) return;
+  const round = game.combat?.started ? `${game.combat.id}.${game.combat.round}` : null;
+  if (round && attacker.getFlag(SYSTEM, "whirlwindRound") === round) return;
+  if (round) await attacker.setFlag(SYSTEM, "whirlwindRound", round);
+  await postNotice({ actor: attacker, label: game.i18n.localize("WWN.Focus.whirlwind"), lines: [game.i18n.format("WWN.Attack.whirlwind", { name: attacker.name })] });
 }
 
 /**

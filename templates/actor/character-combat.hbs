@@ -22,6 +22,22 @@
     </ol>
   </div>
   {{/if}}
+  {{#if focusActions}}
+  <div class="item-section heroic-actions">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Focus.actions"}}</span><span class="col controls"></span></h3>
+    <ol class="item-list">
+      {{#each focusActions}}
+      <li class="item-row" data-item-id="heroic-{{id}}">
+        <img class="item-img rollable" src="{{img}}" alt="" data-action="heroicAction" data-heroic="{{id}}" data-tooltip="{{localize 'WWN.Combat.do'}}">
+        <a class="item-name" data-action="toggleSummary">{{name}}</a>
+        <span class="tag">{{localize type}}</span>
+        <span class="item-controls"><a data-action="heroicAction" data-heroic="{{id}}" data-tooltip="{{localize 'WWN.Combat.do'}}"><i class="fa-solid fa-play"></i></a></span>
+        <div class="item-summary{{#if open}} open{{/if}}"><p>{{desc}}</p></div>
+      </li>
+      {{/each}}
+    </ol>
+  </div>
+  {{/if}}
   {{#each combatGroups}}
   <div class="item-section">
     <h3 class="section-title"><span class="title">{{localize label}}</span><span class="col controls"></span></h3>

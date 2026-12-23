@@ -258,8 +258,18 @@ async function passTime(days) {
     const { list, finished } = advanceProjects(projects, days);
     const update = {};
     if (list.some((p, i) => p !== projects[i])) update["system.projects"] = list;
-    if (hirelings.some(h => h.active && h.wage > 0)) update["system.hirelings"] = accrueWages(hirelings, days);
+    const unpaid = [];
+    if (hirelings.some(h => h.active && h.wage > 0)) {
+      const when = game.time?.worldTime ?? 0;
+      update["system.hirelings"] = accrueWages(hirelings, days).map(({ loyaltyDrop, ...h }) => {
+        if (!loyaltyDrop) return h;
+        const text = game.i18n.format("WWN.Hire.unpaidDrop", { loyalty: game.i18n.localize(`WWN.HireLoyalty.${h.loyalty}`) });
+        unpaid.push(`${escape(h.name)}: ${text}`);
+        return { ...h, loyaltyLog: [...(h.loyaltyLog ?? []), { text, when }].slice(-20) };
+      });
+    }
     if (!foundry.utils.isEmpty(update)) await actor.update(update);
+    if (unpaid.length) await postNotice({ actor, label: game.i18n.localize("WWN.Hire.loyalty"), lines: unpaid });
     for (const p of finished) {
       const waiting = p.needsParts && !p.hasParts;
       await postNotice({ actor, label: escape(p.name), lines: [game.i18n.localize(waiting ? "WWN.Project.readyParts" : "WWN.Project.ready")] });

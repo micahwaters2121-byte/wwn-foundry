@@ -139,7 +139,7 @@
 .wwn-auto.party .travel-stats dd { margin: 0; color: var(--wwn-title); font-size: 22px; font-weight: 600; line-height: 28px; }
 .wwn-auto.party .journey-row { display: flex; align-items: center; gap: 12px; }
 .wwn-auto.party .journey-row .bar { flex: 1; margin: 0; }
-.wwn-auto.party .day-buttons { display: flex; gap: 8px; }
+.wwn-auto.party .day-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .wwn-auto.party .day-buttons button { flex: none; width: auto; }
 .wwn-auto.party .item-name .hint { margin-left: 8px; }
 .wwn-auto.party .privation { margin-left: 8px; color: var(--wwn-bad); font-size: 12px; }

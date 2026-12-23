@@ -1,9 +1,11 @@
 import { rollAttack } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { isSecretCreature } from "../secrecy.mjs";
+import { isUntrained, untrainedSkillData } from "../character/untrained.mjs";
 import { castBlocker } from "../rules/spellcasting.mjs";
 import { HEROIC_INITIATIVE } from "../rules/heroic.mjs";
-import { attackAdjustments, initiativeAdjustments, magicSaveBonus, polymathLevel, skillDice } from "../rules/foci.mjs";
+import { attackAdjustments, initiativeAdjustments, magicSaveBonus, polymathLevel, skillDice, unarmedMissDamage } from "../rules/foci.mjs";
+import { armorAllowsMagic } from "../character/foci-actions.mjs";
 import { npcWeaponParts } from "../rules/npc.mjs";
 import { postSpellCard } from "../combat/spell-card.mjs";
 import { isRangedWeapon, parseShock, resolveWeaponShock, weaponBonuses, weaponItemShock } from "../rules/attack.mjs";
@@ -29,6 +31,9 @@ export class WwnActor extends Actor {
           sight: { enabled: token.sight?.enabled ?? true }
         }
       });
+      // Every character can roll a skill it lacks, at -1, from the sheet.
+      const items = data.items ?? [];
+      if (!items.some(isUntrained)) this.updateSource({ items: [...items, untrainedSkillData()] });
     }
     if (this.type === "ship" && !data.img) {
       this.updateSource({ img: "icons/svg/anchor.svg", prototypeToken: { actorLink: true, texture: { src: "icons/svg/anchor.svg" } } });
@@ -81,7 +86,7 @@ export class WwnActor extends Actor {
    * Roll a skill check: 2d6 + skill level + attribute modifier + situational
    * modifier, against an optional difficulty. With `prompt`, ask first.
    */
-  async rollSkill(itemId, { attribute, difficulty = null, modifier = 0, prompt = true, rerolled = false } = {}) {
+  async rollSkill(itemId, { attribute, difficulty = null, modifier = 0, prompt = true, rerolled = false, dice: extraDice = null, keepBest = null } = {}) {
     const skill = this.items.get(itemId);
     if (!skill) return null;
     // Skills have no fixed attribute in WWN; the GM names one per check.
@@ -98,20 +103,27 @@ export class WwnActor extends Actor {
     const foci = this.system.foci ?? {};
     const level = polymathLevel(foci, effectiveSkill(this.system.rules, skill.name, skill.system.level), skill.system.combat);
     const specialties = this.items.filter(i => i.type === "focus" && i.system.skill).map(i => i.system.skill);
-    const dice = skillDice(foci, skill.name, specialties);
+    // Extra dice from the situation (Sniper's Eye) count unless a focus already gives more.
+    const focusDice = skillDice(foci, skill.name, specialties);
+    const dice = extraDice && focusDice === "2d6" ? extraDice : focusDice;
     const bonus = modifier + checkBonus(this.system.rules, skill.name);
     const roll = await new Roll(`${dice} + @level + @mod + @bonus`, { level, mod, bonus }).evaluate();
     const attrLabel = attr ? `${game.i18n.localize(CONFIG.WWN.attributes[attr])}/` : "";
+    // Legendary Expertise's reroll keeps the better of the two rolls.
+    const total = keepBest === null ? roll.total : Math.max(roll.total, keepBest);
+    const again = { itemId, attribute: attr ?? null, difficulty, modifier };
+    const nonCombat = !skill.system.combat && !isUntrained(skill);
     return postCheck({
-      actor: this, roll,
-      label: `${attrLabel}${skill.name}-${level}`,
+      actor: this, roll, total,
+      label: `${attrLabel}${skill.name}-${level}${keepBest === null ? "" : ` (${game.i18n.format("WWN.Check.keptBest", { other: keepBest })})`}`,
       target: difficulty ? game.i18n.format("WWN.Check.difficulty", { value: difficulty }) : "",
-      success: skillCheckSucceeds(roll.total, difficulty),
+      success: skillCheckSucceeds(total, difficulty),
       hook: "wwn.skillCheck",
       data: { skill: skill.name, attribute: attr, difficulty, rerolled },
       // Masterful Expertise: full Experts may reroll one skill check a scene.
-      reroll: this.system.fullExpert && !skill.system.combat && !rerolled && !this.getFlag("wwn-auto", "masterfulExpertise")
-        ? { itemId, attribute: attr ?? null, difficulty, modifier } : null
+      reroll: this.system.fullExpert && nonCombat && !rerolled && !this.getFlag("wwn-auto", "masterfulExpertise") ? again : null,
+      // Legendary Expertise: Heroic Experts, once a scene, on non-combat checks.
+      legendary: this.system.heroic?.kind === "expert" && nonCombat && !rerolled && !this.getFlag("wwn-auto", "legendaryExpertise") ? again : null
     });
   }
 
@@ -142,7 +154,10 @@ export class WwnActor extends Actor {
    * @param {boolean} [opts.noDamage]   e.g. Shatter a Shield
    * @param {boolean} [opts.capDamage]  bonus damage can't exceed the weapon's normal maximum (Swarm Attack)
    */
-  async rollAttack(itemId, { hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "", ranged = false, noDamage = false, capDamage = false } = {}) {
+  async rollAttack(itemId, {
+    hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "", ranged = false, noDamage = false, capDamage = false,
+    autoHit = false, shockOnly = false, targetTokens = null
+  } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
     const shoots = isRangedWeapon(weapon.system);
@@ -159,7 +174,9 @@ export class WwnActor extends Actor {
       shock, shockBonus: parts.shockBonus, shockAnyAC: shockAnyAC || parts.shockAnyAC, note, noDamage, damageCap,
       melee: !shoots && !thrown,
       casterBonus: casterDamage(this.system.rules, this.system.level, this.system.fullWarrior),
-      autoHitHd: this.system.heroic?.kind === "warrior" ? this.system.level : null
+      autoHitHd: this.system.heroic?.kind === "warrior" ? this.system.level : null,
+      autoHit, shockOnly, targetTokens,
+      missDamage: thrown ? null : unarmedMissDamage(this.system.foci ?? {}, weapon.system.skill)
     });
   }
 
@@ -291,6 +308,7 @@ export class WwnActor extends Actor {
   async useArt(itemId, { duration, pool, prompt = true } = {}) {
     const art = this.items.get(itemId);
     if (!art) return null;
+    if (prompt && !(await armorAllowsMagic(this, art))) return null;
     duration ??= art.system.effort;
     pool ??= this.effortPoolFor(art);
     const poolLabel = key => this.effortPools.find(p => p.key === key)?.label ?? "";
@@ -332,6 +350,7 @@ export class WwnActor extends Actor {
       ui.notifications.warn(game.i18n.format(blocker, { name: spell.name, level: this.system.casting?.maxLevel ?? 0 }));
       return null;
     }
+    if (!(await armorAllowsMagic(this, spell))) return null;
     await this.update({ "system.spellsCast": this.system.spellsCast + 1 });
     const lines = [
       game.i18n.format("WWN.Spell.castLine", { level: spell.system.level }),
@@ -365,6 +384,8 @@ export class WwnActor extends Actor {
     // Veteran's Luck and Masterful Expertise are once per scene.
     update["flags.wwn-auto.-=veteransLuck"] = null;
     update["flags.wwn-auto.-=masterfulExpertise"] = null;
+    update["flags.wwn-auto.-=whirlwind"] = null;
+    update["flags.wwn-auto.-=legendaryExpertise"] = null;
     await this.update(update);
     if (silent) return null;
     return postNotice({ actor: this, label: game.i18n.localize("WWN.Rest.endScene"), lines: [game.i18n.localize("WWN.Rest.sceneEffort")] });
@@ -389,6 +410,8 @@ export class WwnActor extends Actor {
     }
     const update = { ...this.#effortUpdate(e => ({ ...e, scene: 0, day: 0 })), "system.strain.value": result.strain, "system.hp.value": result.hp };
     if (this.type === "character") update["system.spellsCast"] = result.spellsCast;
+    // Unbroken is once per day.
+    if (this.getFlag("wwn-auto", "unbrokenUsed")) update["flags.wwn-auto.-=unbrokenUsed"] = null;
     await this.update(update);
     if (silent) {
       Hooks.callAll("wwn.rest", { actor: this, party: true, nights });

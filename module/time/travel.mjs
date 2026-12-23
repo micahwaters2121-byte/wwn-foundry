@@ -9,7 +9,7 @@ import {
 } from "../rules/travel.mjs";
 import { skillCheckSucceeds } from "../rules/checks.mjs";
 import { weatherEffects } from "../rules/weather.mjs";
-import { advance, calendar, campSeconds, clockText, now, saveSetting, today } from "./clock.mjs";
+import { advance, calendar, campSeconds, clockText, now, passNight, saveSetting, today } from "./clock.mjs";
 import { esc, F, L, postTimeCard } from "./chat.mjs";
 import { encounterCheck, regionById } from "./regions.mjs";
 import { weatherNow } from "./weather.mjs";
@@ -280,6 +280,19 @@ export async function makeCamp(party) {
   lines.push(...await restCharacters(rested));
   lines.push(F("WWN.Travel.morning", { time: clockText(today()) }));
   return postTimeCard({ title: L("WWN.Travel.camp"), lines, actor: party });
+}
+
+/**
+ * Rest for the night: the only rest that moves the calendar. Every player
+ * character in the party takes a night's rest and the clock runs on to morning.
+ */
+export async function restForNight(party) {
+  if (!(await passNight())) return ui.notifications.warn(L("WWN.Rest.alreadyRested"));
+  const players = party.system.people.map(p => p.actor).filter(a => a.type === "character" && a.hasPlayerOwner);
+  const lines = await restCharacters(players);
+  if (players.length && !lines.length) lines.push(L("WWN.Rest.nothingToRecover"));
+  lines.push(F("WWN.Travel.morning", { time: clockText(today()) }));
+  return postTimeCard({ title: L("WWN.Rest.night"), lines, actor: party });
 }
 
 /** Strain past the maximum forces a Physical save to survive until dawn. */

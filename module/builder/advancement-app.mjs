@@ -2,6 +2,7 @@
  * Level-up guide and skill point spending. Opened from the character sheet.
  */
 import { allowedFoci, enabledOrigins } from "./origins.mjs";
+import { isUntrained } from "../character/untrained.mjs";
 import {
   attributeBoostCost, canLevelUp, focusSkillGrant, gainsFocus, payFor, skillPointsGained,
   skillRaiseCost, xpForLevel
@@ -107,7 +108,7 @@ export class WwnAdvancement extends HandlebarsApplicationMixin(ApplicationV2) {
     this.arts ??= await gatherItems("art");
     const magic = this.#magicChoices();
 
-    const skills = actor.items.filter(i => i.type === "skill").sort((a, b) => a.name.localeCompare(b.name)).map(s => {
+    const skills = actor.items.filter(i => i.type === "skill" && !isUntrained(i)).sort((a, b) => a.name.localeCompare(b.name)).map(s => {
       const step = skillRaiseCost(s.system.level);
       const pay = step && payFor(step, { ...pools, combat: COMBAT.includes(skillKey(s.name)) });
       return { id: s.id, name: s.name, level: s.system.level, cost: step?.cost, minLevel: step?.minLevel, can: !!pay?.ok, max: !step };

@@ -368,6 +368,11 @@ body.system-wwn-auto,
 
 .wwn-auto .col { flex: none; width: 56px; text-align: center; color: var(--wwn-text-2); }
 .wwn-auto .col.wide { width: 92px; }
+.wwn-auto .col.item-qty { width: 92px; gap: 0; }
+.wwn-auto .item-qty a { display: grid; place-items: center; width: 24px; height: 28px; font-size: 12px; color: var(--wwn-muted); }
+.wwn-auto .item-qty a:hover { color: var(--wwn-gold-bright); }
+.wwn-auto .item-qty input { width: 40px; height: 28px; padding: 0 2px; background: transparent; border-color: transparent; }
+.wwn-auto .item-qty input:is(:hover, :focus) { background: var(--wwn-field); border-color: var(--wwn-line); }
 .wwn-auto .col.strong { font-weight: 600; color: var(--wwn-title); }
 .wwn-auto .item-list { list-style: none; margin: 0; padding: 0; }
 .wwn-auto .item-row {
@@ -713,11 +718,11 @@ body.system-wwn-auto .chat-message a.inline-roll { background: var(--wwn-panel-2
 .wwn-builder .shop-cart h4 { margin: 0; font-family: var(--wwn-body-font); font-size: 14px; font-weight: 500; color: var(--wwn-text); }
 
 /* Badge numbers: no spinner arrows, so the value stays centred. */
-.wwn-auto :is(.wwn-banner, .sheet-side) input[type="number"], .wwn-auto .effort-slot input[type="number"], .wwn-auto .pill input[type="number"] {
+.wwn-auto :is(.wwn-banner, .sheet-side, .item-qty) input[type="number"], .wwn-auto .effort-slot input[type="number"], .wwn-auto .pill input[type="number"] {
   appearance: textfield; -moz-appearance: textfield; text-align: center;
 }
-.wwn-auto :is(.wwn-banner, .sheet-side) input[type="number"]::-webkit-inner-spin-button,
-.wwn-auto :is(.wwn-banner, .sheet-side) input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.wwn-auto :is(.wwn-banner, .sheet-side, .item-qty) input[type="number"]::-webkit-inner-spin-button,
+.wwn-auto :is(.wwn-banner, .sheet-side, .item-qty) input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* ---------- Animation picker ---------- */
 .wwn-auto .with-button { display: flex; gap: 4px; }

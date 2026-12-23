@@ -20,9 +20,36 @@ export function payWages(h) {
   return { cost: periods * wageOf(h), hireling: { ...h, unpaidDays: (h.unpaidDays ?? 0) - periods * length } };
 }
 
-/** Time passes for everyone in service who draws a wage. */
+/** Loyalty from most to least, matching the sheet's choices. */
+export const LOYALTY_ORDER = ["devoted", "loyal", "steady", "wavering", "disloyal"];
+
+/** Loyalty moved by `delta` steps (+1 more loyal, -1 less), kept on the ladder. */
+export function loyaltyStep(loyalty, delta) {
+  const i = Math.max(0, LOYALTY_ORDER.indexOf(loyalty));
+  return LOYALTY_ORDER[Math.min(LOYALTY_ORDER.length - 1, Math.max(0, i - delta))];
+}
+
+/** Whole wage periods owed. */
+export function periodsOwed(h) {
+  return Math.max(0, Math.floor((h.unpaidDays ?? 0) / PERIOD_DAYS[h.period ?? "day"] + 1e-6));
+}
+
+/**
+ * Time passes for everyone in service who draws a wage. Hirelings are only as loyal
+ * as their pay buys, so each period owed beyond the first costs a step of loyalty.
+ * Henchmen won by the Henchkeeper focus serve without pay and don't lose loyalty for it.
+ * @returns the new list; changed entries carry `loyaltyDrop` (steps lost) for the log
+ */
 export function accrueWages(list, days) {
-  return list.map(h => h.active && h.wage > 0 ? { ...h, unpaidDays: (h.unpaidDays ?? 0) + days } : h);
+  return list.map(h => {
+    if (!h.active || !(h.wage > 0)) return h;
+    const next = { ...h, unpaidDays: (h.unpaidDays ?? 0) + days };
+    const before = periodsOwed(h);
+    const after = periodsOwed(next);
+    const drop = h.henchman ? 0 : Math.max(0, after - Math.max(1, before));
+    if (drop) Object.assign(next, { loyalty: loyaltyStep(h.loyalty ?? "steady", -drop), loyaltyDrop: drop });
+    return next;
+  });
 }
 
 /** Henchmen the Henchkeeper focus allows: one per three levels, rounded up. */

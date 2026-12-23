@@ -34,14 +34,6 @@ export function registerAnimationBridge() {
     choices: { jb2a: "WWN.Settings.animationPack.jb2a", other: "WWN.Settings.animationPack.other" },
     default: "jb2a"
   });
-  game.settings.register(SYSTEM, "animationSounds", {
-    name: "WWN.Settings.animationSounds.name",
-    hint: "WWN.Settings.animationSounds.hint",
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: true
-  });
 
   Hooks.on("wwn.attack", data => play(() => attackSequence(data)));
   Hooks.on("wwn.spell", data => play(() => castSequence(data, "spell")));
@@ -128,7 +120,6 @@ function effectFor(category, ownFile) {
 function soundFor(category, item) {
   const own = override(item).sound;
   if (own) return own;
-  if (!game.settings.get(SYSTEM, "animationSounds")) return null;
   const sounds = databaseIndex().sounds;
   const wanted = SEARCH_WORDS[category] ?? [];
   const exclude = [...SOUND_EXCLUDE, ...(MUNDANE.has(category) ? MAGIC_WORDS : []),
