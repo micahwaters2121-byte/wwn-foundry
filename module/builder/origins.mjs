@@ -28,8 +28,8 @@ class OriginSettings extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "wwn-origin-settings",
     tag: "form",
     classes: ["wwn-auto", "wwn-app"],
-    position: { width: 420 },
-    window: { title: "WWN.Origins.title", icon: "fa-solid fa-dna" },
+    position: { width: 480, height: 720 },
+    window: { title: "WWN.Origins.title", icon: "fa-solid fa-dna", resizable: true },
     form: { handler: OriginSettings.#onSubmit, closeOnSubmit: true }
   };
 

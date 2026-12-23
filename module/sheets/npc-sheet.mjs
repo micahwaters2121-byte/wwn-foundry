@@ -7,7 +7,7 @@ const PHYSICAL = ["weapon", "armor", "gear"];
 export class WwnNpcSheet extends WwnActorSheet {
   static DEFAULT_OPTIONS = {
     classes: ["npc", "wwn-framed", "wwn-rail"],
-    position: { width: 900, height: 720 },
+    position: { width: 864, height: 720 },
     actions: {
       rollNpcAttack: WwnNpcSheet.#onAttack,
       rollMorale: WwnNpcSheet.#onMorale,

@@ -5,7 +5,7 @@
   </div>
   <div class="banner-main">
     <input class="actor-name" type="text" name="name" value="{{actor.name}}" data-tooltip="{{actor.name}}">
-    <div class="banner-row"><span class="subtitle">{{localize "WWN.Side.hitDice" n=system.hd}}</span></div>
+    <div class="banner-row"><span class="subtitle">{{#if (eq system.hd 1)}}{{localize "WWN.Side.hitDie"}}{{else}}{{localize "WWN.Side.hitDice" n=system.hd}}{{/if}}</span></div>
     <div class="banner-tags"><input class="banner-tag" type="text" name="system.creatureType" value="{{system.creatureType}}" placeholder="{{localize 'WWN.NPC.creatureTypeHint'}}" aria-label="{{localize 'WWN.NPC.creatureType'}}"></div>
     <div class="plaques">
       <div class="plaque"><input class="plaque-value" type="number" name="system.ac" value="{{system.ac}}" aria-label="{{localize 'WWN.AC'}}"><span class="plaque-label">{{localize "WWN.AC"}}</span></div>

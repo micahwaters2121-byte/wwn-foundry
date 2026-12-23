@@ -1,3 +1,5 @@
+import { nameTabs } from "../look.mjs";
+
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
@@ -47,9 +49,21 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
   }
 
+  /** In a narrow window the sidebar sits above the tab, so bring the picked tab into view. */
+  changeTab(tab, group, options) {
+    super.changeTab(tab, group, options);
+    const content = this.element?.querySelector(".window-content");
+    const side = content?.querySelector(".sheet-side");
+    const section = content?.querySelector(`section.tab.active[data-group="${group}"]`);
+    if (!side || !section) return;
+    const top = section.getBoundingClientRect().top;
+    if (top >= side.getBoundingClientRect().bottom) content.scrollTop += top - content.getBoundingClientRect().top;
+  }
+
   /** Keep each tab's search text across re-renders and hide rows that do not match. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    nameTabs(this);
     // Quantity typed straight into an inventory row.
     for (const input of this.element.querySelectorAll(".item-qty input")) {
       input.addEventListener("change", event => {

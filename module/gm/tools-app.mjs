@@ -2,6 +2,7 @@
  * The GM tools window: a reference screen, sandbox generators, treasure, the
  * quick creature builder and factions, one tab each.
  */
+import { nameTabs } from "../look.mjs";
 import { ACTION_TYPES, COMBAT_ACTIONS } from "../combat/actions.mjs";
 import { FactionTurnApp, factionTurnState } from "../faction/turn-app.mjs";
 import { gmOnly } from "../secrecy.mjs";
@@ -36,7 +37,7 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "wwn-gm-tools",
     classes: ["wwn-auto", "wwn-builder", "wwn-gm", "wwn-rail"],
-    position: { width: 944, height: 700 },
+    position: { width: 908, height: 700 },
     window: { title: "WWN.GM.title", icon: "fa-solid fa-hat-wizard", resizable: true },
     actions: {
       openTab: GmTools.#onOpenTab,
@@ -221,6 +222,7 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onRender(context, options) {
     super._onRender(context, options);
+    nameTabs(this);
     // Fields named "loot.site" write straight to this.loot.site.
     for (const el of this.element.querySelectorAll("[data-field]")) {
       el.addEventListener("change", () => {

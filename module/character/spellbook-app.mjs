@@ -2,6 +2,8 @@
  * The spell book: every spell and art a character knows. Spells are prepared
  * here; the character sheet lists only the prepared ones.
  */
+import { nameTabs } from "../look.mjs";
+
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** Spells grouped by level, each marked with whether it can be prepared now. */
@@ -33,7 +35,7 @@ export class WwnSpellBook extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "wwn-spellbook-{id}",
     classes: ["wwn-auto", "wwn-spellbook", "wwn-rail"],
-    position: { width: 844, height: 620 },
+    position: { width: 808, height: 620 },
     window: { icon: "fa-solid fa-book-sparkles", resizable: true },
     actions: {
       turnPage: WwnSpellBook.#onTurnPage,
@@ -109,6 +111,7 @@ export class WwnSpellBook extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _onRender(context, options) {
     await super._onRender(context, options);
+    nameTabs(this);
     const input = this.element.querySelector(".book-search input");
     const filter = () => {
       this.search = input.value;
