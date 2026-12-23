@@ -32,6 +32,9 @@ export function registerHeroicSettings() {
  * Unbroken (Heroic Warrior): once a day, when brought to 0 HP, push through at 1 HP.
  * Happens on its own; the card says so, and the sheet's Unbroken button covers hostile magic.
  */
+// Marks updates this window made, so a GM with two windows open gets one notice, not two.
+const CLIENT = Math.random().toString(36).slice(2);
+
 export function registerUnbroken() {
   Hooks.on("preUpdateActor", (actor, change, options) => {
     const hp = foundry.utils.getProperty(change, "system.hp.value");
@@ -39,10 +42,10 @@ export function registerUnbroken() {
     if (actor.system.hp.value <= 0 || actor.getFlag(SYSTEM, "unbrokenUsed")) return;
     foundry.utils.setProperty(change, "system.hp.value", 1);
     foundry.utils.setProperty(change, `flags.${SYSTEM}.unbrokenUsed`, true);
-    options.wwnUnbroken = true;
+    options.wwnUnbroken = CLIENT;
   });
   Hooks.on("updateActor", (actor, change, options, userId) => {
-    if (!options.wwnUnbroken || userId !== game.user.id) return;
+    if (options.wwnUnbroken !== CLIENT || userId !== game.user.id) return;
     postNotice({ actor, label: game.i18n.localize("WWN.Heroic.unbroken"), lines: [game.i18n.format("WWN.Heroic.unbrokenHp", { name: actor.name })] });
   });
 }

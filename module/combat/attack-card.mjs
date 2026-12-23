@@ -105,13 +105,25 @@ function isCaster(actor) {
     || (actor.type === "npc" && i.type === "art"));
 }
 
-/** A target's result again, keeping or setting whether the blow hit. */
-function resolveAgain(data, target, hit) {
-  return resolveAttack({
+/**
+ * A target's result again, keeping or setting whether the blow hit. A readied
+ * shield still stops the first Shock of the round: one this card already used
+ * stays used, and otherwise it is free if no other card this round took it.
+ */
+function resolveAgain(data, target, hit, messageId = null) {
+  const caster = target.caster ? data.casterBonus ?? 0 : 0;
+  const result = resolveAttack({
     hitTotal: hit ? Infinity : -Infinity, targetAC: target.ac, damageTotal: data.damage.total,
     shock: target.immune ? null : data.shock, shockBonus: data.shockBonus, melee: data.melee,
-    bonus: target.caster ? data.casterBonus ?? 0 : 0, shockTaken: target.shockTaken ?? 0
+    bonus: caster, shockTaken: target.shockTaken ?? 0
   });
+  let shielded = false;
+  if (result.shock) {
+    const actor = target.actorUuid ? fromUuidSync(target.actorUuid) : null;
+    shielded = !!target.shielded || (hasShield(actor) && !shieldsUsed(data.round, messageId).has(target.tokenUuid));
+    if (shielded) Object.assign(result, { damage: result.hit ? Math.max(0, data.damage.total + caster) : 0, shock: false });
+  }
+  return { ...result, shielded };
 }
 
 /** Count a target as a spellcaster, or stop doing so, and work out its damage again. GM only. */
@@ -121,7 +133,7 @@ async function toggleCaster(message, index) {
   const target = data?.targets[index];
   if (!target || target.applied) return;
   target.caster = !target.caster;
-  Object.assign(target, resolveAgain(data, target, target.hit));
+  Object.assign(target, resolveAgain(data, target, target.hit, message.id));
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
 }
 
@@ -141,10 +153,11 @@ function hasShield(actor) {
  * cards, so any user's client can tell without writing to the target. Outside combat
  * every Shock counts as the first.
  */
-function shieldsUsed(round) {
+function shieldsUsed(round, exceptMessageId = null) {
   const used = new Set();
   if (!round) return used;
   for (const message of game.messages.contents.slice(-100)) {
+    if (message.id === exceptMessageId) continue;
     const data = message.getFlag(SYSTEM, "attack");
     if (data?.round !== round) continue;
     for (const t of data.targets ?? []) if (t.shielded) used.add(t.tokenUuid);
@@ -243,7 +256,7 @@ export async function veteransLuck(message, index) {
   if (warrior.getFlag(SYSTEM, "veteransLuck")) {
     return ui.notifications.warn(game.i18n.format("WWN.Attack.luckUsed", { name: warrior.name }));
   }
-  const result = resolveAgain(data, target, !target.hit);
+  const result = resolveAgain(data, target, !target.hit, message.id);
   await warrior.setFlag(SYSTEM, "veteransLuck", true);
   // Damage already applied (by hand or automatically) is given back before the result changes,
   // and the new result's damage is applied the same way the old one was.
