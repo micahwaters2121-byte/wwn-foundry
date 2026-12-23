@@ -1,0 +1,31 @@
+<header class="wwn-banner ship-banner" style="--banner-img: url('{{actor.img}}')">
+  <div class="banner-left">
+    <img class="portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+    <div class="meter hp" data-tooltip="{{localize 'WWN.Ship.hullPoints'}}">
+      <div class="meter-fill" style="width: {{hpPct}}%"></div>
+      <span class="meter-value"><input type="number" name="system.hp.value" value="{{system.hp.value}}" min="0" aria-label="{{localize 'WWN.Ship.hullPoints'}}"><span class="sep">/</span><span>{{system.hp.max}}</span></span>
+      <span class="meter-label">{{localize "WWN.Ship.tab.hull"}}</span>
+    </div>
+    <div class="meter strain" data-tooltip="{{localize 'WWN.Ship.strengthHint'}}">
+      <div class="meter-fill" style="width: {{crewPct}}%"></div>
+      <span class="meter-value"><span>{{state.strength.value}}</span><span class="sep">/</span><span>{{state.strength.max}}</span></span>
+      <span class="meter-label">{{localize "WWN.Ship.strength"}}</span>
+    </div>
+  </div>
+  <div class="banner-main">
+    <div class="name-row"><input class="actor-name" type="text" name="name" value="{{actor.name}}" data-tooltip="{{actor.name}}" placeholder="{{localize 'Name'}}"></div>
+    <div class="subtitle">
+      <span class="sub-item"><strong>{{system.hull.type}}</strong></span>
+      <span class="sub-item">{{localize sizeLabel}}</span>
+      <span class="sub-item">{{localize "WWN.Ship.crewAboard"}} <strong>{{state.heads.all}}</strong> / {{system.hull.crewMax}}</span>
+      {{#if voyage.destination}}<span class="sub-item"><i class="fa-solid fa-compass"></i> {{voyage.destination}}</span>{{/if}}
+    </div>
+    <div class="stat-row">
+      <div class="ac-badge" data-tooltip="{{localize 'WWN.AC'}}"><div class="shield"><span>{{system.ac}}</span></div><span class="badge-caption">{{localize "WWN.AC"}}</span></div>
+      <div class="attribute" data-tooltip="{{localize 'WWN.Ship.graceHint'}}"><div class="hex"><span class="attr-mod">{{numberFormat state.grace sign=true}}</span></div><span class="badge-caption">{{localize "WWN.Ship.grace"}}</span></div>
+      <div class="attribute" data-tooltip="{{localize 'WWN.Ship.milesHint'}}"><div class="hex"><span class="attr-mod">{{state.miles}}</span></div><span class="badge-caption">{{localize "WWN.Ship.milesDay"}}</span></div>
+      {{#if isActive}}<div class="attribute" data-tooltip="{{localize 'WWN.Ship.commandPoints'}}"><div class="hex"><span class="attr-mod">{{battle.cp}}</span></div><span class="badge-caption">{{localize "WWN.Ship.cp"}}</span></div>{{/if}}
+    </div>
+    {{#if headTags}}<div class="head-tags">{{#each headTags}}<span class="tag">{{localize this}}</span>{{/each}}</div>{{/if}}
+  </div>
+</header>

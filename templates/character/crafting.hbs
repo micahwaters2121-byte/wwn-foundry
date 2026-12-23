@@ -47,6 +47,13 @@
       <label><span>{{localize "TYPES.Item.spell"}}</span><select name="spellUuid">{{selectOptions learnable selected=f.spellUuid}}</select></label>
       <p class="hint">{{localize "WWN.Craft.learnHint"}}</p>
     {{/if}}
+    {{#if is.alchemy}}
+      <label><span>{{localize "WWN.Craft.workItem"}}</span><select name="workUuid">
+        <optgroup label="{{localize 'WWN.Craft.lesserWorks'}}">{{selectOptions works.lesser selected=f.workUuid}}</optgroup>
+        <optgroup label="{{localize 'WWN.Craft.greaterWorks'}}">{{selectOptions works.greater selected=f.workUuid}}</optgroup>
+      </select></label>
+      <p class="hint">{{localize "WWN.Craft.alchemyHint"}}</p>
+    {{/if}}
     {{#if is.research}}
       <label><span>{{localize "WWN.Craft.name"}}</span><input type="text" name="researchName" value="{{f.researchName}}"></label>
       <label><span>{{localize "WWN.Level"}}</span><select name="researchLevel">{{selectOptions spellLevels selected=f.researchLevel}}</select></label>

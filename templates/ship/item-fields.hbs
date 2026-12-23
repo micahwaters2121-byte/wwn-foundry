@@ -1,0 +1,29 @@
+{{#if isType.shipPart}}
+  <label>{{localize "WWN.Ship.item.kind"}} <select name="system.kind">{{selectOptions ship.kinds selected=system.kind localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.item.size"}} <select name="system.size">{{selectOptions ship.sizes selected=system.size localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.item.cost"}} <input type="number" name="system.cost" value="{{system.cost}}" min="0" step="any"></label>
+  <label>{{localize "WWN.Ship.item.costPercent"}} <input type="number" name="system.costPercent" value="{{system.costPercent}}" min="0" step="any"></label>
+  <label>{{localize "WWN.Ship.item.tons"}} <input type="number" name="system.tons" value="{{system.tons}}" min="0" step="any"></label>
+  <label>{{localize "WWN.Ship.item.tonsPercent"}} <input type="number" name="system.tonsPercent" value="{{system.tonsPercent}}" min="0" step="any"></label>
+  {{#if ship.isFitting}}
+  {{#each ship.effects}}<label>{{localize label}} <input type="number" name="system.effects.{{key}}" value="{{value}}" step="1"></label>{{/each}}
+  {{else}}
+  <label>{{localize "WWN.Ship.item.crew"}} <input type="number" name="system.crew" value="{{system.crew}}" min="0" step="1"></label>
+  <label data-tooltip="{{localize 'WWN.Ship.item.hitHint'}}">{{localize "WWN.Ship.hitBonus"}} <input type="number" name="system.hitBonus" value="{{system.hitBonus}}" step="1"></label>
+  <label>{{localize "WWN.Ship.item.range"}} <select name="system.range">{{selectOptions ship.ranges selected=system.range localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
+  <label>{{localize "WWN.Ship.item.harm"}} <select name="system.harm">{{selectOptions ship.harms selected=system.harm localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.item.altName"}} <input type="text" name="system.alt.name" value="{{system.alt.name}}"></label>
+  <label>{{localize "WWN.Ship.item.altDamage"}} <input type="text" name="system.alt.damage" value="{{system.alt.damage}}"></label>
+  <label>{{localize "WWN.Ship.item.altRange"}} <select name="system.alt.range">{{selectOptions ship.ranges selected=system.alt.range localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.item.altHarm"}} <select name="system.alt.harm">{{selectOptions ship.harms selected=system.alt.harm localize=true}}</select></label>
+  {{/if}}
+  <label class="check"><input type="checkbox" name="system.disabled" {{checked system.disabled}}> {{localize "WWN.Ship.broken"}}</label>
+{{/if}}
+{{#if isType.shipAction}}
+  <label>{{localize "WWN.Ship.item.department"}} <select name="system.department">{{selectOptions ship.departments selected=system.department localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.item.actionCost"}} <input type="number" name="system.cost" value="{{system.cost}}" step="1"></label>
+  <label class="wide">{{localize "WWN.Ship.item.effect"}} <select name="system.effect">{{selectOptions ship.actionEffects selected=system.effect localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.item.limit"}} <select name="system.limit">{{selectOptions ship.limits selected=system.limit localize=true}}</select></label>
+  <label>{{localize "WWN.Ship.item.order"}} <input type="number" name="system.order" value="{{system.order}}" step="1"></label>
+{{/if}}

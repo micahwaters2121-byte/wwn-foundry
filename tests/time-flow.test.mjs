@@ -17,6 +17,7 @@ const { monthsFromText, monthsToText } = await import("../module/time/calendar-a
 Object.assign(CONFIG.Actor.dataModels, { party: PartyData, character: CharacterData });
 CONFIG.Actor.documentClass = WwnActor;
 CONFIG.WWN = (await import("../module/config.mjs")).WWN;
+(await import("../module/character/gritty.mjs")).registerGrittyRules();
 registerClock();
 registerWeather();
 registerLights();

@@ -24,6 +24,7 @@
               <a data-action="pauseProject" data-tooltip="{{#if paused}}{{localize 'WWN.Project.resume'}}{{else}}{{localize 'WWN.Project.pause'}}{{/if}}"><i class="fa-solid {{#if paused}}fa-play{{else}}fa-pause{{/if}}"></i></a>
             {{/if}}{{/if}}
           {{/if}}
+          {{#if canPush}}<button type="button" data-action="pushProject" data-tooltip="{{localize 'WWN.Project.pushHint'}}">{{localize "WWN.Project.push"}}</button>{{/if}}
           {{#if canFlaw}}<button type="button" data-action="flawProject" data-tooltip="{{localize 'WWN.Project.flawHint'}}">{{localize "WWN.Project.acceptFlaw"}}</button>{{/if}}
           {{#if failed}}<button type="button" data-action="restartProject">{{localize "WWN.Project.restart"}}</button>{{/if}}
           {{#if lost}}<button type="button" data-action="restartProject">{{localize "WWN.Project.restart"}}</button>{{/if}}

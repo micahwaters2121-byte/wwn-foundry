@@ -56,13 +56,14 @@ export function endScene(effort) {
 /**
  * A good night's rest: scene and day Effort return, one point of System
  * Strain is lost, and the character recovers HP equal to their level unless
- * they are Frail.
+ * they are Frail. recovery is how much Strain a night removes, and permanent
+ * how much of it never goes away.
  */
-export function nightsRest({ effort, strain, hp, level, frail = false }) {
+export function nightsRest({ effort, strain, hp, level, frail = false, recovery = 1, permanent = 0 }) {
   return {
     effort: { ...effort, scene: 0, day: 0 },
     spellsCast: 0,
-    strain: Math.max(0, strain - 1),
+    strain: Math.min(strain, Math.max(permanent, strain - recovery)),
     hp: frail ? hp.value : Math.min(hp.max, hp.value + level)
   };
 }

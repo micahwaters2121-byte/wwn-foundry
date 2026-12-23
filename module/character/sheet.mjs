@@ -4,7 +4,7 @@ import { WwnCrafting } from "./crafting-app.mjs";
 import { openDiceStyle, hasPolyhedron } from "./dice.mjs";
 import { hireDialog, hirelingContext, hirelingMorale, payHireling } from "./hirelings.mjs";
 import { journalContext } from "./journal.mjs";
-import { finishProject, projectContext, restartProject, takeFlaw, workOn } from "./projects.mjs";
+import { finishProject, projectContext, pushReaction, restartProject, takeFlaw, workOn } from "./projects.mjs";
 import { WwnSpellBook } from "./spellbook-app.mjs";
 import { exportCharacter, importCharacter } from "./transfer.mjs";
 
@@ -34,6 +34,7 @@ export const TOOL_ACTIONS = {
   importCharacter() { return importCharacter(this.document); },
   workProject(event, target) { return workOn(this.document, entryId(target), Number(target.dataset.days)); },
   finishProject(event, target) { return finishProject(this.document, entryId(target)); },
+  pushProject(event, target) { return pushReaction(this.document, entryId(target)); },
   flawProject(event, target) { return takeFlaw(this.document, entryId(target)); },
   restartProject(event, target) { return restartProject(this.document, entryId(target)); },
   removeProject(event, target) { return confirmRemove(this.document, "projects", target); },

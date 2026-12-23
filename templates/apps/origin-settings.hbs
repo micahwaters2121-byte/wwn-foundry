@@ -1,12 +1,23 @@
 <section class="origin-settings">
   <p class="hint">{{localize "WWN.Origins.hint"}}</p>
+  {{#if options.length}}
+  <h3 class="section-title">{{localize "WWN.Origins.options"}}</h3>
+  {{#each options}}
+  <label class="check origin-row">
+    <input type="checkbox" name="option" value="{{name}}" {{checked enabled}}>
+    <span><strong>{{name}}</strong><br><span class="hint">{{items}}</span></span>
+  </label>
+  {{/each}}
+  {{/if}}
+  {{#if ancestries.length}}
+  <h3 class="section-title">{{localize "WWN.Origins.ancestries"}}</h3>
   {{#each ancestries}}
   <label class="check origin-row">
-    <input type="checkbox" name="{{name}}" {{checked enabled}}>
+    <input type="checkbox" name="origin" value="{{name}}" {{checked enabled}}>
     <span><strong>{{name}}</strong><br><span class="hint">{{foci}}</span></span>
   </label>
-  {{else}}
-  <p>{{localize "WWN.Origins.none"}}</p>
   {{/each}}
+  {{/if}}
+  {{#unless hasContent}}<p>{{localize "WWN.Origins.none"}}</p>{{/unless}}
   <footer class="form-footer"><button type="submit"><i class="fa-solid fa-check"></i> {{localize "Save Changes"}}</button></footer>
 </section>

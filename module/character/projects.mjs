@@ -12,7 +12,7 @@ const FLAW_PAGES = { magic: 93, research: 89 };
 
 export const projectIcon = {
   mundane: "icons/svg/anchor.svg", magic: "icons/svg/aura.svg", modification: "icons/svg/upgrade.svg",
-  learn: "icons/svg/book.svg", research: "icons/svg/book.svg", custom: "icons/svg/clockwork.svg"
+  alchemy: "icons/svg/tankard.svg", learn: "icons/svg/book.svg", research: "icons/svg/book.svg", custom: "icons/svg/clockwork.svg"
 };
 
 export function timeText(days) {
@@ -137,6 +137,24 @@ export async function takeFlaw(actor, id) {
   });
 }
 
+/**
+ * After a failed brew: push the reaction and roll once more. Failing again
+ * loses the batch and brings an accident.
+ */
+export async function pushReaction(actor, id) {
+  const project = getList(actor, "projects").find(p => p.id === id);
+  if (project?.kind !== "alchemy" || project.state !== "failed") return null;
+  const label = game.i18n.format("WWN.Project.pushLabel", { name: project.name });
+  if (await rollCheck(actor, project, project.difficulty, label)) {
+    await deliver(actor, project, true);
+    await updateEntry(actor, "projects", id, { state: "done" });
+    return postNotice({ actor, label: escape(project.name), lines: [game.i18n.localize("WWN.Project.finished")], hook: "wwn.projectDone", data: { project, success: true } });
+  }
+  const accident = await rollToolTable("alchemyAccident");
+  await updateEntry(actor, "projects", id, { state: "lost" });
+  return postNotice({ actor, label: escape(project.name), lines: [game.i18n.localize("WWN.Project.accident"), ...(accident?.text ? [accident.text] : [])] });
+}
+
 /** After a failure: pay again and begin again. */
 export async function restartProject(actor, id) {
   const project = getList(actor, "projects").find(p => p.id === id);
@@ -200,7 +218,7 @@ async function deliver(actor, project, success) {
     addFlag(item, "crafted", true);
     return actor.createEmbeddedDocuments("Item", [item]);
   }
-  if (project.kind === "learn" || (project.kind === "custom" && d.sourceUuid)) {
+  if (["learn", "alchemy"].includes(project.kind) || (project.kind === "custom" && d.sourceUuid)) {
     const item = await sourceData(d.sourceUuid);
     if (!item) return null;
     if (item.type === "spell") item.system.prepared = false;
@@ -267,6 +285,7 @@ export function projectContext(actor) {
       ...p, ready, running, paused: p.state === "paused", failed: p.state === "failed", lost: p.state === "lost", done: p.state === "done",
       pct: progressPct(p), left: left > 1e-6 ? timeText(left) : "", kindLabel: `WWN.ProjectKind.${p.kind}`,
       check: p.difficulty ? `${p.skill} ${p.difficulty}+` : "", bonusTotal: p.bonus + p.retryBonus,
+      canPush: p.state === "failed" && p.kind === "alchemy",
       canFlaw: p.state === "failed" && p.kind in FLAW_DICE,
       partsLabel: p.salvage ? game.i18n.format("WWN.Project.salvage", { n: p.salvage }) : game.i18n.localize("WWN.Project.components"),
       stateLabel: `WWN.ProjectState.${ready ? "ready" : p.state}`

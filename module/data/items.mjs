@@ -10,7 +10,11 @@ class BaseItemData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
       description: new HTMLField({ required: true, blank: true }),
-      source: str()
+      source: str(),
+      // The optional rule this belongs to; hidden from the builder and shops until the GM turns it on.
+      option: str(),
+      // Changes this item makes to its owner (rules/effects.mjs).
+      rules: new ArrayField(new SchemaField({ key: str(), value: int(0), text: str(), minLevel: int(1, { min: 1 }) }))
     };
   }
 
@@ -43,7 +47,9 @@ export class WeaponData extends PhysicalItemData {
       ...super.defineSchema(),
       damage: str("1d6"),
       attributes: new SetField(new StringField({ choices: ATTRS }), { initial: ["str"] }),
-      skill: choice({ punch: "WWN.Skill.punch", stab: "WWN.Skill.stab", shoot: "WWN.Skill.shoot" }, "stab"),
+      skill: choice({ punch: "WWN.Skill.punch", stab: "WWN.Skill.stab", shoot: "WWN.Skill.shoot", magic: "WWN.Skill.magic" }, "stab"),
+      // Adds the skill's level to damage, as Punch always does.
+      addSkill: new BooleanField({ initial: false }),
       shock: new SchemaField({ value: int(0, { min: 0 }), ac: int(0, { min: 0 }) }),
       // Enchantment: added to hit, damage and Shock.
       magicBonus: int(0, { min: 0, max: 3 }),
@@ -91,12 +97,21 @@ export class FocusData extends BaseItemData {
         options: str(),
         value: int(0),
         limit: new NumberField({ required: true, nullable: true, integer: true, initial: null }),
-        optional: new BooleanField({ initial: false })
+        optional: new BooleanField({ initial: false }),
+        // The focus level this starts at.
+        minLevel: int(1, { min: 1, max: 2 }),
+        // Raises the score itself to raiseTo, or to raiseHigh when it is there already (0: no change).
+        raiseTo: int(0, { min: 0, max: 18 }),
+        raiseHigh: int(0, { min: 0, max: 18 })
       })),
       // The owner's pick for each modifier entry ("" until picked).
       modChoices: new ArrayField(str()),
       // The skill picked for this focus's bonus skill (Specialist rolls it with extra dice).
       skill: str(),
+      // Only characters with this archetype may take it ("warrior", "expert", "mage"; blank for anyone).
+      requires: str(),
+      // Only one focus of the same optional rule may be taken.
+      exclusive: new BooleanField({ initial: false }),
       levels: new SchemaField({
         one: new HTMLField({ required: true, blank: true }),
         two: new HTMLField({ required: true, blank: true })
@@ -125,6 +140,15 @@ export class ClassData extends BaseItemData {
       // On level-up: new spells learned (casters), and the levels that grant an art pick ("2, 4, 6").
       spellsPerLevel: int(0, { min: 0 }),
       artLevels: str(),
+      // Art picks from a narrower list: names ("Blade, Bolt"), a group ("@curse") or blank for the whole
+      // art list. A single name is simply gained. Level 1 entries come with character creation.
+      artSchedule: new ArrayField(new SchemaField({ level: int(1, { min: 1, max: 10 }), options: str() })),
+      // Whether it brings its archetype's bonus Focus, Expert skill point and Warrior hit points.
+      perks: new BooleanField({ initial: true }),
+      // An archetype it can't be combined with.
+      excludes: str(),
+      // A skill its foci may use in place of Stab or Shoot.
+      combatSkill: str(),
       hitDie: str("1d6"),
       progression: new ArrayField(new SchemaField({
         level: int(1, { min: 1, max: 10 }),
@@ -161,7 +185,11 @@ export class ArtData extends BaseItemData {
       tradition: str(),
       effort: choice({ none: "WWN.Effort.none", scene: "WWN.Effort.scene", day: "WWN.Effort.day", indefinite: "WWN.Effort.indefinite" }, "none"),
       // Legate Writs only: martial, skillful, sorcerous or universal.
-      category: str()
+      category: str(),
+      // Group within the art list, for classes that pick from one group at a time.
+      group: str(),
+      // May be taken more than once.
+      repeatable: new BooleanField({ initial: false })
     };
   }
 }

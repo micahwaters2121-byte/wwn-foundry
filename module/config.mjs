@@ -14,7 +14,7 @@ export const WWN = {
     mental: "WWN.Save.mental",
     luck: "WWN.Save.luck"
   },
-  weaponSkills: { punch: "WWN.Skill.punch", stab: "WWN.Skill.stab", shoot: "WWN.Skill.shoot" },
+  weaponSkills: { punch: "WWN.Skill.punch", stab: "WWN.Skill.stab", shoot: "WWN.Skill.shoot", magic: "WWN.Skill.magic" },
   armorCategories: { light: "WWN.Armor.light", medium: "WWN.Armor.medium", heavy: "WWN.Armor.heavy", shield: "WWN.Armor.shield" },
   skillAttributes: {
     "": "WWN.Skill.noAttribute",

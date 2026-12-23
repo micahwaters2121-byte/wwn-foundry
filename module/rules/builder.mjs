@@ -20,7 +20,7 @@ export function skillKey(name) {
 /**
  * Interpret one entry from a background's Growth or Learning table.
  * @returns {{type: "stat", amount: number, pool: "any"|"physical"|"mental"}
- *         | {type: "skill", name?: string, choose?: "any"|"combat"|"noncombat"}}
+ *         | {type: "skill", name?: string, choose?: "any"|"combat"|"noncombat"|"nonmagic"}}
  */
 export function parseTableEntry(text) {
   const t = String(text ?? "").trim();
@@ -32,6 +32,7 @@ export function parseTableEntry(text) {
   if (/^any combat$/i.test(t)) return { type: "skill", choose: "combat" };
   if (/^any non-?combat$/i.test(t)) return { type: "skill", choose: "noncombat" };
   if (/^any skill$/i.test(t)) return { type: "skill", choose: "any" };
+  if (/^any but magic$/i.test(t)) return { type: "skill", choose: "nonmagic" };
   return { type: "skill", name: t.replace(/-\d+$/, "") };
 }
 
@@ -127,15 +128,64 @@ export function artList(c) {
   return String(c.artTradition || String(c.name ?? "").replace(/^Partial\s+/i, "")).trim().toLowerCase();
 }
 
-/** First-level art picks per art list: each class picks from its own list. */
+/** An art's name without a "(Tradition)" suffix, lower-cased: "Healing Touch (Healer)" → "healing touch". */
+export function baseArtName(name) {
+  return String(name).replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase();
+}
+
+/**
+ * Art picks are counted by key: the art list ("high mage"), or the list and
+ * what may be picked from it ("witch|healer, @curse", where @ names a group).
+ */
+function artPickKey(c, options = "") {
+  const wanted = splitList(options).map(o => o.toLowerCase()).join(", ");
+  return wanted ? `${artList(c)}|${wanted}` : artList(c);
+}
+
+/** The art list a pick key belongs to. */
+export function artKeyList(key) {
+  return String(key).split("|")[0];
+}
+
+/** Whether an art may be taken with a pick. */
+export function artFitsPick(art, key) {
+  const [list, options = ""] = String(key).split("|");
+  if (String(art.system?.tradition ?? "").trim().toLowerCase() !== list) return false;
+  const wanted = splitList(options);
+  return !wanted.length || wanted.includes(baseArtName(art.name)) || wanted.includes(`@${String(art.system.group ?? "").toLowerCase()}`);
+}
+
+/** A class's scheduled arts at a level: names it simply gains, and picks to make. */
+function scheduledArts(c, level) {
+  const gained = [];
+  const picks = [];
+  for (const row of c.artSchedule ?? []) {
+    if (Number(row.level) !== level) continue;
+    const options = splitList(row.options);
+    if (options.length === 1 && !options[0].startsWith("@")) gained.push(options[0]);
+    else picks.push(artPickKey(c, row.options));
+  }
+  return { gained, picks };
+}
+
+/** Arts a class has from the start, by name. */
+export function startingGrantedArts(c) {
+  return [...splitList(c.grantedArts), ...scheduledArts(c, 1).gained];
+}
+
+/** First-level art picks per pick key: each class picks from its own list. */
 export function artPicksByList(classes) {
   const out = {};
+  const add = (key, n) => { if (n > 0) out[key] = (out[key] ?? 0) + n; };
   for (const c of classes) {
-    const picks = Number(c.artPicks) || 0;
-    if (picks > 0) out[artList(c)] = (out[artList(c)] ?? 0) + picks;
+    for (const key of scheduledArts(c, 1).picks) add(key, 1);
+    add(artList(c), Number(c.artPicks) || 0);
   }
   return out;
 }
+
+/** Whether a class brings its archetype's extras: bonus Focus, Expert skill point, Warrior hit points. */
+const hasPerks = c => c.perks !== false;
 
 export function classSummary(classes) {
   const has = a => classes.some(c => c.archetype === a);
@@ -147,19 +197,21 @@ export function classSummary(classes) {
     warrior: has("warrior"),
     expert: has("expert"),
     mage: has("mage"),
+    warriorPerks: classes.some(c => c.archetype === "warrior" && hasPerks(c)),
+    expertPerks: classes.some(c => c.archetype === "expert" && hasPerks(c)),
     // A full Mage, or two Partial Mages, use the Mage hit dice.
     mageOnly: mages.length > 0 && !has("warrior") && !has("expert"),
     startingSpells: Math.min(4, casterSlots),
     // Arts picked at first level, on top of the ones each class always gains.
-    startingArts: classes.reduce((n, c) => n + (Number(c.artPicks) || 0), 0),
-    grantedArts: classes.flatMap(c => splitList(c.grantedArts))
+    startingArts: Object.values(artPicksByList(classes)).reduce((a, b) => a + b, 0),
+    grantedArts: classes.flatMap(startingGrantedArts)
   };
 }
 
 /** Bonus added to each hit die: Warriors (full or partial) +2, pure Mages -1. */
 export function hitDieBonus(classes) {
   const s = classSummary(classes);
-  if (s.warrior) return 2;
+  if (s.warriorPerks) return 2;
   if (s.mageOnly) return -1;
   return 0;
 }
@@ -190,7 +242,7 @@ export function levelUpHp(oldMax, rollTotal) {
 export function startingFocusPicks(classes, { heroic = "" } = {}) {
   const s = classSummary(classes);
   // Heroic Adventurers get a free bonus Focus pick of any kind (p.357).
-  return { any: heroic === "adventurer" ? 2 : 1, combat: s.warrior ? 1 : 0, noncombat: s.expert ? 1 : 0 };
+  return { any: heroic === "adventurer" ? 2 : 1, combat: s.warriorPerks ? 1 : 0, noncombat: s.expertPerks ? 1 : 0 };
 }
 
 /** Check a set of chosen focus levels against the available picks. */
@@ -231,6 +283,7 @@ export function bonusSkillOptions(text, allSkills, combatSkills = COMBAT_SKILLS)
     const excluded = new Set([...combatSkills, "Magic"].map(skillKey));
     return allSkills.filter(s => !excluded.has(skillKey(s)));
   }
+  if (parsed.choose === "nonmagic") return allSkills.filter(s => skillKey(s) !== "magic");
   if (parsed.choose) return [...allSkills];
   const options = parsed.name.split(/\s+or\s+|\s*\/\s*/i).map(s => s.trim()).filter(Boolean);
   return options.length > 1 ? options : null;
@@ -252,17 +305,19 @@ export function silverAfterShopping(silver, cart = []) {
 /**
  * New spells and arts on reaching a level. Spells: the best spellsPerLevel of
  * the caster classes (two partial mages pick one class to learn from). Arts:
- * one pick from each class whose artLevels lists this level.
- * @returns {{spells:number, arts:Object<string, number>}}  arts keyed by art list
+ * one pick from each class whose artLevels lists this level, and whatever its
+ * schedule gives, which can be a named art gained without a pick.
+ * @returns {{spells:number, arts:Object<string, number>, gained:Array<{name:string, list:string}>}}  arts by pick key
  */
 export function levelUpMagic(classes, level) {
   const spells = Math.max(0, ...classes.filter(c => c.spellcaster).map(c => Number(c.spellsPerLevel) || 0));
   const arts = {};
+  const gained = [];
   for (const c of classes) {
-    const levels = splitList(c.artLevels).map(Number);
-    if (!levels.includes(level)) continue;
-    const list = artList(c);
-    arts[list] = (arts[list] ?? 0) + 1;
+    const keys = splitList(c.artLevels).map(Number).includes(level) ? [artList(c)] : [];
+    const scheduled = scheduledArts(c, level);
+    for (const key of [...keys, ...scheduled.picks]) arts[key] = (arts[key] ?? 0) + 1;
+    gained.push(...scheduled.gained.map(name => ({ name, list: artList(c) })));
   }
-  return { spells, arts };
+  return { spells, arts, gained };
 }

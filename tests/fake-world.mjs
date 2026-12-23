@@ -10,6 +10,7 @@ class Field {
   read(value) {
     if (value !== undefined) return clone(value);
     const { initial } = this.options;
+    if (initial === null) return null;
     return clone(typeof initial === "function" ? initial() : initial) ?? this.empty;
   }
 }
@@ -65,7 +66,15 @@ Doc.count = 0;
 
 export class FakeItem extends Doc {
   documentName = "Item";
-  prepare(system) { this.system = { isPhysical: ["gear", "weapon", "armor"].includes(this.type), quantity: 1, encumbrance: 1, perItem: 1, location: "stowed", ...system }; }
+  async update(changes) {
+    await super.update(changes);
+    this.parent?.prepare(this.parent.system.source);
+    return this;
+  }
+  prepare(system) {
+    const Model = CONFIG.Item.dataModels[this.type];
+    this.system = Model ? new Model(system, this) : { isPhysical: ["gear", "weapon", "armor"].includes(this.type), quantity: 1, encumbrance: 1, perItem: 1, location: "stowed", ...system };
+  }
 }
 
 export class FakeActor extends Doc {
@@ -73,21 +82,46 @@ export class FakeActor extends Doc {
   isOwner = true;
   hasPlayerOwner = true;
   tokens = [];
+  statuses = new Set();
+  effects = [];
   static async create(data) { return addActor(data); }
   prepare(system) {
     this.system = new (CONFIG.Actor.dataModels[this.type])(system, this);
     this.system.prepareDerivedData?.();
   }
+  async createEmbeddedDocuments(type, list) {
+    if (type !== "Item") return [];
+    const made = list.map(data => {
+      const item = new FakeItem(clone(data), this);
+      item.prepare(item.system);
+      this.items.push(item);
+      return item;
+    });
+    this.prepare(this.system.source);
+    for (const item of made) Hooks.callAll("createItem", item, {}, game.user.id);
+    return made;
+  }
+  async deleteEmbeddedDocuments(type, ids) {
+    if (type !== "Item") return;
+    const gone = this.items.filter(i => ids.includes(i.id));
+    for (const item of gone) this.items.splice(this.items.indexOf(item), 1);
+    this.prepare(this.system.source);
+    for (const item of gone) Hooks.callAll("deleteItem", item, {}, game.user.id);
+  }
+  async toggleStatusEffect(id, { active }) { this.statuses[active ? "add" : "delete"](id); }
+  async unsetFlag(scope, key) { delete this.flags[scope]?.[key]; }
   getDependentTokens() { return this.tokens; }
   testUserPermission() { return true; }
   get _source() { return { system: this.system.source, flags: this.flags }; }
   getRollData() { return {}; }
 }
 
-const collection = () => Object.assign([], { get(id) { return this.find(d => d.id === id); } });
+const collection = () => Object.assign([], {
+  get(id) { return this.find(d => d.id === id); }, has(id) { return this.some(d => d.id === id); }
+});
 
 /** Everything posted to chat, newest last. */
-export const chat = [];
+export const chat = collection();
 /** Dice results to use up before rolling at random. */
 export const dice = [];
 export const warnings = [];
@@ -118,17 +152,20 @@ globalThis.Hooks = {
 globalThis.Roll = class {
   constructor(formula, data = {}) { this.formula = formula; this.data = data; }
   async evaluate() {
+    this.dice = [];
     this.total = this.formula.split("+").map(t => t.trim()).reduce((sum, term) => {
       const [, n, sides] = term.match(/^(\d+)d(\d+)$/) ?? [];
       if (!sides) return sum + Number(term.startsWith("@") ? this.data[term.slice(1)] : term);
-      if (dice.length) return sum + dice.shift();
-      return sum + Array.from({ length: Number(n) }, () => 1 + Math.floor(Math.random() * sides)).reduce((a, b) => a + b, 0);
+      const total = dice.length ? dice.shift() : Array.from({ length: Number(n) }, () => 1 + Math.floor(Math.random() * sides)).reduce((a, b) => a + b, 0);
+      this.dice.push({ total });
+      return sum + total;
     }, 0);
     return this;
   }
 };
+class FakeMessage extends Doc { documentName = "ChatMessage"; }
 globalThis.ChatMessage = {
-  create: async data => { chat.push(data); return data; },
+  create: async data => { const message = new FakeMessage(data); chat.push(message); return message; },
   getSpeaker: ({ actor }) => ({ alias: actor?.name }),
   getWhisperRecipients: () => [{ id: "gm" }]
 };
@@ -136,7 +173,7 @@ globalThis.CONFIG = { Actor: { dataModels: {} }, Item: { dataModels: {} }, WWN: 
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 } };
 globalThis.Actor = FakeActor;
 globalThis.ui = { notifications: { warn: m => warnings.push(m), info: m => warnings.push(m), error: m => warnings.push(m) } };
-globalThis.fromUuidSync = uuid => [...game.actors, ...game.tables].find(d => d.uuid === uuid) ?? null;
+globalThis.fromUuidSync = uuid => [...game.actors, ...game.tables, ...game.items].find(d => d.uuid === uuid) ?? null;
 globalThis.fromUuid = async uuid => fromUuidSync(uuid);
 
 const settings = new Map();
@@ -145,8 +182,8 @@ export const useStrings = data => { strings = data; };
 let worldTime = 0;
 
 globalThis.game = {
-  actors: collection(), tables: collection(),
-  user: { isGM: true, isActiveGM: true, name: "GM" }, users: {},
+  actors: collection(), tables: collection(), items: collection(), messages: chat, packs: [],
+  user: { id: "gm", isGM: true, isActiveGM: true, name: "GM" }, users: { get: id => (id === game.user.id ? game.user : null), activeGM: null },
   i18n: {
     localize: k => strings[k] ?? k,
     format: (k, d) => Object.entries(d).reduce((s, [n, v]) => s.replaceAll(`{${n}}`, v), strings[k] ?? k)
@@ -176,6 +213,7 @@ globalThis.foundry = {
   data: { fields: { NumberField, StringField, HTMLField, BooleanField, ObjectField, SchemaField, ArrayField, SetField }, CalendarData: class { constructor(c) { Object.assign(this, c); } } },
   utils: {
     escapeHTML: s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`),
+    getProperty: (o, path) => (path in o ? o[path] : path.split(".").reduce((v, k) => v?.[k], o)),
     randomID: () => `r${++hookId}${Math.random().toString(36).slice(2, 8)}`,
     debounce: fn => fn, deepClone: clone
   },

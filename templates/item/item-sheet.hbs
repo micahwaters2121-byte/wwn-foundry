@@ -8,6 +8,7 @@
   </header>
   <div class="item-body">
     <div class="field-grid">
+      {{#if ship}}{{> "systems/wwn-auto/templates/ship/item-fields.hbs"}}{{/if}}
       {{#if faction}}{{> "systems/wwn-auto/templates/faction/item-fields.hbs"}}{{/if}}
       {{#if isType.weapon}}
         <label>{{localize "WWN.Weapon.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>

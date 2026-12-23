@@ -3,6 +3,9 @@ import { characterToolsSchema } from "../character/data.mjs";
 import { classEffortMax, effortAvailable, effortPoolKey, effortPools } from "../rules/checks.mjs";
 import { applyModifierChanges, resolveModifierEntries } from "../rules/attributes.mjs";
 import { focusLevels, focusSaveBonuses, naturalArmor } from "../rules/foci.mjs";
+import {
+  activeRules, armorRuleBonus, effectiveSkill, gearStrength, isWeightless, ruleTotal, saveRuleBonuses
+} from "../rules/effects.mjs";
 import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
@@ -73,12 +76,16 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
   }
 
   prepareDerivedData() {
-    const scores = Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k, this.attributes[k].value]));
     const items = this.parent?.items ?? [];
     const ofType = type => items.filter(i => i.type === type);
+    // Changes that owned items make as data (rules/effects.mjs).
+    const rules = this.rules = activeRules(items);
+    // The "score" rule is for lasting harm such as a wound: it lasts as long as the item does.
+    const scores = Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k,
+      Math.max(1, this.attributes[k].value + ruleTotal(rules, "score", t => t.trim().toLowerCase() === k))]));
 
     // Origin foci change attribute modifiers, not scores (p.311).
-    const changes = ofType("focus").flatMap(f => resolveModifierEntries(f.system.modifiers, f.system.modChoices));
+    const changes = ofType("focus").flatMap(f => resolveModifierEntries(f.system.modifiers, f.system.modChoices, f.system.level));
     const baseMods = attributeModifiers(scores);
     const mods = applyModifierChanges(baseMods, changes);
     for (const k of ATTRIBUTE_KEYS) {
@@ -96,13 +103,18 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     this.heroic = heroic ? { kind: heroic.system.kind, fray: heroic.system.fray || (heroic.system.kind === "adventurer" ? "" : heroic.system.kind), id: heroic.id } : null;
 
     const fociSaves = focusSaveBonuses(this.foci);
-    this.saves = savingThrows(this.level, mods, { ...this.bonuses.saves, mental: this.bonuses.saves.mental + fociSaves.mental });
-    this.strain.max = systemStrainMax(scores.con);
+    const ruleSaves = saveRuleBonuses(rules);
+    this.saves = savingThrows(this.level, mods, Object.fromEntries(Object.keys(ruleSaves).map(k => [
+      k, (this.bonuses.saves[k] ?? 0) + (fociSaves[k] ?? 0) + ruleSaves[k]
+    ])));
+    this.strain.max = systemStrainMax(scores.con, ruleTotal(rules, "strainMax"));
+    // Strain that rest never removes.
+    this.strain.permanent = ruleTotal(rules, "strainPermanent");
     // Effort: one pool per tradition (p.63), plus Legate Effort. With none of those,
     // the hand-set pool on the sheet stands.
     const skillLevel = name => {
       const skill = items.find(i => i.type === "skill" && i.name.toLowerCase() === name.toLowerCase());
-      return skill ? skill.system.level : -1;
+      return skill ? effectiveSkill(rules, name, skill.system.level) : -1;
     };
     const sources = ofType("class").filter(c => c.system.effortSkill).map(c => {
       const label = c.system.artTradition || c.name.replace(/^Partial\s+/i, "");
@@ -140,7 +152,8 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     // Armor Class from the best Readied armor and shield.
     const worn = ofType("armor").filter(i => i.system.location === "readied");
     const best = kind => {
-      const acs = worn.filter(i => (i.system.category === "shield") === (kind === "shield")).map(i => i.system.ac);
+      const acs = worn.filter(i => (i.system.category === "shield") === (kind === "shield"))
+        .map(i => i.system.ac + armorRuleBonus(rules, i.system.category));
       return acs.length ? Math.max(...acs) : null;
     };
     this.ac = armorClass({
@@ -150,19 +163,23 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
 
     // Attack bonus from class progressions (partial classes do not stack).
     const progressions = ofType("class").map(c => c.system.progression);
-    this.attackBonus = baseAttackBonus(this.level, progressions) + this.bonuses.attack;
+    const partialWarriors = ofType("class").filter(c => c.system.archetype === "warrior" && c.system.partial).length;
+    this.attackBonus = baseAttackBonus(this.level, progressions, partialWarriors) + this.bonuses.attack;
 
     // Encumbrance from physical items plus coins.
     let readied = 0;
     let stowed = 0;
     for (const item of items) {
       if (!item.system.isPhysical) continue;
+      if (item.system.location === "readied" && isWeightless(rules, item)) continue;
       const enc = itemEncumbrance(item.system);
       if (item.system.location === "readied") readied += enc;
       else if (item.system.location === "stowed") stowed += enc;
     }
     const { cp, sp, gp } = this.currency;
     stowed += coinEncumbrance(cp + sp + gp);
-    this.encumbrance = encumbrance(scores.str, readied, stowed);
+    this.encumbrance = encumbrance(gearStrength(rules, scores.str), readied, stowed, {
+      readied: ruleTotal(rules, "readied"), move: ruleTotal(rules, "move"), moveFactor: 1 + ruleTotal(rules, "movePercent") / 100
+    });
   }
 }

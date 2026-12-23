@@ -1,0 +1,46 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="hull">
+  {{#if warnings}}<ul class="ship-warnings">{{#each warnings}}<li><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</li>{{/each}}</ul>{{/if}}
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.weapons"}} <span class="count">{{system.fit.weaponTons}} / {{system.hull.weapons}} {{localize "WWN.Ship.tonsUnit"}}</span></span>
+      <span class="col">{{localize "WWN.Hit"}}</span><span class="col wide">{{localize "WWN.Ship.damage"}}</span><span class="col">{{localize "WWN.Ship.rangeShort"}}</span><span class="col">{{localize "WWN.Ship.tab.crew"}}</span><span class="col">{{localize "WWN.Ship.tons"}}</span>
+      <span class="col controls">{{#if editable}}<a data-action="itemCreate" data-type="shipPart" data-tooltip="{{localize 'WWN.Ship.addPart'}}" aria-label="{{localize 'WWN.Ship.addPart'}}"><i class="fa-solid fa-plus"></i></a>{{/if}}</span></h3>
+    <ol class="item-list">
+      {{#each guns}}
+      <li class="item-row{{#if disabled}} broken{{/if}}" data-item-id="{{id}}"><img class="item-img" src="{{img}}" alt=""><a class="item-name" data-action="toggleSummary">{{name}}{{#if disabled}} <span class="hint">{{localize "WWN.Ship.broken"}}</span>{{/if}}</a>
+        <span class="col">{{#unless (eq hit null)}}{{numberFormat hit sign=true}}{{/unless}}</span><span class="col wide">{{damage}}</span><span class="col">{{localize range}}</span><span class="col">{{crew}}</span><span class="col">{{tons}}</span>
+        <span class="item-controls">{{#if @root.editable}}<a data-action="togglePart" data-tooltip="{{localize 'WWN.Ship.toggleBroken'}}" aria-label="{{localize 'WWN.Ship.toggleBroken'}}"><i class="fa-solid {{#if disabled}}fa-hammer{{else}}fa-link-slash{{/if}}"></i></a><a data-action="itemEdit" aria-label="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete" aria-label="{{localize 'WWN.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}</span>
+        <div class="item-summary{{#if open}} open{{/if}}">{{{description}}}</div></li>
+      {{else}}<li class="empty">{{localize "WWN.Ship.noWeapons"}}</li>{{/each}}
+    </ol>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.fittings"}}</span><span class="col">{{localize "WWN.Ship.tons"}}</span><span class="col controls"></span></h3>
+    <ol class="item-list">
+      {{#each fittings}}
+      <li class="item-row{{#if disabled}} broken{{/if}}" data-item-id="{{id}}"><img class="item-img" src="{{img}}" alt=""><a class="item-name" data-action="toggleSummary">{{name}}{{#if disabled}} <span class="hint">{{localize "WWN.Ship.broken"}}</span>{{/if}}</a><span class="col">{{tons}}</span>
+        <span class="item-controls">{{#if @root.editable}}<a data-action="togglePart" data-tooltip="{{localize 'WWN.Ship.toggleBroken'}}" aria-label="{{localize 'WWN.Ship.toggleBroken'}}"><i class="fa-solid {{#if disabled}}fa-hammer{{else}}fa-link-slash{{/if}}"></i></a><a data-action="itemEdit" aria-label="{{localize 'WWN.Edit'}}"><i class="fa-solid fa-pen"></i></a><a data-action="itemDelete" aria-label="{{localize 'WWN.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}</span>
+        <div class="item-summary{{#if open}} open{{/if}}">{{{description}}}</div></li>
+      {{else}}<li class="empty">{{localize "WWN.Ship.noFittings"}}</li>{{/each}}
+    </ol>
+    <p class="hint">{{localize "WWN.Ship.partHint"}}</p>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.baseHull"}}</span><span class="who">{{localize "WWN.Ship.worth"}} {{value}} sp</span></h3>
+    <div class="field-grid three panel">
+      <label>{{localize "WWN.Ship.type"}} <input type="text" name="system.hull.type" value="{{system.hull.type}}"></label>
+      <label>{{localize "WWN.Ship.sizeLabel"}} <select name="system.hull.size">{{selectOptions labels.size selected=system.hull.size localize=true}}</select></label>
+      <label>{{localize "WWN.Ship.movesBy"}} <select name="system.hull.propulsion">{{selectOptions labels.propulsion selected=system.hull.propulsion localize=true}}</select></label>
+      <label>{{localize "WWN.HP"}} <input type="number" name="system.hull.hp" value="{{system.hull.hp}}" min="1"></label>
+      <label>{{localize "WWN.AC"}} <input type="number" name="system.hull.ac" value="{{system.hull.ac}}"></label>
+      <label>{{localize "WWN.Ship.grace"}} <input type="number" name="system.hull.grace" value="{{system.hull.grace}}"></label>
+      <label>{{localize "WWN.Ship.milesDay"}} <input type="number" name="system.hull.miles" value="{{system.hull.miles}}" min="0"></label>
+      <label>{{localize "WWN.Ship.oarMiles"}} <input type="number" name="system.hull.oarMiles" value="{{system.hull.oarMiles}}" min="0"></label>
+      <label>{{localize "WWN.Ship.rowersNeeded"}} <input type="number" name="system.hull.rowers" value="{{system.hull.rowers}}" min="0"></label>
+      <label>{{localize "WWN.Ship.crewMin"}} <input type="number" name="system.hull.crewMin" value="{{system.hull.crewMin}}" min="0"></label>
+      <label>{{localize "WWN.Ship.crewMax"}} <input type="number" name="system.hull.crewMax" value="{{system.hull.crewMax}}" min="0"></label>
+      <label>{{localize "WWN.Ship.cargoTons"}} <input type="number" name="system.hull.cargo" value="{{system.hull.cargo}}" min="0" step="any"></label>
+      <label>{{localize "WWN.Ship.weaponTons"}} <input type="number" name="system.hull.weapons" value="{{system.hull.weapons}}" min="0" step="any"></label>
+      <label>{{localize "WWN.Ship.price"}} <input type="number" name="system.hull.price" value="{{system.hull.price}}" min="0" step="any"></label>
+    </div>
+  </div>
+</section>

@@ -3,16 +3,20 @@
  * button and GM buttons to apply damage (half on a save where the spell says so)
  * and the spell's own Active Effects.
  */
+import { postNotice } from "./check-card.mjs";
 import { applyHp } from "../rules/attack.mjs";
 import { killingBlow } from "../rules/foci.mjs";
+import { hasRule } from "../rules/effects.mjs";
+import { beginCasting, harmless, landsLater } from "../character/gritty.mjs";
 import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/spell-card.hbs";
 
-/** Damage a target takes from a spell, given its save result. */
-export function spellDamageFor(total, { saved = false, halfOnSave = false, negateOnSave = false } = {}) {
+/** Damage a target takes from a spell, given its save result. Some targets halve it before anything else. */
+export function spellDamageFor(total, { saved = false, halfOnSave = false, negateOnSave = false, halved = false } = {}) {
   if (!total) return 0;
+  if (halved) total = Math.floor(total / 2);
   if (saved && negateOnSave) return 0;
   if (saved && halfOnSave) return Math.floor(total / 2);
   return total;
@@ -28,8 +32,13 @@ export async function postSpellCard(actor, spell, lines = []) {
   const s = spell.system;
   const rollData = actor.getRollData();
   // Killing Blow adds half the Warrior's level, rounded up, to spell damage too.
-  const killing = s.damage && actor.system?.fullWarrior ? killingBlow(actor.system.level, true) : 0;
-  const base = s.damage ? Roll.replaceFormulaData(s.damage, rollData, { missing: "0" }) : "";
+  // In a world of pacifist magic, characters' spells and arts do no damage.
+  const damage = harmless(actor) && spell.type ? "" : s.damage;
+  if (s.damage && !damage) lines = [...lines, game.i18n.localize("WWN.Gritty.pacifist")];
+  const slow = landsLater(actor, spell);
+  if (slow) lines = [...lines, game.i18n.format("WWN.Gritty.slow.line", { name: actor.name })];
+  const killing = damage && actor.system?.fullWarrior ? killingBlow(actor.system.level, true) : 0;
+  const base = damage ? Roll.replaceFormulaData(damage, rollData, { missing: "0" }) : "";
   const formula = base && killing ? `${base} + ${killing}` : base;
   const damageRoll = formula && Roll.validate(formula) ? await new Roll(formula).evaluate() : null;
   const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(s.description ?? "", {
@@ -48,7 +57,7 @@ export async function postSpellCard(actor, spell, lines = []) {
     hasEffects: spell.effects.size > 0,
     targets: [...game.user.targets].map(token => ({
       tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name,
-      saved: null, saveTotal: null, applied: null, effectsApplied: false
+      halved: hasRule(token.actor?.system.rules, "halfSpellDamage"), saved: null, saveTotal: null, applied: null, effectsApplied: false
     }))
   };
   const message = await ChatMessage.create({
@@ -56,8 +65,9 @@ export async function postSpellCard(actor, spell, lines = []) {
     content: await renderCard(data),
     rolls: damageRoll ? [damageRoll] : [],
     sound: damageRoll ? CONFIG.sounds.dice : undefined,
-    flags: { [SYSTEM]: { spell: data } }
+    flags: { [SYSTEM]: { spell: data, ...(slow ? { spellSlow: "waiting" } : {}) } }
   });
+  if (slow) await beginCasting(actor, spell, message);
   Hooks.callAll("wwn.spell", { message, actor, item: spell, targets: [...game.user.targets], ...data });
   return message;
 }
@@ -66,7 +76,7 @@ async function renderCard(data) {
   const rows = data.targets.map((t, index) => ({
     ...t, index,
     damage: spellDamageFor(data.damage?.total, {
-      saved: t.saved, halfOnSave: data.onSave === "half", negateOnSave: data.onSave === "negate"
+      saved: t.saved, halfOnSave: data.onSave === "half", negateOnSave: data.onSave === "negate", halved: t.halved
     }),
     saveLabel: t.saved === null ? "" : game.i18n.localize(t.saved ? "WWN.Spell.saved" : "WWN.Spell.failed")
   }));
@@ -105,7 +115,7 @@ async function recordSave(check) {
     d.targets[index].saveTotal = check.total;
   });
   // With automatic damage on, a target's damage lands once its save is known.
-  if (autoApply() && data.damage?.total) await applyDamage(message, index);
+  if (autoApply() && data.damage?.total && !message.getFlag(SYSTEM, "spellSlow")) await applyDamage(message, index);
 }
 
 function autoApply() {
@@ -126,7 +136,7 @@ async function applyDamage(message, index, undo = false) {
     }
     if (target.applied) return;
     const amount = spellDamageFor(d.damage?.total, {
-      saved: target.saved, halfOnSave: d.onSave === "half", negateOnSave: d.onSave === "negate"
+      saved: target.saved, halfOnSave: d.onSave === "half", negateOnSave: d.onSave === "negate", halved: target.halved
     });
     const before = actor.system.hp.value;
     const after = applyHp(actor.system.hp, amount);
@@ -148,7 +158,21 @@ async function applyEffects(message, index) {
   });
 }
 
+/** Slow Magic: the caster's next turn has come unharmed, so the spell lands. */
+async function landSpell(message) {
+  await message.unsetFlag(SYSTEM, "spellSlow");
+  const data = message.getFlag(SYSTEM, "spell");
+  const caster = await fromUuid(data.actorUuid);
+  await postNotice({ actor: caster, label: data.label, lines: [game.i18n.localize("WWN.Gritty.slow.lands")] });
+  if (!autoApply() || !data.damage?.total) return;
+  for (const [i, t] of data.targets.entries()) if (!data.save || t.saved !== null) await applyDamage(message, i);
+}
+
 export function registerSpellCards() {
+  Hooks.on("deleteActiveEffect", effect => {
+    const message = game.messages?.get(effect.getFlag(SYSTEM, "casting"));
+    if (isLeadGM() && message?.getFlag(SYSTEM, "spellSlow") === "waiting") landSpell(message);
+  });
   Hooks.on("createChatMessage", message => {
     const check = message.getFlag(SYSTEM, "check");
     if (!check?.spellMessage || !isLeadGM()) return;
@@ -157,12 +181,14 @@ export function registerSpellCards() {
   // Spells without a save apply their damage at once when automatic damage is on.
   Hooks.on("createChatMessage", async message => {
     const data = message.getFlag(SYSTEM, "spell");
-    if (!data?.damage?.total || data.save || !autoApply() || !isLeadGM()) return;
+    if (!data?.damage?.total || data.save || message.getFlag(SYSTEM, "spellSlow") || !autoApply() || !isLeadGM()) return;
     for (let i = 0; i < data.targets.length; i++) await applyDamage(message, i);
   });
   Hooks.on("renderChatMessageHTML", (message, html) => {
     if (!message.getFlag(SYSTEM, "spell")) return;
     if (!game.user.isGM) html.querySelectorAll(".gm-only").forEach(el => el.remove());
+    // Nothing to apply until a slow spell lands, or ever if it was spoiled.
+    if (message.getFlag(SYSTEM, "spellSlow")) html.querySelectorAll(".target-buttons").forEach(el => el.remove());
     html.querySelectorAll("[data-wwn-spell]").forEach(button => {
       button.addEventListener("click", event => {
         event.preventDefault();

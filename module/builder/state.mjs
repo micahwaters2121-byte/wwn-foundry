@@ -4,10 +4,11 @@
  */
 import {
   ATTRIBUTE_ORDER, STANDARD_ARRAY, addSkillPick, applyStatBonus, classSummary,
-  artPicksByList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation,
+  artList, artPicksByList, bonusSkillOptions, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation,
   silverAfterShopping
 } from "../rules/builder.mjs";
-import { applyModifierChanges, attributeModifier, modifierOptions, resolveModifierEntries } from "../rules/attributes.mjs";
+import { applyModifierChanges, attributeModifier, modifierOptions, raiseScores, resolveModifierEntries } from "../rules/attributes.mjs";
+import { canTakeFocus, focusBonusSkill } from "../rules/foci.mjs";
 import { frayKinds, validHeroicClasses } from "../rules/heroic.mjs";
 
 export const STEPS = ["attributes", "background", "class", "foci", "skills", "magic", "finish"];
@@ -62,7 +63,7 @@ export function statResults(state) {
     .filter(r => r.parsed.type === "stat");
 }
 
-/** Final attribute scores including every valid Growth allocation. */
+/** Final attribute scores including every valid Growth allocation and foci that raise a score. */
 export function finalAttributes(state) {
   let scores = baseAttributes(state.attributes);
   if (!scores) return null;
@@ -70,6 +71,7 @@ export function finalAttributes(state) {
     const alloc = state.statAlloc[r.index] ?? {};
     if (validStatAllocation(r.parsed, alloc)) scores = applyStatBonus(scores, alloc);
   }
+  for (const f of state.foci ?? []) scores = raiseScores(scores, f.modifiers, f.modChoices);
   return scores;
 }
 
@@ -109,7 +111,7 @@ export function skillSlots(state) {
     grants(c.bonusSkill).forEach((g, j) => slots.push(entryToSlot(j ? `class${i}-${j}` : `class${i}`, "class", g)));
   });
   state.foci.forEach((f, i) => {
-    grants(f.bonusSkill).forEach((g, j) => slots.push(entryToSlot(j ? `focus${i}-${j}` : `focus${i}`, "focus", g)));
+    grants(focusBonusSkill(f, state.classes)).forEach((g, j) => slots.push(entryToSlot(j ? `focus${i}-${j}` : `focus${i}`, "focus", g)));
   });
   slots.push({ id: "hobby", source: "hobby", choose: "any" });
   return slots.filter(Boolean);
@@ -121,6 +123,7 @@ function optionsFor(slot, allSkills, combatSkills) {
     const excluded = new Set([...combatSkills, "Magic"].map(skillKey));
     return allSkills.filter(s => !excluded.has(skillKey(s)));
   }
+  if (slot.choose === "nonmagic") return bonusSkillOptions("Any but Magic", allSkills);
   if (slot.choose === "list") return slot.options;
   return allSkills;
 }
@@ -155,7 +158,7 @@ export function resolveSkills(state, allSkills, combatSkills = ["Punch", "Shoot"
 
 /** Problems that stop the player leaving a step. Empty when the step is done. */
 export function stepErrors(step, state, ctx = {}) {
-  const { allSkills = [], spellsAvailable = Infinity, artsAvailable = {} } = ctx;
+  const { allSkills = [], spellsAvailable = Infinity, artsAvailable = {}, magicLevel = "normal" } = ctx;
   const errors = [];
   switch (step) {
     case "attributes":
@@ -180,7 +183,7 @@ export function stepErrors(step, state, ctx = {}) {
       break;
     }
     case "class":
-      if (state.heroic ? !validHeroicClasses(state.heroic, state.classes) : !validClassChoice(state.classes)) {
+      if (state.heroic ? !validHeroicClasses(state.heroic, state.classes) : !validClassChoice(state.classes, { magicLevel })) {
         errors.push(state.heroic ? "WWN.Builder.error.heroicClass" : "WWN.Builder.error.class");
       } else if (state.heroic && !heroicFrayChoice(state)) errors.push("WWN.Builder.error.heroicFray");
       break;
@@ -189,6 +192,7 @@ export function stepErrors(step, state, ctx = {}) {
       const spent = state.foci.reduce((n, f) => n + f.levels, 0);
       const total = available.any + available.combat + available.noncombat;
       if (spent !== total || !validFocusPicks(state.foci, available)) errors.push("WWN.Builder.error.foci");
+      if (state.foci.some(f => !canTakeFocus({ system: f }, { classes: state.classes, foci: state.foci.filter(o => o !== f) }))) errors.push("WWN.Builder.error.focusLimit");
       if (state.foci.some(f => focusModifierPending(f))) errors.push("WWN.Builder.error.focusModifier");
       break;
     }
@@ -217,14 +221,20 @@ export function stepErrors(step, state, ctx = {}) {
   return errors;
 }
 
-/** One full class, or two partial classes (two Partial Mages may pair up). */
-export function validClassChoice(classes) {
+/**
+ * One full class, or two partial classes. Two of the same archetype may pair up
+ * when they are Mages (unless magic is scarce) or when one of them lacks the
+ * archetype's usual benefits. Some classes refuse to pair with an archetype.
+ */
+export function validClassChoice(classes, { magicLevel = "normal" } = {}) {
   if (classes.length === 1) return !classes[0].partial;
   if (classes.length !== 2) return false;
   const [a, b] = classes;
   if (!a.partial || !b.partial) return false;
-  if (a.archetype === b.archetype) return a.archetype === "mage" && a.uuid !== b.uuid;
-  return true;
+  if ((a.excludes && a.excludes === b.archetype) || (b.excludes && b.excludes === a.archetype)) return false;
+  if (a.archetype !== b.archetype) return true;
+  if (a.archetype === "mage") return a.uuid !== b.uuid && magicLevel === "normal";
+  return artList(a) !== artList(b) && (a.perks === false || b.perks === false);
 }
 
 /** Steps that apply to this character (Magic only for spellcasters). */
@@ -255,6 +265,6 @@ export function finalModifiers(state) {
   const scores = finalAttributes(state);
   if (!scores) return null;
   const base = Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, attributeModifier(v)]));
-  const changes = state.foci.flatMap(f => resolveModifierEntries(f.modifiers, f.modChoices));
+  const changes = state.foci.flatMap(f => resolveModifierEntries(f.modifiers, f.modChoices, f.levels));
   return applyModifierChanges(base, changes);
 }

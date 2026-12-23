@@ -535,6 +535,7 @@ body.system-wwn-auto .chat-message .flavor-text .flavor-lines {
 .wwn-card .target-buttons button {
   flex: 0 0 auto; width: auto; min-width: 32px; height: 28px; min-height: 28px; line-height: 1; padding: 0 8px;
 }
+.wwn-card .target-buttons button.active { border-color: var(--wwn-gold); color: var(--wwn-gold); }
 .wwn-card .applied { margin-right: 4px; font-size: 12px; color: var(--wwn-text-2); }
 .wwn-card .card-hint { font-size: 12px; line-height: 16px; color: var(--wwn-muted); margin: 0; }
 .wwn-card .card-hint + .card-hint { margin-top: 4px; }

@@ -3,8 +3,10 @@
  * chat cards. Also keeps Frail and Mortally Wounded in step with the sheet.
  */
 import { TOTAL_DEFENSE } from "../combat/attack-card.mjs";
-import { postCheck, postNotice } from "../combat/check-card.mjs";
+import { postNotice } from "../combat/check-card.mjs";
 import { isLeadGM } from "../lead-window.mjs";
+import { rollMaiming, rollSlowHealing, stabilizesAlone } from "./gritty.mjs";
+import { findHealer, rollHeal } from "./healing.mjs";
 
 const SYSTEM = "wwn-auto";
 const { DialogV2 } = foundry.applications.api;
@@ -147,13 +149,18 @@ async function fallMortallyWounded(actor) {
     await setCondition(actor, "dead", true);
     return postNotice({ actor, label: game.i18n.localize("WWN.Mortal.title"), lines: [game.i18n.format("WWN.Mortal.frailDeath", { name: actor.name })] });
   }
+  if (stabilizesAlone(actor)) {
+    await recover(actor);
+    return rollMaiming(actor);
+  }
   const when = currentRound(actor);
   await setCondition(actor, "mortallyWounded", true);
   await actor.setFlag(SYSTEM, "mortal", when ?? { combat: null, round: 0 });
   const lines = [game.i18n.format("WWN.Mortal.down", { name: actor.name })];
   if (when) lines.push(game.i18n.format("WWN.Mortal.deadline", { round: when.round + DEATH_ROUNDS }));
   const message = await postNotice({ actor, label: game.i18n.localize("WWN.Mortal.title"), lines });
-  return message.setFlag(SYSTEM, "mortalCard", { actorUuid: actor.uuid });
+  await message.setFlag(SYSTEM, "mortalCard", { actorUuid: actor.uuid });
+  return rollMaiming(actor);
 }
 
 /** Difficulty to stabilize: 8, one more per full round since the fall, 2 more without medical gear. */
@@ -170,9 +177,8 @@ function roundsDown(actor) {
 async function stabilize(uuid) {
   const patient = await fromUuid(uuid);
   if (!patient?.statuses.has("mortallyWounded")) return ui.notifications.info(game.i18n.localize("WWN.Mortal.notNeeded"));
-  const healer = canvas.tokens?.controlled.map(t => t.actor).find(a => a?.isOwner && a !== patient && a.type === "character")
-    ?? (game.user.character !== patient ? game.user.character : null);
-  if (!healer) return ui.notifications.warn(game.i18n.localize("WWN.Mortal.noHealer"));
+  const healer = findHealer(patient);
+  if (!healer) return null;
   const tools = await DialogV2.prompt({
     window: { title: game.i18n.format("WWN.Mortal.stabilizeName", { name: patient.name }) },
     content: `<div class="wwn-auto wwn-dialog"><p class="hint">${game.i18n.format("WWN.Mortal.healer", { name: healer.name })}</p>
@@ -182,13 +188,8 @@ async function stabilize(uuid) {
   });
   if (!tools) return null;
   const difficulty = stabilizeDifficulty(roundsDown(patient), tools.has);
-  const level = healer.items.find(i => i.type === "skill" && i.name.toLowerCase() === "heal")?.system.level ?? -1;
-  const mod = Math.max(healer.system.attributes.int.mod, healer.system.attributes.dex.mod);
-  const roll = await new Roll("2d6 + @level + @mod", { level, mod }).evaluate();
-  return postCheck({
-    actor: healer, roll, label: game.i18n.format("WWN.Mortal.stabilizeName", { name: patient.name }),
-    target: game.i18n.format("WWN.Check.difficulty", { value: difficulty }), success: roll.total >= difficulty,
-    hook: "wwn.skillCheck", data: { skill: "Heal", difficulty, stabilizes: patient.uuid }
+  return rollHeal(healer, {
+    label: game.i18n.format("WWN.Mortal.stabilizeName", { name: patient.name }), difficulty, data: { stabilizes: patient.uuid }
   });
 }
 
@@ -196,9 +197,15 @@ async function recordStabilized(check) {
   const patient = await fromUuid(check.stabilizes);
   if (!check.success || !patient?.statuses.has("mortallyWounded")) return;
   await setCondition(patient, "mortallyWounded", false);
+  await recover(patient);
+}
+
+/** Out of danger: down for the scene, then up at 1 hit point and Frail. */
+async function recover(patient) {
   await setCondition(patient, "unconscious", true, DURATIONS.scene);
   await patient.update({ "system.hp.value": 1, "system.frail": true });
   await postNotice({ actor: patient, label: game.i18n.localize("WWN.Mortal.title"), lines: [game.i18n.format("WWN.Mortal.stable", { name: patient.name })] });
+  await rollSlowHealing(patient);
 }
 
 async function checkDeaths(combat) {

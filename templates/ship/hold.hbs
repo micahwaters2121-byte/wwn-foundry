@@ -1,0 +1,29 @@
+<section class="tab {{tab.cssClass}}" data-group="primary" data-tab="hold">
+  <div class="enc-bars">
+    <div class="enc-bar"><span>{{localize "WWN.Ship.loaded"}} <strong{{#if hold.over}} class="low"{{/if}}>{{hold.tons}}</strong> / {{hold.max}} {{localize "WWN.Ship.tonsUnit"}}</span><div class="bar"><div class="fill" style="width: {{hold.pct}}%"></div></div></div>
+    <div class="coins"><label>{{localize "WWN.Ship.chest"}} <input class="funds" type="number" name="system.funds" value="{{system.funds}}" min="0" step="any"> sp</label></div>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.supplies"}}</span><span class="col wide">{{localize "WWN.Ship.have"}}</span><span class="col">{{localize "WWN.Ship.days"}}</span><span class="col">{{localize "WWN.Ship.tons"}}</span><span class="col buy">{{localize "WWN.Ship.buy"}}</span></h3>
+    <ol class="item-list crew-list">
+      {{#each hold.supplies}}
+      <li class="item-row"><span class="item-name">{{localize label}}</span><span class="col wide"><input type="number" name="system.supplies.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{localize label}}"></span>
+        <span class="col{{#if low}} low{{/if}}">{{#unless (eq days null)}}{{days}}{{/unless}}</span><span class="col">{{tons}}</span>
+        <span class="col buy"><button type="button" class="order" data-action="buySupply" data-key="{{key}}">{{buy}}</button></span></li>
+      {{/each}}
+    </ol>
+    <p class="hint">{{localize "WWN.Ship.supplyHint"}}</p>
+  </div>
+  <div class="item-section">
+    <h3 class="section-title"><span class="title">{{localize "WWN.Ship.cargo"}}</span><span class="col wide">{{localize "WWN.Ship.tons"}}</span><span class="col wide">{{localize "WWN.Ship.worthSp"}}</span>
+      <span class="col controls">{{#if editable}}<a data-action="addCargo" data-tooltip="{{localize 'WWN.Ship.addCargo'}}" aria-label="{{localize 'WWN.Ship.addCargo'}}"><i class="fa-solid fa-plus"></i></a>{{/if}}</span></h3>
+    <ol class="item-list cargo-list">
+      {{#each system.hold}}
+      <li class="item-row" data-index="{{@index}}"><input class="item-name" type="text" name="system.hold.{{@index}}.name" value="{{name}}" aria-label="{{localize 'WWN.Ship.cargo'}}">
+        <span class="col wide"><input type="number" name="system.hold.{{@index}}.tons" value="{{tons}}" min="0" step="any" aria-label="{{localize 'WWN.Ship.tons'}}"></span>
+        <span class="col wide"><input type="number" name="system.hold.{{@index}}.worth" value="{{worth}}" min="0" step="any" aria-label="{{localize 'WWN.Ship.worthSp'}}"></span>
+        <span class="item-controls">{{#if @root.editable}}<a data-action="removeCargo" aria-label="{{localize 'WWN.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}</span></li>
+      {{else}}<li class="empty">{{localize "WWN.Ship.emptyHold"}}</li>{{/each}}
+    </ol>
+  </div>
+</section>
