@@ -11,7 +11,7 @@
     <div class="side-grid three" data-tooltip="{{localize 'WWN.Faction.incomeHint'}}">
       <label class="side-box"><input type="number" name="system.treasure" value="{{system.treasure}}" min="0" aria-label="{{localize 'WWN.Faction.treasure'}}"><span>{{localize "WWN.Side.held"}}</span></label>
       <div class="side-box"><b>+{{system.income}}</b><span>{{localize "WWN.Side.income"}}</span></div>
-      <div class="side-box"><b>-{{system.upkeep.total}}</b><span>{{localize "WWN.Side.upkeep"}}</span></div>
+      <div class="side-box"><b>{{#if system.upkeep.total}}-{{/if}}{{system.upkeep.total}}</b><span>{{localize "WWN.Side.upkeep"}}</span></div>
     </div>
   </aside>
   <header class="wwn-banner art-city">
