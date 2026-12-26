@@ -1,5 +1,6 @@
 /** Optional rules for grittier or lower-magic games, with no Foundry dependency. */
 import { artList } from "./builder.mjs";
+import { saveSucceeds } from "./checks.mjs";
 import { focusKey } from "./foci.mjs";
 
 /** Difficulty for a physician treating lasting injuries. */
@@ -20,7 +21,7 @@ export function slowHealingOutcome(saves) {
 
 /** How many d20s meet a save target. */
 export function savesMade(rolls, target) {
-  return rolls.filter(r => r >= target).length;
+  return rolls.filter(r => saveSucceeds(r, target)).length;
 }
 
 export const MAGIC_LEVELS = ["normal", "low", "none"];

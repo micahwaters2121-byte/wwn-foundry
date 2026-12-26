@@ -79,7 +79,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     const items = this.parent?.items ?? [];
     const ofType = type => items.filter(i => i.type === type);
     // Changes that owned items make as data (rules/effects.mjs).
-    const rules = this.rules = activeRules(items);
+    const rules = this.rules = activeRules(items, this.level);
     // The "score" rule is for lasting harm such as a wound: it lasts as long as the item does.
     const scores = Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k,
       Math.max(1, this.attributes[k].value + ruleTotal(rules, "score", t => t.trim().toLowerCase() === k))]));
@@ -158,7 +158,7 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
     };
     this.ac = armorClass({
       armor: best("armor"), shield: best("shield"), dexMod: mods.dex, bonus: this.bonuses.ac,
-      ...naturalArmor(this.foci, this.level)
+      ...naturalArmor(this.foci, this.level, rules, worn.length > 0)
     });
 
     // Attack bonus from class progressions (partial classes do not stack).

@@ -10,14 +10,18 @@ import { skillKey, splitList } from "./builder.mjs";
 /** Item types whose rules apply to the character who owns them. */
 const RULE_TYPES = ["focus", "art", "class", "heroic", "feature"];
 
-/** Every rule in force: those of the owned items, at the level the item is at. */
-export function activeRules(items = []) {
+/** Types with no level of their own: their minLevel is a character level. */
+const LEVELLESS = ["art", "class", "heroic"];
+
+/** Every rule in force: those of the owned items, at the level the item or its owner is at. */
+export function activeRules(items = [], characterLevel = 1) {
   const out = [];
   for (const item of items) {
     if (!RULE_TYPES.includes(item.type)) continue;
-    const level = Number(item.system?.level) || 1;
+    const level = LEVELLESS.includes(item.type) ? characterLevel : Number(item.system?.level) || 1;
     for (const r of item.system?.rules ?? []) {
-      if (r.key && (Number(r.minLevel) || 1) <= level) out.push({ key: r.key, value: Number(r.value) || 0, text: r.text ?? "", source: item.name });
+      const minLevel = Number(r.minLevel) || 1;
+      if (r.key && minLevel <= level) out.push({ key: r.key, value: Number(r.value) || 0, text: r.text ?? "", source: item.name, minLevel });
     }
   }
   return out;
@@ -26,6 +30,11 @@ export function activeRules(items = []) {
 /** Sum of a rule's values, optionally only where its text passes a test. */
 export function ruleTotal(rules, key, test = () => true) {
   return (rules ?? []).reduce((n, r) => (r.key === key && test(r.text) ? n + r.value : n), 0);
+}
+
+/** The rule with this key that starts at the highest level reached, for rules that replace each other. */
+export function topRule(rules, key) {
+  return (rules ?? []).reduce((best, r) => (r.key === key && (r.minLevel ?? 1) >= (best?.minLevel ?? 0) ? r : best), null);
 }
 
 export function hasRule(rules, key) {
@@ -99,6 +108,19 @@ export function weaponRules(rules, name, { ranged = false } = {}) {
       + (ranged ? ruleTotal(rules, "rangedHit") : 0),
     damage: ruleTotal(rules, "weaponDamage", t => nameMatches(t, name))
   };
+}
+
+/** Skill check penalty from worn armor (p.35): medium armor's Encumbrance on Sneak, heavy armor's on Sneak and Exert. */
+export function armorCheckPenalty(rules, skillName, armors) {
+  const skill = skillKey(skillName);
+  if (!["sneak", "exert"].includes(skill) || ruleWords(rules, "noArmorPenalty").some(w => skillKey(w) === skill)) return 0;
+  const hinders = skill === "sneak" ? ["medium", "heavy"] : ["heavy"];
+  return -Math.max(0, ...armors.filter(a => hinders.includes(a.system.category)).map(a => Number(a.system.encumbrance) || 0));
+}
+
+/** Attack bonus with a skill: expertAttackWith makes it no worse than a full Expert's, half the level rounded down. */
+export function classAttackBonus(rules, skill, { attackBonus = 0, level = 1, bonus = 0 }) {
+  return ruleWords(rules, "expertAttackWith").includes(skill) ? Math.max(attackBonus, Math.floor(level / 2) + bonus) : attackBonus;
 }
 
 /** Maximum hit points gained or lost per character level. */

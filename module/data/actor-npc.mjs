@@ -12,6 +12,8 @@ export class NpcData extends foundry.abstract.TypeDataModel {
       hd: num(1, { min: 0 }),
       hp: pool(4, 4),
       ac: int(10),
+      // Changed by effects such as Total Defense; attacks add it to the stat line's AC.
+      bonuses: new SchemaField({ ac: int(0) }),
       attackBonus: int(1),
       attacks: int(1, { min: 0 }),
       damage: str("1d6"),

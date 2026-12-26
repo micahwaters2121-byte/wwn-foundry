@@ -89,16 +89,6 @@ export function coinEncumbrance(totalCoins) {
 }
 
 /**
- * Hit bonus for a weapon: attack bonus + combat skill + best listed attribute
- * modifier. An untrained combat skill (level -1) gives -2 instead of a skill bonus.
- */
-export function hitBonus({ attackBonus, skillLevel, attributeMods }) {
-  const skill = skillLevel >= 0 ? skillLevel : -2;
-  const attr = attributeMods.length ? Math.max(...attributeMods) : 0;
-  return attackBonus + skill + attr;
-}
-
-/**
  * Base attack bonus from class progressions. Partial classes do not stack, so
  * the best bonus offered at the character's level wins. Two partial Warrior
  * classes make a full one: the bonus is the character's level.
