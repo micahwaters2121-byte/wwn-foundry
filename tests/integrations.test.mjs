@@ -34,6 +34,10 @@ describe("Item Piles", () => {
     expect(stowItem({ system: { location: "readied" } }).system.location).toBe("stowed");
     expect(stowItem({})).toEqual({});
   });
+  it("never loots what is part of a character", () => {
+    const { filters } = ITEM_PILES_PROFILE.ITEM_FILTERS.find(f => f.path === "type");
+    expect(filters.split(",")).toEqual(expect.arrayContaining(["class", "focus", "heroic"]));
+  });
   it("makes no pile when the module is off", async () => {
     globalThis.game = { modules: new Map() };
     expect(await createLootPile({ items: [] })).toBeNull();
@@ -89,6 +93,7 @@ describe("Carousel Combat Tracker", () => {
     const turn = await portrait.getData();
     expect(turn).toMatchObject({ initiative: null, isInitiativeNaN: true, initiativeData: { value: "" } });
     expect(portrait.hasPermission).toBe(false);
+    expect(portrait.getDescription()).toBeNull();
   });
   it("shows them to the GM, and to players when the setting is off", async () => {
     isGM = true;
