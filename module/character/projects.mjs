@@ -87,7 +87,7 @@ export async function startProject(actor, { name, kind, plan, data = {}, pay = t
   }
   await addEntry(actor, "projects", project);
   lines.unshift(game.i18n.format("WWN.Project.started", { time: timeText(project.daysNeeded), cost: silver(project.cost) }));
-  await postNotice({ actor, label: escape(name), lines, hook: "wwn.project", data: { project } });
+  await postNotice({ actor, label: name, lines, hook: "wwn.project", data: { project } });
   return true;
 }
 
@@ -110,7 +110,7 @@ export async function finishProject(actor, id) {
   await deliver(actor, project, success);
   await updateEntry(actor, "projects", id, { state: "done" });
   return postNotice({
-    actor, label: escape(project.name),
+    actor, label: project.name,
     lines: [game.i18n.localize(success ? "WWN.Project.finished" : "WWN.Project.ordinary")],
     hook: "wwn.projectDone", data: { project, success }
   });
@@ -131,7 +131,7 @@ export async function takeFlaw(actor, id) {
   if (cannotCast) next.state = "lost";
   await updateEntry(actor, "projects", id, next);
   return postNotice({
-    actor, label: game.i18n.format("WWN.Project.flawTitle", { name: escape(project.name) }),
+    actor, label: game.i18n.format("WWN.Project.flawTitle", { name: project.name }),
     lines: [text, next.state === "lost" ? game.i18n.localize("WWN.Project.allLost")
       : game.i18n.format("WWN.Project.flawTime", { time: timeText(next.daysNeeded), bonus: next.retryBonus })]
   });
@@ -148,11 +148,11 @@ export async function pushReaction(actor, id) {
   if (await rollCheck(actor, project, project.difficulty, label)) {
     await deliver(actor, project, true);
     await updateEntry(actor, "projects", id, { state: "done" });
-    return postNotice({ actor, label: escape(project.name), lines: [game.i18n.localize("WWN.Project.finished")], hook: "wwn.projectDone", data: { project, success: true } });
+    return postNotice({ actor, label: project.name, lines: [game.i18n.localize("WWN.Project.finished")], hook: "wwn.projectDone", data: { project, success: true } });
   }
   const accident = await rollToolTable("alchemyAccident");
   await updateEntry(actor, "projects", id, { state: "lost" });
-  return postNotice({ actor, label: escape(project.name), lines: [game.i18n.localize("WWN.Project.accident"), ...(accident?.text ? [accident.text] : [])] });
+  return postNotice({ actor, label: project.name, lines: [game.i18n.localize("WWN.Project.accident"), ...(accident?.text ? [accident.text] : [])] });
 }
 
 /** After a failure: pay again and begin again. */
@@ -272,7 +272,7 @@ async function passTime(days) {
     if (unpaid.length) await postNotice({ actor, label: game.i18n.localize("WWN.Hire.loyalty"), lines: unpaid });
     for (const p of finished) {
       const waiting = p.needsParts && !p.hasParts;
-      await postNotice({ actor, label: escape(p.name), lines: [game.i18n.localize(waiting ? "WWN.Project.readyParts" : "WWN.Project.ready")] });
+      await postNotice({ actor, label: p.name, lines: [game.i18n.localize(waiting ? "WWN.Project.readyParts" : "WWN.Project.ready")] });
     }
   }
 }

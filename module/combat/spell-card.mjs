@@ -1,14 +1,16 @@
 /**
- * Spell chat cards: the spell's text, damage rolled once, and per target a save
- * button and GM buttons to apply damage (half on a save where the spell says so)
- * and the spell's own Active Effects.
+ * Spell chat cards, used by spells and by arts with a formula or a save: the
+ * text, damage or healing rolled once, and per target a save button and GM
+ * buttons to apply it (half on a save where the text says so) and its own
+ * Active Effects.
  */
 import { postNotice } from "./check-card.mjs";
-import { applyHp } from "../rules/attack.mjs";
 import { killingBlow } from "../rules/foci.mjs";
 import { hasRule } from "../rules/effects.mjs";
 import { beginCasting, harmless, landsLater } from "../character/gritty.mjs";
 import { isLeadGM } from "../lead-window.mjs";
+import { queueCard } from "./card-queue.mjs";
+import { harm, heal, undoHarm, undoHeal } from "./damage.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/spell-card.hbs";
@@ -27,23 +29,33 @@ export function spellDamageFor(total, { saved = false, halfOnSave = false, negat
  * @param {Actor} actor
  * @param {Item} spell
  * @param {string[]} lines   notes such as casts left
+ * @param {object} [opts]
+ * @param {boolean} [opts.noBonus]    damage nothing adds to or halves (Heroic Fray)
+ * @param {object} [opts.rollData]    extra values for the formula
+ * @param {Array<{tokenUuid:string|null, name:string, actor:Actor}>} [opts.targets]  instead of the user's targets
+ * @param {string} [opts.hook]        hook fired once the card is up
+ * @param {object} [opts.hookData]
  */
-export async function postSpellCard(actor, spell, lines = []) {
+export async function postSpellCard(actor, spell, lines = [], { noBonus = false, rollData: extra = {}, targets = null, hook = "wwn.spell", hookData = {} } = {}) {
   const s = spell.system;
-  const rollData = actor.getRollData();
+  const rollData = { ...actor.getRollData(), ...extra };
+  const healing = !!s.healing;
   // Killing Blow adds half the Warrior's level, rounded up, to spell damage too.
   // In a world of pacifist magic, characters' spells and arts do no damage.
-  const damage = harmless(actor) && spell.type ? "" : s.damage;
+  const damage = harmless(actor) && spell.type && !healing ? "" : s.damage;
   if (s.damage && !damage) lines = [...lines, game.i18n.localize("WWN.Gritty.pacifist")];
   const slow = landsLater(actor, spell);
   if (slow) lines = [...lines, game.i18n.format("WWN.Gritty.slow.line", { name: actor.name })];
-  const killing = damage && actor.system?.fullWarrior ? killingBlow(actor.system.level, true) : 0;
+  const killing = damage && !healing && !noBonus && actor.system?.fullWarrior ? killingBlow(actor.system.level, true) : 0;
   const base = damage ? Roll.replaceFormulaData(damage, rollData, { missing: "0" }) : "";
   const formula = base && killing ? `${base} + ${killing}` : base;
   const damageRoll = formula && Roll.validate(formula) ? await new Roll(formula).evaluate() : null;
   const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(s.description ?? "", {
-    relativeTo: spell, rollData: actor.getRollData()
+    relativeTo: spell, rollData
   });
+  // Healing with nobody targeted is for the one using it.
+  const chosen = targets ?? [...game.user.targets].map(token => ({ tokenUuid: token.document.uuid, name: token.name, actor: token.actor }));
+  if (healing && !chosen.length) chosen.push({ tokenUuid: null, name: actor.name, actor });
   const data = {
     actorUuid: actor.uuid,
     itemUuid: spell.uuid,
@@ -54,10 +66,13 @@ export async function postSpellCard(actor, spell, lines = []) {
     damage: damageRoll ? { total: damageRoll.total, formula: damageRoll.formula } : null,
     save: s.save || null,
     onSave: s.onSave || "none",
-    hasEffects: spell.effects.size > 0,
-    targets: [...game.user.targets].map(token => ({
-      tokenUuid: token.document.uuid, actorUuid: token.actor?.uuid, name: token.name,
-      halved: hasRule(token.actor?.system.rules, "halfSpellDamage"), saved: null, saveTotal: null, applied: null, effectsApplied: false
+    healing,
+    strain: Number(s.strain) || 0,
+    magical: !s.mundane,
+    hasEffects: spell.effects?.size > 0,
+    targets: chosen.map(({ tokenUuid, name, actor: target }) => ({
+      tokenUuid, actorUuid: target?.uuid, name,
+      halved: !healing && !noBonus && spell.type !== "art" && hasRule(target?.system.rules, "halfSpellDamage"), saved: null, saveTotal: null, applied: null, effectsApplied: false
     }))
   };
   const message = await ChatMessage.create({
@@ -68,7 +83,8 @@ export async function postSpellCard(actor, spell, lines = []) {
     flags: { [SYSTEM]: { spell: data, ...(slow ? { spellSlow: "waiting" } : {}) } }
   });
   if (slow) await beginCasting(actor, spell, message);
-  Hooks.callAll("wwn.spell", { message, actor, item: spell, targets: [...game.user.targets], ...data });
+  // The card's targets are plain rows; listeners get the tokens.
+  Hooks.callAll(hook, { ...data, message, actor, item: spell, ...hookData, targets: [...game.user.targets] });
   return message;
 }
 
@@ -87,18 +103,26 @@ async function renderCard(data) {
   });
 }
 
-async function updateCard(message, mutate) {
-  const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "spell"));
-  if (!data) return;
-  await mutate(data);
-  await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.spell`]: data });
+/** Change a card's data, one change at a time. */
+function updateCard(message, mutate) {
+  return queueCard(message, async () => {
+    const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "spell"));
+    if (!data) return;
+    await mutate(data);
+    await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.spell`]: data });
+  });
+}
+
+/** A target's save belongs to the GM and whoever plays them. */
+function canSave(target) {
+  return game.user.isGM || !!(target?.actorUuid && fromUuidSync(target.actorUuid)?.isOwner);
 }
 
 async function rollTargetSave(message, index) {
   const data = message.getFlag(SYSTEM, "spell");
   const target = data?.targets[index];
   const actor = target && await fromUuid(target.actorUuid);
-  if (!actor || !data.save) return;
+  if (!actor || !data.save || target.saved !== null || !canSave(target)) return;
   // The save card names the spell card it answers; the GM's client records it there,
   // so a player's own save still updates the card.
   await actor.rollSave(data.save, { spellMessage: message.id, spellTarget: index });
@@ -111,6 +135,7 @@ async function recordSave(check) {
   const index = Number(check.spellTarget);
   if (!data?.targets[index] || data.targets[index].saved !== null) return;
   await updateCard(message, d => {
+    if (d.targets[index].saved !== null) return;
     d.targets[index].saved = !!check.success;
     d.targets[index].saveTotal = check.total;
   });
@@ -122,7 +147,7 @@ function autoApply() {
   return game.settings.get(SYSTEM, "autoApplyDamage");
 }
 
-async function applyDamage(message, index, undo = false) {
+export async function applyDamage(message, index, undo = false) {
   if (!game.user.isGM) return;
   await updateCard(message, async d => {
     const target = d.targets[index];
@@ -130,7 +155,9 @@ async function applyDamage(message, index, undo = false) {
     if (!actor?.system.hp) return;
     if (undo) {
       if (!target.applied) return;
-      await actor.update({ "system.hp.value": applyHp(actor.system.hp, -target.applied.lost) });
+      await (d.healing ? undoHeal : undoHarm)(actor, target.applied);
+      // After Undo the damage may be applied for real, without Lucky stopping it again.
+      if (target.applied.lucky) target.luckDeclined = true;
       target.applied = null;
       return;
     }
@@ -138,10 +165,9 @@ async function applyDamage(message, index, undo = false) {
     const amount = spellDamageFor(d.damage?.total, {
       saved: target.saved, halfOnSave: d.onSave === "half", negateOnSave: d.onSave === "negate", halved: target.halved
     });
-    const before = actor.system.hp.value;
-    const after = applyHp(actor.system.hp, amount);
-    await actor.update({ "system.hp.value": after });
-    target.applied = { amount, lost: before - after };
+    target.applied = d.healing
+      ? await heal(actor, amount, { strain: d.strain, magical: d.magical !== false })
+      : await harm(actor, amount, { luckDeclined: !!target.luckDeclined });
   });
 }
 
@@ -189,7 +215,9 @@ export function registerSpellCards() {
     if (!game.user.isGM) html.querySelectorAll(".gm-only").forEach(el => el.remove());
     // Nothing to apply until a slow spell lands, or ever if it was spoiled.
     if (message.getFlag(SYSTEM, "spellSlow")) html.querySelectorAll(".target-buttons").forEach(el => el.remove());
+    const targets = message.getFlag(SYSTEM, "spell").targets;
     html.querySelectorAll("[data-wwn-spell]").forEach(button => {
+      if (button.dataset.wwnSpell === "save" && !canSave(targets[Number(button.dataset.index)])) return button.remove();
       button.addEventListener("click", event => {
         event.preventDefault();
         const index = Number(button.dataset.index);

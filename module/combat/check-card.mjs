@@ -40,9 +40,9 @@ export async function postCheck({
   return message;
 }
 
-/** Post a plain notice card (Effort spent, rest taken, and so on). */
+/** Post a plain notice card (Effort spent, rest taken, and so on). The label is plain text; lines and body are HTML. */
 export async function postNotice({ actor, label, lines = [], body = "", hook = null, data = {} }) {
-  const content = `<div class="wwn-auto wwn-card notice-card"><header class="card-header"><h3>${label}</h3></header>`
+  const content = `<div class="wwn-auto wwn-card notice-card"><header class="card-header"><h3>${foundry.utils.escapeHTML(String(label))}</h3></header>`
     + (lines.length ? `<ul class="notice-lines">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : "")
     + (body ? `<details class="card-body"><summary>${game.i18n.localize("WWN.Card.details")}</summary>${body}</details>` : "")
     + "</div>";
@@ -69,6 +69,7 @@ export function registerCheckCards() {
     }
     button.addEventListener("click", async event => {
       event.preventDefault();
+      button.disabled = true;
       await actor.setFlag("wwn-auto", "legendaryExpertise", true);
       const { itemId, difficulty } = check.legendary;
       if (difficulty && difficulty <= 12) {
@@ -88,8 +89,9 @@ export function registerCheckCards() {
     }
     button.addEventListener("click", async event => {
       event.preventDefault();
+      button.disabled = true;
       await actor.setFlag("wwn-auto", "masterfulExpertise", true);
-      return actor.rollSkill(check.reroll.itemId, { ...check.reroll, prompt: false, rerolled: true });
+      return actor.rollSkill(check.reroll.itemId, { ...check.reroll, prompt: false, rerolled: true, keepBest: check.total });
     });
   });
 }

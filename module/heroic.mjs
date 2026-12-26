@@ -8,7 +8,7 @@ import { postSpellCard } from "./combat/spell-card.mjs";
 import { gatherItems } from "./builder/builder-app.mjs";
 import {
   LEGATE_FREE_WRITS, LEGATE_START_EFFORT, LEGATE_START_PICKS, determinationFormula, frayCanHit, frayFormula,
-  legateCost, writInClass
+  legateCost, validNoviceWrits, writInClass
 } from "./rules/heroic.mjs";
 
 const SYSTEM = "wwn-auto";
@@ -29,24 +29,30 @@ export function registerHeroicSettings() {
 }
 
 /**
- * Unbroken (Heroic Warrior): once a day, when brought to 0 HP, push through at 1 HP.
+ * Unbroken (Heroic Warrior) and Die Hard 2: once a day, when brought to 0 HP, stay up at 1 HP.
  * Happens on its own; the card says so, and the sheet's Unbroken button covers hostile magic.
  */
+const LAST_STANDS = [
+  { flag: "dieHardUsed", has: sys => (sys.foci?.["die-hard"] ?? 0) >= 2, label: "WWN.Focus.dieHard", line: "WWN.Focus.dieHardHp" },
+  { flag: "unbrokenUsed", has: sys => sys.heroic?.kind === "warrior", label: "WWN.Heroic.unbroken", line: "WWN.Heroic.unbrokenHp" }
+];
 // Marks updates this window made, so a GM with two windows open gets one notice, not two.
 const CLIENT = Math.random().toString(36).slice(2);
 
 export function registerUnbroken() {
   Hooks.on("preUpdateActor", (actor, change, options) => {
     const hp = foundry.utils.getProperty(change, "system.hp.value");
-    if (hp === undefined || hp > 0 || actor.system.heroic?.kind !== "warrior") return;
-    if (actor.system.hp.value <= 0 || actor.getFlag(SYSTEM, "unbrokenUsed")) return;
+    if (hp === undefined || hp > 0 || !(actor.system.hp?.value > 0)) return;
+    const stand = LAST_STANDS.find(s => s.has(actor.system) && !actor.getFlag(SYSTEM, s.flag));
+    if (!stand) return;
     foundry.utils.setProperty(change, "system.hp.value", 1);
-    foundry.utils.setProperty(change, `flags.${SYSTEM}.unbrokenUsed`, true);
-    options.wwnUnbroken = CLIENT;
+    foundry.utils.setProperty(change, `flags.${SYSTEM}.${stand.flag}`, true);
+    Object.assign(options, { wwnUnbroken: CLIENT, wwnStand: stand.flag });
   });
   Hooks.on("updateActor", (actor, change, options, userId) => {
     if (options.wwnUnbroken !== CLIENT || userId !== game.user.id) return;
-    postNotice({ actor, label: game.i18n.localize("WWN.Heroic.unbroken"), lines: [game.i18n.format("WWN.Heroic.unbrokenHp", { name: actor.name })] });
+    const stand = LAST_STANDS.find(s => s.flag === options.wwnStand);
+    postNotice({ actor, label: game.i18n.localize(stand.label), lines: [game.i18n.format(stand.line, { name: actor.name })] });
   });
 }
 
@@ -57,7 +63,6 @@ export async function heroicUnbroken(actor) {
   return postNotice({ actor, label: game.i18n.localize("WWN.Heroic.unbroken"), lines: [game.i18n.format("WWN.Heroic.unbrokenMagic", { name: actor.name })] });
 }
 
-export const heroicEnabled = () => game.settings.get(SYSTEM, "heroicClasses");
 export const legatesEnabled = () => game.settings.get(SYSTEM, "legates");
 
 /** Archetypes of a character's classes (warrior, expert, mage). */
@@ -89,7 +94,7 @@ export async function heroicFray(actor) {
     effects: { size: 0 },
     system: { damage: frayFormula(kind, level), save: "", onSave: "none", description: `<p>${game.i18n.localize(`WWN.Heroic.frayText.${kind}`)}</p>` }
   };
-  return postSpellCard(actor, pseudo, [game.i18n.localize("WWN.Heroic.frayLine")]);
+  return postSpellCard(actor, pseudo, [game.i18n.localize("WWN.Heroic.frayLine")], { noBonus: true });
 }
 
 /** Heroic Determination: once per scene, one System Strain heals 1d8 + level. */
@@ -170,7 +175,12 @@ async function pickWrit(actor) {
   const legate = actor.system.legate;
   const archetypes = archetypesOf(actor);
   const owned = actor.items.filter(i => i.type === "art").map(i => i.name);
-  const writs = (await gatherWrits()).filter(w => !owned.some(o => same(o, w.name)) && !LEGATE_FREE_WRITS.some(n => same(n, w.name)));
+  const auto = name => LEGATE_FREE_WRITS.some(n => same(n, name));
+  const picked = actor.items.filter(i => i.type === "art" && i.system.category && !auto(i.name)).map(i => i.system.category);
+  // A novice's last free pick must suit their class if the first didn't (p.359).
+  const last = legate.writPicks === 1 && picked.length === LEGATE_START_PICKS - 1;
+  const writs = (await gatherWrits()).filter(w => !owned.some(o => same(o, w.name)) && !auto(w.name)
+    && (!last || validNoviceWrits([...picked, w.system.category], archetypes)));
   if (!writs.length) {
     ui.notifications.warn(game.i18n.localize("WWN.Legate.noWrits"));
     return null;

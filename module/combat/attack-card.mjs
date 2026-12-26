@@ -2,19 +2,17 @@
  * Attack chat cards: roll once, resolve hit, miss and Shock per target, and
  * let the GM apply, halve, double or undo the damage from the card.
  */
-import { applyHp, resolveAttack, scaleDamage } from "../rules/attack.mjs";
+import { resolveAttack, scaleDamage, TOTAL_DEFENSE } from "../rules/attack.mjs";
 import { slayerHits } from "../rules/heroic.mjs";
 import { ruleTotal } from "../rules/effects.mjs";
 import { hideEnemyInfo } from "../secrecy.mjs";
 import { isLeadGM } from "../lead-window.mjs";
-import { luckyReady } from "../rules/foci.mjs";
+import { queueCard } from "./card-queue.mjs";
 import { postNotice } from "./check-card.mjs";
+import { harm, undoHarm } from "./damage.mjs";
 
 const SYSTEM = "wwn-auto";
 const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
-/** Status set by the Total Defense combat action. */
-export const TOTAL_DEFENSE = "wwn-total-defense";
-
 /**
  * Roll an attack and post its chat card.
  * @param {object} opts
@@ -29,6 +27,7 @@ export const TOTAL_DEFENSE = "wwn-total-defense";
  * @param {number} [opts.casterBonus]  extra damage and Shock against spellcasters
  * @param {number|null} [opts.autoHitHd] Slayer: targets with this many hit dice or fewer are always hit
  * @param {boolean} [opts.autoHit]      the attack can't miss (Assassin, Sniper's Eye)
+ * @param {boolean} [opts.swarm]        a Swarm Attack: only Total Defense stops its Shock, not AC, shields or foci (p.44)
  * @param {boolean} [opts.shockOnly]    no attack roll: only Shock lands (Whirlwind Assault)
  * @param {string|null} [opts.missDamage] damage dealt even on a miss (Unarmed Combatant 2)
  * @param {Token[]|null} [opts.targetTokens] targets other than the user's targeted tokens
@@ -36,7 +35,7 @@ export const TOTAL_DEFENSE = "wwn-total-defense";
 export async function rollAttack({
   actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true,
   shockAnyAC = false, note = "", noDamage = false, damageCap = null, casterBonus = 0, autoHitHd = null,
-  autoHit = false, shockOnly = false, missDamage = null, targetTokens = null
+  autoHit = false, swarm = false, shockOnly = false, missDamage = null, targetTokens = null
 }) {
   if (noDamage) casterBonus = 0;
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
@@ -46,13 +45,13 @@ export async function rollAttack({
   const damageTotal = damageCap === null ? dmgRoll.total : Math.min(dmgRoll.total, damageCap);
   if (noDamage) shock = null;
   const natural = hitRoll.dice[0]?.total ?? null;
-  if (shock && shockAnyAC) shock = { ...shock, ac: null };
+  if (shock && (shockAnyAC || swarm)) shock = { ...shock, ac: null };
   const round = combatRound();
   const shieldedThisRound = shieldsUsed(round);
   const targets = [...(targetTokens ?? game.user.targets)].map(token => {
-    const ac = token.actor?.system.ac ?? 10;
-    // Total Defense makes the target immune to Shock for the round.
-    const immune = token.actor?.statuses?.has(TOTAL_DEFENSE);
+    const ac = targetAC(token.actor);
+    // Total Defense makes the target immune to Shock for the round. Close Combatant always does in melee.
+    const immune = token.actor?.statuses?.has(TOTAL_DEFENSE) || (!swarm && !!token.actor?.system.foci?.["close-combatant"]);
     // Slayer (Heroic Warrior): always hits creatures with hit dice at or under the hero's level.
     const slayer = autoHitHd != null && token.actor?.type === "npc" && slayerHits(token.actor.system.hd, autoHitHd);
     const shockTaken = ruleTotal(token.actor?.system.rules, "shockTaken");
@@ -65,7 +64,7 @@ export async function rollAttack({
     });
     // A readied shield ignores the first Shock its bearer would take each round.
     let shielded = false;
-    if (result.shock && hasShield(token.actor) && !shieldedThisRound.has(token.document.uuid)) {
+    if (result.shock && !swarm && hasShield(token.actor) && !shieldedThisRound.has(token.document.uuid)) {
       shielded = true;
       shieldedThisRound.add(token.document.uuid);
       Object.assign(result, { damage: result.hit ? Math.max(0, damageTotal + (caster ? casterBonus : 0)) : 0, shock: false });
@@ -82,7 +81,7 @@ export async function rollAttack({
     img: item?.img ?? actor.img ?? "",
     hit: shockOnly ? null : { total: hitRoll.total, formula: hitRoll.formula, natural, sure: autoHit },
     damage: { total: damageTotal, formula: damageCap !== null && damageTotal < dmgRoll.total ? `${dmgRoll.formula} (max ${damageCap})` : dmgRoll.formula },
-    shock, shockBonus, melee, note, casterBonus, round,
+    shock, shockBonus, melee, note, casterBonus, round, swarm, shockOnly, missDamage: missRoll?.total ?? null,
     targets
   };
 
@@ -97,6 +96,12 @@ export async function rollAttack({
   /** Fired for every attack; the animation bridge listens to this. */
   Hooks.callAll("wwn.attack", { message, actor, item, ...data });
   return message;
+}
+
+/** A target's AC. A creature's stat line AC is typed in, so effects such as Total Defense add to it here. */
+function targetAC(actor) {
+  const ac = actor?.system.ac ?? 10;
+  return actor?.type === "npc" ? ac + (actor.system.bonuses?.ac ?? 0) : ac;
 }
 
 /** Whether a creature casts spells or uses a Mage class's arts. The GM can correct this on the card. */
@@ -118,16 +123,23 @@ function resolveAgain(data, target, hit, messageId = null) {
     bonus: caster, shockTaken: target.shockTaken ?? 0
   });
   let shielded = false;
-  if (result.shock) {
+  if (result.shock && !data.swarm) {
     const actor = target.actorUuid ? fromUuidSync(target.actorUuid) : null;
     shielded = !!target.shielded || (hasShield(actor) && !shieldsUsed(data.round, messageId).has(target.tokenUuid));
     if (shielded) Object.assign(result, { damage: result.hit ? Math.max(0, data.damage.total + caster) : 0, shock: false });
   }
-  return { ...result, shielded };
+  // Unarmed Combatant 2: a miss does its 1d6, and a hit doesn't.
+  const missHit = result.hit ? null : data.missDamage ?? null;
+  if (missHit) result.damage += missHit;
+  return { ...result, shielded, missHit };
 }
 
 /** Count a target as a spellcaster, or stop doing so, and work out its damage again. GM only. */
-async function toggleCaster(message, index) {
+function toggleCaster(message, index) {
+  return queueCard(message, () => switchCaster(message, index));
+}
+
+async function switchCaster(message, index) {
   if (!game.user.isGM) return;
   const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
   const target = data?.targets[index];
@@ -174,7 +186,7 @@ async function renderCard(data) {
     // Veteran's Luck (full Warriors, once per scene): turn the Warrior's miss into a hit,
     // or an enemy's hit on the Warrior into a miss.
     canLuck: !t.luckBy && ((!t.hit && attacker?.system?.fullWarrior)
-      || (t.hit && t.actorUuid && foundry.utils.fromUuidSync(t.actorUuid)?.system?.fullWarrior)),
+      || (t.hit && t.actorUuid && fromUuidSync(t.actorUuid)?.system?.fullWarrior)),
     outcome: t.hit ? "hit" : (t.shock ? "shock" : "miss"),
     outcomeLabel: game.i18n.localize(t.hit ? "WWN.Attack.hit" : (t.shock ? "WWN.Attack.shock" : "WWN.Attack.miss"))
   }));
@@ -186,7 +198,11 @@ async function renderCard(data) {
  * @param {ChatMessage} message
  * @param {Array<{index:number, multiplier?:number, undo?:boolean}>} changes
  */
-export async function applyAttackDamage(message, changes) {
+export function applyAttackDamage(message, changes) {
+  return queueCard(message, () => changeDamage(message, changes));
+}
+
+async function changeDamage(message, changes) {
   if (!game.user.isGM) return;
   const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
   if (!data) return;
@@ -197,33 +213,17 @@ export async function applyAttackDamage(message, changes) {
     if (!actor?.system.hp) continue;
     if (undo) {
       if (!target.applied) continue;
-      if (target.applied.lucky) {
-        // Undoing Lucky gives the week's luck back and lets the blow be applied after all.
-        await actor.unsetFlag(SYSTEM, "luckyUsed");
-        Object.assign(target, { applied: null, lucky: false, luckDeclined: true });
-        continue;
-      }
-      // Undo restores what was actually lost, so damage past 0 HP isn't healed back.
-      const lost = target.applied.lost ?? target.applied.amount;
-      await actor.update({ "system.hp.value": applyHp(actor.system.hp, -lost) });
+      await undoHarm(actor, target.applied);
+      // After Undo the blow may be applied for real, without Lucky stopping it again.
+      if (target.applied.lucky) Object.assign(target, { lucky: false, luckDeclined: true });
       target.applied = null;
     } else {
       if (target.applied) continue;
-      const amount = scaleDamage(target.damage, multiplier);
-      const before = actor.system.hp.value;
-      // Lucky: once a week a blow that would drop the character fails to connect.
-      const now = game.time?.worldTime ?? 0;
-      if (amount >= before && before > 0 && !target.luckDeclined && actor.type === "character"
-          && luckyReady(actor.system.foci, actor.getFlag(SYSTEM, "luckyUsed") ?? null, now)) {
-        await actor.setFlag(SYSTEM, "luckyUsed", now);
-        Object.assign(target, { applied: { amount: 0, multiplier, lost: 0, lucky: true }, lucky: true });
-        continue;
-      }
-      const after = applyHp(actor.system.hp, amount);
-      await actor.update({ "system.hp.value": after });
-      // Read HP back: Unbroken can stop it at 1, and Undo should give back only what was lost.
-      target.applied = { amount, multiplier, lost: before - (actor.system.hp.value ?? after) };
-      if (before > 0 && (actor.system.hp.value ?? after) <= 0) await whirlwindFollowUp(data.actorUuid);
+      const result = await harm(actor, scaleDamage(target.damage, multiplier), { luckDeclined: !!target.luckDeclined });
+      target.applied = { ...result, multiplier };
+      if (result.lucky) target.lucky = true;
+      // Whirlwind Assault's own Shock isn't a normal attack.
+      if (result.felled && !data.shockOnly) await whirlwindFollowUp(data.actorUuid);
     }
   }
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
@@ -246,7 +246,11 @@ async function whirlwindFollowUp(attackerUuid) {
  * Veteran's Luck on one target row: the attacking Warrior's miss becomes a hit,
  * or an enemy's hit on a Warrior becomes a miss. Once per scene per Warrior. GM only.
  */
-export async function veteransLuck(message, index) {
+export function veteransLuck(message, index) {
+  return queueCard(message, () => useLuck(message, index));
+}
+
+async function useLuck(message, index) {
   if (!game.user.isGM) return;
   const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
   const target = data?.targets[index];
@@ -263,14 +267,14 @@ export async function veteransLuck(message, index) {
   const reapply = target.applied ? target.applied.multiplier ?? 1 : null;
   if (target.applied) {
     const actor = await fromUuid(target.actorUuid);
-    const lost = target.applied.lost ?? target.applied.amount;
-    if (actor?.system.hp) await actor.update({ "system.hp.value": applyHp(actor.system.hp, -lost) });
+    if (actor?.system.hp) await undoHarm(actor, target.applied);
+    target.lucky = false;
     target.applied = null;
   }
   Object.assign(target, result, { luckBy: warrior.name });
   if (target.damage > 0 && (reapply !== null || game.settings.get(SYSTEM, "autoApplyDamage"))) {
     await message.update({ [`flags.${SYSTEM}.attack`]: data });
-    return applyAttackDamage(message, [{ index, multiplier: reapply ?? 1 }]);
+    return changeDamage(message, [{ index, multiplier: reapply ?? 1 }]);
   }
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
 }

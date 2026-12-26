@@ -5,7 +5,8 @@
  */
 import { postNotice } from "../combat/check-card.mjs";
 import { isLeadGM } from "../lead-window.mjs";
-import { hasRule, ruleTotal } from "../rules/effects.mjs";
+import { saveSucceeds } from "../rules/checks.mjs";
+import { ruleTotal } from "../rules/effects.mjs";
 import {
   MAGIC_LEVELS, MORE_STRAIN_RECOVERY, PHYSICIAN_DIFFICULTY, castsSlowly, savesMade, slowHealingOutcome
 } from "../rules/gritty.mjs";
@@ -22,10 +23,14 @@ export const magicLevel = () => on("magicLevel");
 /* ---------- System Strain ---------- */
 
 /** Strain a night's rest removes from someone. */
-export function restRecovery(actor) {
-  if (actor.system.frail && on("slowHealing")) return { recovery: 0 };
+export function restRecovery(actor, frail = actor.system.frail) {
+  // Frail characters lose none (p.48).
+  if (frail) return { recovery: 0 };
   return { recovery: (on("moreStrain") ? MORE_STRAIN_RECOVERY : 1) + ruleTotal(actor.system.rules, "restStrain") };
 }
+
+/** Nights of bed rest that end Frailty. With slow healing it may take a month, so the GM decides. */
+export const bedRestNights = () => (on("slowHealing") ? Infinity : 7);
 
 async function gainStrain(actor, amount = 1) {
   const { value, max } = actor.system.strain;
@@ -130,6 +135,12 @@ export async function rollMaiming(actor) {
     const [item] = await actor.createEmbeddedDocuments("Item", [injuryItem(drawn.text, drawn.flags.rules ?? [])]);
     card.itemId = item?.id ?? null;
   } else card.tended = true;
+  // Some results kill outright.
+  if (drawn.flags.deadly) {
+    await actor.toggleStatusEffect("mortallyWounded", { active: false });
+    await actor.toggleStatusEffect("dead", { active: true, overlay: true });
+    card.tended = true;
+  }
   return postInjury(actor, L("maim.title"), card, lines);
 }
 
@@ -160,7 +171,7 @@ async function recordTending(check) {
   }
   const target = patient.system.saves.physical;
   const roll = await new Roll("1d20 + @heal", { heal: Math.max(0, check.healLevel ?? 0) }).evaluate();
-  const saved = roll.total >= target;
+  const saved = saveSucceeds(roll.total, target, roll.dice[0]?.total);
   if (saved) {
     await removeItem(patient, card.itemId);
     card.itemId = null;
@@ -196,7 +207,7 @@ export async function beginCasting(actor, spell, message) {
   if (old.length) await actor.deleteEmbeddedDocuments("ActiveEffect", old);
   return actor.createEmbeddedDocuments("ActiveEffect", [{
     name: L("slow.effect", { spell: spell.name }), img: "icons/svg/clockwork.svg", origin: actor.uuid,
-    duration: { rounds: 1 }, flags: { [SYSTEM]: { expires: "nextTurn", casting: message.id } }
+    duration: { value: 1, units: "rounds" }, flags: { [SYSTEM]: { expires: "nextTurn", casting: message.id } }
   }]);
 }
 
@@ -260,6 +271,3 @@ export function registerGrittyRules() {
     html.querySelector(".wwn-card")?.append(button);
   });
 }
-
-/** Whether someone stabilizes on their own instead of dying. */
-export const stabilizesAlone = actor => hasRule(actor.system.rules, "autoStabilize");
