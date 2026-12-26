@@ -142,6 +142,7 @@ describe("travel", () => {
     dice.push(1);
     await travel.spendDay(party);
     expect(text()).toContain("Six wolves");
+    expect(text()).toContain("longest range");
   });
 
   it("camps: opens rations from packs, feeds everyone and rests them", async () => {
@@ -201,10 +202,24 @@ describe("travel", () => {
     dice.push(5, 6, 4); // no encounter, 2d6 = 6 (+2 meets 8), 1d6 = 4 (+2 -1)
     await travel.spendDay(party);
     expect(party.system.supplies.fresh).toEqual([{ units: 5, days: 3 }]);
-    expect(party.system.travel).toMatchObject({ used: 5, streak: 1, dayChecked: false });
+    expect(party.system.travel).toMatchObject({ used: 5, streak: 0, foraged: true, dayChecked: false });
     expect(text()).toContain("Ana leads");
     await travel.preserveForage(party);
     expect(party.system.supplies).toMatchObject({ food: 5, fresh: [] });
+  });
+
+  it("makes foraging harder once a day, not once a try", async () => {
+    const party = await setUp([hero("Ana")], { supplies: { food: 9 }, travel: { terrain: "lightForest", activity: "forageHalf" } });
+    dice.push(5, 2, 5, 2);
+    await travel.spendDay(party);
+    await travel.spendDay(party);
+    expect(party.system.travel).toMatchObject({ used: 10, streak: 0, foraged: true });
+    dice.push(5);
+    await travel.makeCamp(party);
+    expect(party.system.travel).toMatchObject({ streak: 1, foraged: false });
+    dice.push(5);
+    await travel.makeCamp(party);
+    expect(party.system.travel.streak).toBe(1);
   });
 
   it("passes downtime with everyone recovering", async () => {
@@ -227,6 +242,7 @@ describe("dungeon turns", () => {
     await takeTurns(6, "search");
     expect(dungeon().turn).toBe(4);
     expect(today()).toMatchObject({ hour: 8, minute: 40 });
+    expect(text()).toContain("feet away in a corridor");
     expect(dungeon().log).toHaveLength(4);
     await undoTurn();
     expect(dungeon().turn).toBe(3);

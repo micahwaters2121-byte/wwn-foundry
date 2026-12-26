@@ -13,6 +13,7 @@ import { advance, calendar, campSeconds, clockText, now, passNight, saveSetting,
 import { esc, F, L, postTimeCard } from "./chat.mjs";
 import { encounterCheck, regionById } from "./regions.mjs";
 import { weatherNow } from "./weather.mjs";
+import { bestPair } from "../ship/common.mjs";
 
 const RATIONS = /\brations?\b/i;
 const FIREWOOD = /\bfirewood\b/i;
@@ -57,7 +58,8 @@ async function checkDuring(party, hours, { night = false } = {}) {
     die: danger, actor: party,
     table: (night && region?.nightTable) || region?.dayTable || "",
     title: L(night ? "WWN.Encounter.night" : "WWN.Encounter.day"),
-    when: F("WWN.Encounter.after", { hours: at })
+    when: F("WWN.Encounter.after", { hours: at }),
+    outdoors: true
   });
   return hit ? at : null;
 }
@@ -86,6 +88,7 @@ export async function spendDay(party) {
     const miles = arrived ? togo : hours * mph;
     update["system.travel.miles"] = arrived ? t.distance : Math.round((t.miles + miles) * 100) / 100;
     update["system.travel.streak"] = 0;
+    update["system.travel.foraged"] = false;
     lines.push(F("WWN.Travel.moved", { miles: roundMiles(miles), hours: roundMiles(hours), terrain: terrain.toLowerCase() }));
     if (arrived) lines.push(F("WWN.Travel.arrived", { place: esc(t.destination) || L("WWN.Travel.destination").toLowerCase() }));
     else if (togo !== null) lines.push(F("WWN.Travel.togo", { miles: roundMiles(togo - miles), place: esc(t.destination) || L("WWN.Travel.destination").toLowerCase() }));
@@ -116,9 +119,9 @@ async function forage(party, fullDay) {
   if (!foragers.length) return ui.notifications.warn(L("WWN.Party.empty"));
 
   await checkDuring(party, length);
-  const bonus = a => surviveLevel(a) + (a.system.attributes?.wis?.mod ?? 0);
-  const lead = foragers.reduce((best, a) => (bonus(a) > bonus(best) ? a : best));
-  const roll = await new Roll("2d6 + @level + @mod", { level: surviveLevel(lead), mod: lead.system.attributes?.wis?.mod ?? 0 }).evaluate();
+  const [{ actor: lead, pair }] = foragers.map(actor => ({ actor, pair: bestPair(actor, ["wis"], ["Survive"]) }))
+    .sort((a, b) => b.pair.bonus - a.pair.bonus || b.pair.dice.localeCompare(a.pair.dice));
+  const roll = await new Roll(`${pair.dice} + @bonus`, { bonus: pair.bonus }).evaluate();
   const rolls = [roll];
   const lines = [F("WWN.Travel.forageRoll", { name: esc(lead.name), total: roll.total, difficulty })];
   const supplies = party.system.toObject().supplies;
@@ -134,7 +137,7 @@ async function forage(party, fullDay) {
   await party.update({
     "system.supplies": supplies,
     "system.travel.used": t.used + length,
-    "system.travel.streak": t.streak + 1,
+    "system.travel.foraged": true,
     // A full day's foraging replaces the day's travel check.
     ...(fullDay ? { "system.travel.dayChecked": true } : {})
   });
@@ -205,7 +208,7 @@ export async function fillWaterskins(party) {
  * Apply nights of good rest to characters and tell the rest of the system.
  * @returns {Promise<string[]>} a line per character who recovered something
  */
-export async function restCharacters(actors, nights = 1) {
+async function restCharacters(actors, nights = 1) {
   const lines = [];
   for (const actor of actors.filter(a => a.type === "character")) {
     const before = { hp: actor.system.hp.value, strain: actor.system.strain.value };
@@ -217,6 +220,9 @@ export async function restCharacters(actors, nights = 1) {
   }
   return lines;
 }
+
+/** Each day of foraging makes the next one in the same hex harder. */
+const nextDay = t => (t.foraged ? { "system.travel.streak": t.streak + 1, "system.travel.foraged": false } : {});
 
 /** Make camp: the night's check, a day's supplies, privation, rest, and on to morning. */
 export async function makeCamp(party) {
@@ -273,7 +279,7 @@ export async function makeCamp(party) {
 
   await party.update({
     "system.supplies": result.supplies, "system.members": members,
-    "system.travel.used": 0, "system.travel.dayChecked": false, "system.travel.nightChecked": false
+    "system.travel.used": 0, "system.travel.dayChecked": false, "system.travel.nightChecked": false, ...nextDay(t)
   });
   await advance(campSeconds(now(), { resumed }), { reason: "camp" });
   await saveSetting("lastRest", now());
@@ -288,6 +294,7 @@ export async function makeCamp(party) {
  */
 export async function restForNight(party) {
   if (!(await passNight())) return ui.notifications.warn(L("WWN.Rest.alreadyRested"));
+  if (party.system.travel.foraged) await party.update(nextDay(party.system.travel));
   const characters = party.system.people.map(p => p.actor).filter(a => a.type === "character");
   const players = characters.filter(a => a.hasPlayerOwner);
   const lines = await restCharacters(players);
@@ -299,7 +306,7 @@ export async function restForNight(party) {
 }
 
 /** Strain past the maximum forces a Physical save to survive until dawn. */
-async function addStrain(actor, amount, lines) {
+export async function addStrain(actor, amount, lines) {
   const { value, max } = actor.system.strain;
   await actor.update({ "system.strain.value": Math.min(max, value + amount) });
   if (value + amount > max) {
@@ -315,7 +322,7 @@ export async function downtime(party, days, { rest = true } = {}) {
   const lines = [F("WWN.Downtime.passed", { days })];
   if (party) {
     await party.update({
-      "system.travel.used": 0, "system.travel.dayChecked": false, "system.travel.nightChecked": false, "system.travel.streak": 0,
+      "system.travel.used": 0, "system.travel.dayChecked": false, "system.travel.nightChecked": false, "system.travel.streak": 0, "system.travel.foraged": false,
       ...(rest ? { "system.members": party.system.toObject().members.map(m => ({ ...m, food: 0, water: 0 })) } : {})
     });
     if (rest) lines.push(...await restCharacters(party.system.people.map(p => p.actor), days));
