@@ -76,6 +76,11 @@
           {{#if upkeep.unpaid}}<p class="builder-error">{{localize "WWN.Faction.turn.unpaid" amount=upkeep.unpaid}}</p>{{/if}}
           <div class="choice-row"><button type="button" class="primary" data-action="collect"><i class="fa-solid fa-coins"></i> {{localize "WWN.Faction.turn.collect"}}</button></div>
         {{/if}}
+        {{#if upkeep.deserters.length}}
+          <p class="builder-error">{{localize "WWN.Faction.turn.deserters"}}</p>
+          <ol class="pick-list">{{#each upkeep.deserters}}<li><span class="name">{{name}}</span>
+            <button type="button" data-action="desert" data-id="{{id}}">{{localize "WWN.Faction.turn.desert"}}</button></li>{{/each}}</ol>
+        {{/if}}
         {{#if upkeep.losable.length}}
           <p class="builder-error">{{localize "WWN.Faction.turn.mustLose" count=upkeep.mustLose}}</p>
           <ol class="pick-list">{{#each upkeep.losable}}<li><span class="name">{{name}}</span><span class="source">{{localize category}}</span>
@@ -140,6 +145,8 @@
           {{else}}
           <div class="choice-row">
             <label>{{localize "WWN.Faction.location"}} <select name="buyLocation">{{#each action.bases}}<option value="{{this}}">{{this}}</option>{{/each}}</select></label>
+            <label data-tooltip="{{localize 'WWN.Faction.turn.termsHint'}}">{{localize "WWN.Faction.turn.adjust"}} <input type="number" data-choice="adjust" value="{{action.adjust}}" step="1"></label>
+            <label data-tooltip="{{localize 'WWN.Faction.turn.termsHint'}}">{{localize "WWN.Faction.turn.magicAs"}} <select data-choice="magicAs">{{selectOptions action.magicRatings selected=action.magicAs localize=true}}</select></label>
             <input type="search" data-choice="assetSearch" value="{{action.assetSearch}}" placeholder="{{localize 'WWN.Search'}}">
           </div>
           <ol class="pick-list catalogue">{{#each action.catalogue}}<li class="{{#unless ok}}dim{{/unless}}"><span class="name">{{name}}</span>
@@ -172,7 +179,7 @@
           </div>
           <div class="choice-row">
             <button type="button" class="{{#if goal.reached}}primary{{/if}}" data-action="goalDone">{{localize "WWN.Faction.turn.goalDone" xp=sys.goal.difficulty}}</button>
-            <button type="button" data-action="goalDrop" data-tooltip="{{localize 'WWN.Faction.turn.goalDropHint'}}">{{localize "WWN.Faction.turn.goalDrop"}}</button>
+            <button type="button" data-action="goalDrop" data-tooltip="{{localize (ifThen sys.goal.freeDrop 'WWN.Faction.turn.goalDropFree' 'WWN.Faction.turn.goalDropHint')}}">{{localize "WWN.Faction.turn.goalDrop"}}</button>
           </div>
         {{else if goal.goals.length}}
           <div class="choice-row"><label>{{localize "WWN.Faction.turn.newGoal"}} <select name="newGoal">{{#each goal.goals}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select></label>

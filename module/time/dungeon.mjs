@@ -15,7 +15,7 @@ export const updateDungeon = change => saveSetting("dungeon", { ...dungeon(), ..
 export const turnsUntilCheck = (d = dungeon()) => turnsToCheck(d.turn, Number(d.interval));
 
 export const enterSite = () => updateDungeon({ active: true, turn: 0, log: [] });
-export const leaveSite = () => updateDungeon({ active: false });
+const leaveSite = () => updateDungeon({ active: false });
 
 /** Characters the tracker shows: the party, or every player character without one. */
 export function explorers() {

@@ -79,7 +79,11 @@ async function forge(content, category, grade, curses) {
     abilities.push(await fromUuid(choices.splice(Math.floor(Math.random() * choices.length), 1)[0].uuid));
   }
   if (category === "weapon") data.system.magicBonus = bonus;
-  if (category === "armor") data.system.ac += bonus;
+  if (category === "armor") {
+    data.system.ac += bonus;
+    // Magic armor is masterwork, so it weighs a point less.
+    data.system.encumbrance = Math.max(0, (data.system.encumbrance ?? 0) - 1);
+  }
   // "Sword, Long" reads better as "Long Sword" once abilities go in front.
   const plain = data.name.replace(/^([^,]+), ([^,]+)$/, "$2 $1");
   const suffix = bonus ? ` +${bonus}` : "";
@@ -174,9 +178,8 @@ export async function placeTreasure(name, { coin, rows }) {
     if (made) return { pile: true, actor: null };
   }
   const folder = await ensureFolder("Actor", game.i18n.localize("WWN.GM.folder.treasure"));
-  // A character, because creatures have nowhere to keep coins.
   const actor = await CONFIG.Actor.documentClass.create({
-    name, type: "character", img: "icons/svg/chest.svg", folder: folder.id, items, system: { currency },
+    name, type: "npc", img: "icons/svg/chest.svg", folder: folder.id, items, system: { currency },
     prototypeToken: { disposition: CONST.TOKEN_DISPOSITIONS.NEUTRAL, sight: { enabled: false } }
   });
   return { pile: false, actor };

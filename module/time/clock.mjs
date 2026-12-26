@@ -36,7 +36,7 @@ export const format = (time = now()) => {
 };
 
 /** Seconds in a span such as { days: 2, hours: 3 }, or a plain number of seconds. */
-export function toSeconds(span) {
+function toSeconds(span) {
   if (typeof span === "number") return Math.round(span);
   const { days = 0, hours = 0, minutes = 0, seconds = 0 } = span ?? {};
   return Math.round(days * dayLength(calendar()) + hours * HOUR + minutes * MINUTE + seconds);
@@ -66,7 +66,7 @@ export async function setDate(date) {
 const untilMorning = time => secondsUntilHour(calendar(), time, Math.min(WAKE_HOUR, calendar().hoursPerDay - 1));
 
 /** Seconds a night's rest takes: until morning, or eight hours for a late night or a rest by day. */
-export function restSeconds(time = now()) {
+function restSeconds(time = now()) {
   const wait = untilMorning(time);
   return wait > 14 * HOUR ? REST_HOURS * HOUR : Math.max(REST_HOURS * HOUR, wait);
 }
@@ -130,7 +130,7 @@ function installCalendar() {
 }
 
 /** Redraw everything that shows the date. */
-export function refreshTime() {
+function refreshTime() {
   Hooks.callAll("wwn.timeRefresh");
 }
 

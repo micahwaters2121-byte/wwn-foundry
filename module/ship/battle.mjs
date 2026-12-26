@@ -231,6 +231,8 @@ export async function endBattle(ship) {
 export async function boardingFight(ship, { distracted = 0 } = {}) {
   const foe = foeOf(ship);
   if (!foe) return { error: L("WWN.Ship.warn.noFoe") };
+  if (!ship.system.battle.active || !ship.system.battle.acting) return { error: L("WWN.Ship.warn.notTurn") };
+  if (!ship.system.battle.boarding) return { error: L("WWN.Ship.warn.notBoarding") };
   if (ship.system.battle.fought) return { error: L("WWN.Ship.warn.fought") };
   const rolls = [];
   const lines = [];
@@ -259,6 +261,8 @@ export async function boardingFight(ship, { distracted = 0 } = {}) {
   const result = boardingLosses(a, b);
   lines.push(result.winner ? F("WWN.Ship.log.boardingWon", { ship: esc((result.winner === "a" ? ship : foe).name) }) : L("WWN.Ship.log.boardingTie"));
   await ship.update(battle({ fought: true, won: ship.system.battle.won || result.winner === "a" }));
+  // Defenders who throw the boarders back may cut the grapples too.
+  if (result.winner === "b") await foe.update(battle({ won: true }));
   for (const [s, key] of [[ship, "a"], [foe, "b"]]) {
     lines.push(...(await harmShip(s, { crew: result[key] })).lines);
     if (result.winner && result.winner !== key) lines.push(...await moraleOnce(s, "lostFight"));

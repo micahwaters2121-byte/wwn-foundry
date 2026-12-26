@@ -42,7 +42,9 @@ export class PartyData extends foundry.abstract.TypeDataModel {
         distance: num(0, { min: 0 }),
         miles: num(0, { min: 0 }),
         scouted: num(0, { min: 0 }),
+        // Days running spent foraging here, and whether today is one.
         streak: int(0, { min: 0 }),
+        foraged: new BooleanField({ initial: false }),
         // Progress through the current day and night.
         used: num(0, { min: 0 }),
         dayChecked: new BooleanField({ initial: false }),

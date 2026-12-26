@@ -6,7 +6,7 @@ import { copyData, escapeHtml } from "../gm/content.mjs";
 import { gmOnly } from "../secrecy.mjs";
 import {
   FACTION_STATS, assetPurchase, attackerWins, automaticWinner, checkDice, checkFormula, damageAsset,
-  destroyMetric, factionRepair, goalProgress, repairStep, saleValue, salvageValue, samePlace
+  destroyMetric, factionRepair, goalProgress, repairStep, rerollCounter, saleValue, salvageValue, samePlace
 } from "../rules/factions.mjs";
 
 const L = (key, data) => (data ? game.i18n.format(`WWN.Faction.${key}`, data) : game.i18n.localize(`WWN.Faction.${key}`));
@@ -41,6 +41,13 @@ export async function countGoal(faction, metric, amount = 1) {
   const goal = faction.system.goal;
   const progress = goalProgress(goal, metric, amount);
   if (progress !== goal.progress) await faction.update({ "system.goal.progress": progress });
+}
+
+/** Count a base that stands. Planting it against a rival's challenge makes the goal harder. */
+export async function countBase(faction, { contested = false } = {}) {
+  const { metric, difficulty, progress, target } = faction.system.goal;
+  await countGoal(faction, "plantBase");
+  if (contested && metric === "plantBase" && progress < target) await faction.update({ "system.goal.difficulty": difficulty + 1 });
 }
 
 /**
@@ -121,7 +128,7 @@ async function rollAmount(formula) {
 export async function attackAsset(asset, target, { mods = {}, reroll = false } = {}) {
   const attacker = asset.parent;
   const defender = target.parent;
-  const { stat, against, damage, special } = asset.system.attack;
+  const { stat, against, damage, special, noCounter } = asset.system.attack;
   const check = () => opposed(attacker, stat, defender, against, {
     location: asset.system.location || target.system.location, magic: asset.system.magic, mods, attacking: true
   });
@@ -156,8 +163,9 @@ export async function attackAsset(asset, target, { mods = {}, reroll = false } =
     lines.push(L("log.miss"));
     countered = true;
   }
-  if (countered) {
-    const roll = await rollAmount(counterFormula || (rerolled ? "1d6" : ""));
+  if (countered && noCounter) lines.push(L("log.immune", { asset: asset.name }));
+  else if (countered) {
+    const roll = await rollAmount(rerolled ? rerollCounter(counterFormula) : counterFormula);
     if (roll) {
       rolls.push(roll);
       lines.push(L("log.counter", { target: targetName }), ...await harmAsset(asset, roll.total, defender));
@@ -189,11 +197,15 @@ export async function repairFaction(faction) {
   return L("log.repair", { asset: faction.name, amount: hp - before, cost: 1 });
 }
 
-/** Buy an asset from the catalogue and place it at one of the faction's bases. */
-export async function buyAsset(faction, uuid, location) {
+/**
+ * Buy an asset from the catalogue and place it at one of the faction's bases.
+ * @param {{adjust?:number, magic?:string}} [terms]  a changed price or Magic rating from other assets
+ */
+export async function buyAsset(faction, uuid, location, { adjust = 0, magic = "" } = {}) {
   const data = await copyData(uuid);
   if (!data) return null;
-  const offer = assetPurchase(data.system, factionView(faction));
+  const view = factionView(faction);
+  const offer = assetPurchase(data.system, { ...view, magic: magic || view.magic }, { adjust });
   if (!offer.ok) return null;
   foundry.utils.mergeObject(data.system, {
     location,
@@ -206,12 +218,26 @@ export async function buyAsset(faction, uuid, location) {
 }
 
 export async function sellAsset(asset) {
+  if (asset.system.unsellable) return null;
   const faction = asset.parent;
   const gain = saleValue(assetView(asset));
   const name = asset.name;
   await asset.delete();
   if (gain) await faction.update({ "system.treasure": faction.system.treasure + gain });
   return L("log.sell", { asset: name, amount: gain });
+}
+
+/** Troops left unpaid roll 1d6: gone on 1-3, out of the faction's hands on 4-6. */
+export async function rollDesertion(asset) {
+  const faction = asset.parent;
+  const { name } = asset;
+  const roll = await new Roll("1d6").evaluate();
+  const lost = roll.total <= 3;
+  if (lost) await asset.delete();
+  else await asset.update({ "system.disabled": true });
+  const line = L(lost ? "log.deserted" : "log.rogue", { asset: name, roll: roll.total });
+  await postFactionCard(faction.name, [line], [roll]);
+  return line;
 }
 
 /** Hide an asset for 2 Treasure. */
@@ -255,7 +281,7 @@ export async function expandInfluence(faction, location, hp, rivals) {
     if (!result.won) contests.push(rival.id);
     lines.push(L(result.won ? "log.unopposed" : "log.contested", { faction: rival.name }));
   }
-  if (!contests.length) await countGoal(faction, "plantBase");
+  if (!contests.length) await countBase(faction);
   await postFactionCard(faction.name, lines, rolls);
   return { lines, baseId: base.id, contests };
 }
@@ -274,12 +300,12 @@ export async function adoptGoal(faction, uuid) {
   await faction.update({ "system.goal": {
     name: goal.name, description: goal.system.description, metric: goal.system.metric, progress: 0,
     difficulty: await goalNumber(goal.system.difficulty, faction, 0),
-    target: await goalNumber(goal.system.target, faction, 1)
+    target: await goalNumber(goal.system.target, faction, 1), freeDrop: !!goal.system.freeDrop
   } });
   return L("log.newGoal", { goal: goal.name });
 }
 
-const NO_GOAL = { name: "", description: "", metric: "manual", progress: 0, difficulty: 1, target: 1 };
+const NO_GOAL = { name: "", description: "", metric: "manual", progress: 0, difficulty: 1, target: 1, freeDrop: false };
 
 export async function completeGoal(faction) {
   const { name, difficulty } = faction.system.goal;
@@ -288,7 +314,7 @@ export async function completeGoal(faction) {
 }
 
 export async function abandonGoal(faction) {
-  const { name } = faction.system.goal;
-  await faction.update({ "system.goal": NO_GOAL, "system.paralysed": true });
+  const { name, freeDrop } = faction.system.goal;
+  await faction.update({ "system.goal": NO_GOAL, ...(freeDrop ? {} : { "system.paralysed": true }) });
   return L("log.goalDropped", { goal: name });
 }

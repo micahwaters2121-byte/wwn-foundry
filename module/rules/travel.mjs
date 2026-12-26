@@ -30,6 +30,7 @@ export const FORAGE_SPOILS = 3;
 /** Encumbrance carried, and the food and fodder a day costs. */
 export const CARRIERS = {
   horse: { load: 20, size: "large" },
+  riddenHorse: { load: 5, size: "large" },
   packHorse: { load: 30, size: "large" },
   mule: { load: 15, size: "small" },
   porter: { load: 12, size: "person" },

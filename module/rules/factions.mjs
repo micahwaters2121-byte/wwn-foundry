@@ -64,10 +64,24 @@ export function payUpkeep(treasure, due) {
   return { treasure: left - excessPaid, unpaidUpkeep: due.upkeep - upkeepPaid, lostExcess: due.excess - excessPaid };
 }
 
-/** Price and requirements for buying an asset. Reasons: rating, magic, treasure. */
-export function assetPurchase(asset, faction) {
+/** The assets whose upkeep goes unpaid with this much Treasure. The dearest are paid first. */
+export function unpaidAssets(treasure, assets) {
+  let left = treasure;
+  return assets.filter(a => a.upkeep > 0).sort((a, b) => b.upkeep - a.upkeep).filter(a => {
+    if (a.upkeep > left) return true;
+    left -= a.upkeep;
+    return false;
+  });
+}
+
+/**
+ * Price and requirements for buying an asset. Reasons: rating, magic, treasure.
+ * adjust is what other assets add to the price, or take off it.
+ */
+export function assetPurchase(asset, faction, { adjust = 0 } = {}) {
   const traits = new Set(faction.traits ?? []);
-  const cost = traits.has("cheapAssets") && asset.cost <= 5 ? Math.max(1, asset.cost - 1) : asset.cost;
+  const listed = traits.has("cheapAssets") && asset.cost <= 5 ? Math.max(1, asset.cost - 1) : asset.cost;
+  const cost = Math.max(0, listed + adjust);
   const rating = faction[asset.category] ?? 0;
   const over = asset.rating > rating;
   const canOverreach = traits.has("overreach") && asset.rating <= rating + 2 && (faction.overreached ?? 0) < 2;
@@ -124,6 +138,17 @@ export function damageAsset(asset, damage, { baseSurvives = false } = {}) {
   let survived = false;
   if (hp === 0 && isBase && baseSurvives) { hp = 1; survived = true; }
   return { hp, dealt, destroyed: hp === 0, survived, factionDamage: isBase ? dealt : 0 };
+}
+
+/** Average of a formula of dice and whole numbers, such as "1d4 - 1". */
+function averageRoll(formula) {
+  return [...String(formula).replace(/\s/g, "").matchAll(/([+-]?)(\d+)(?:d(\d+))?/g)]
+    .reduce((sum, [, sign, n, sides]) => sum + (sign === "-" ? -1 : 1) * n * (sides ? (Number(sides) + 1) / 2 : 1), 0);
+}
+
+/** The counterattack suffered for a rerolled attack: the target's own, but never less than 1d6. */
+export function rerollCounter(counter) {
+  return averageRoll(counter) < 3.5 ? "1d6" : counter;
 }
 
 /** Repairing one asset: hit points healed per step, and what the nth repair this turn costs. */

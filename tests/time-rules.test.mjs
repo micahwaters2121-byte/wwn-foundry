@@ -108,6 +108,10 @@ describe("weather", () => {
 });
 
 describe("travel", () => {
+  it("counts a ridden horse as a light carrier that still eats", () => {
+    expect(carryingCapacity({ riddenHorse: 2, mule: 1 })).toBe(10 + carryingCapacity({ mule: 1 }));
+    expect(dailyNeeds({ people: 1, carriers: { riddenHorse: 1 }, grazing: false })).toEqual(dailyNeeds({ people: 1, carriers: { horse: 1 }, grazing: false }));
+  });
   it("applies road, foul weather and snow to pace", () => {
     expect(pace({ terrain: "plains" })).toBe(3);
     expect(pace({ terrain: "plains", road: true, foul: true })).toBe(3);

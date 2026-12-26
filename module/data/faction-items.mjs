@@ -26,7 +26,9 @@ export class AssetData extends FactionItemData {
       cost: int(1, { min: 0 }),
       hp: pool(1, 1),
       magic: choice(labels("magicRating", MAGIC_RATINGS), "none"),
-      attack: new SchemaField({ stat: optionalStat(), against: optionalStat(), damage: str(), special: flag() }),
+      attack: new SchemaField({ stat: optionalStat(), against: optionalStat(), damage: str(), special: flag(),
+        // A failed attack draws no counterattack.
+        noCounter: flag() }),
       counter: str(),
       upkeep: int(0, { min: 0 }),
       income: int(0, { min: 0 }),
@@ -39,6 +41,7 @@ export class AssetData extends FactionItemData {
       // The base at the faction's headquarters.
       primary: flag(),
       disabled: flag(),
+      unsellable: flag(),
       location: str()
     };
   }
@@ -61,7 +64,9 @@ export class FactionGoalData extends FactionItemData {
       ...super.defineSchema(),
       metric: choice(labels("metric", GOAL_METRICS), "manual"),
       difficulty: str("1"),
-      target: str("1")
+      target: str("1"),
+      // Giving it up costs the faction nothing.
+      freeDrop: flag()
     };
   }
 }

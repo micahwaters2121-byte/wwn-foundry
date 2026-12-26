@@ -5,12 +5,12 @@
  */
 import {
   assetPurchase, attributeCost, expansionSites, factionRepair, factionUpkeep, payUpkeep, repairStep, saleValue,
-  samePlace, turnOrder, FACTION_STATS
+  samePlace, turnOrder, unpaidAssets, FACTION_STATS, MAGIC_RATINGS
 } from "../rules/factions.mjs";
 import { ensureFolder, escapeHtml, gatherType } from "../gm/content.mjs";
 import {
-  abandonGoal, adoptGoal, assetsOf, attackAsset, buyAsset, completeGoal, countGoal, expandInfluence,
-  factionView, hideAsset, postFactionCard, repairAsset, repairFaction, rivalBaseAt, sellAsset
+  abandonGoal, adoptGoal, assetsOf, attackAsset, buyAsset, completeGoal, countBase, countGoal, expandInfluence,
+  factionView, hideAsset, postFactionCard, repairAsset, repairFaction, rivalBaseAt, rollDesertion, sellAsset
 } from "./ops.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -25,7 +25,7 @@ const L = (key, data) => (data ? game.i18n.format(`WWN.Faction.${key}`, data) : 
 /** What a faction has done so far this turn. */
 const freshProgress = () => ({
   collected: false, action: null, freeExpand: false, attacked: [], used: [], repairs: {},
-  factionRepaired: false, created: false, didAttack: false, rerolled: false, contests: []
+  factionRepaired: false, created: false, didAttack: false, rerolled: false, contests: [], unpaid: [], peaceCounted: false
 });
 
 export function registerFactionTurnSetting() {
@@ -36,6 +36,38 @@ export function registerFactionTurnSetting() {
 
 export const factionTurnState = () => foundry.utils.deepClone(game.settings.get(SYSTEM, "factionTurn"));
 
+/** Log lines of a faction. Lines from before ids were kept go by name. */
+const linesOf = (log, { id, name }) => log.filter(l => (l.id ? l.id === id : l.faction === name));
+
+let queue = Promise.resolve();
+let working = false;
+/** Run one change at a time, each starting from the turn as it was last saved. */
+function run(app, task) {
+  const next = queue.then(async () => {
+    working = true;
+    app._turn = factionTurnState();
+    try {
+      return await task();
+    } finally {
+      working = false;
+    }
+  });
+  queue = next.catch(() => {});
+  return next;
+}
+
+let clicked = false;
+/** A button that changes something: clicks while another is at work are dropped. */
+const once = handler => async function(event, target) {
+  if (clicked) return;
+  clicked = true;
+  try {
+    await run(this, () => handler.call(this, event, target));
+  } finally {
+    clicked = false;
+  }
+};
+
 export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "wwn-faction-turn",
@@ -43,30 +75,31 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 860, height: 720 },
     window: { title: "WWN.Faction.turn.title", icon: "fa-solid fa-chess-rook", resizable: true },
     actions: {
-      startTurn: FactionTurnApp.#onStart,
-      cancelTurn: FactionTurnApp.#onCancel,
-      moveUp: FactionTurnApp.#onMoveUp,
-      goStep: FactionTurnApp.#onGoStep,
-      nextStep: FactionTurnApp.#onNext,
-      collect: FactionTurnApp.#onCollect,
-      loseAsset: FactionTurnApp.#onLoseAsset,
-      useAbility: FactionTurnApp.#onUseAbility,
-      toggleStealth: FactionTurnApp.#onToggleStealth,
-      treasure: FactionTurnApp.#onTreasure,
-      pickAction: FactionTurnApp.#onPickAction,
-      attack: FactionTurnApp.#onAttack,
-      contestAttack: FactionTurnApp.#onContestAttack,
-      contestPass: FactionTurnApp.#onContestPass,
-      repair: FactionTurnApp.#onRepair,
-      repairFaction: FactionTurnApp.#onRepairFaction,
-      expand: FactionTurnApp.#onExpand,
-      buy: FactionTurnApp.#onBuy,
-      hide: FactionTurnApp.#onHide,
-      sell: FactionTurnApp.#onSell,
-      goalDone: FactionTurnApp.#onGoalDone,
-      goalDrop: FactionTurnApp.#onGoalDrop,
-      goalAdopt: FactionTurnApp.#onGoalAdopt,
-      raise: FactionTurnApp.#onRaise,
+      startTurn: once(FactionTurnApp.#onStart),
+      cancelTurn: once(FactionTurnApp.#onCancel),
+      moveUp: once(FactionTurnApp.#onMoveUp),
+      goStep: once(FactionTurnApp.#onGoStep),
+      nextStep: once(FactionTurnApp.#onNext),
+      collect: once(FactionTurnApp.#onCollect),
+      desert: once(FactionTurnApp.#onDesert),
+      loseAsset: once(FactionTurnApp.#onLoseAsset),
+      useAbility: once(FactionTurnApp.#onUseAbility),
+      toggleStealth: once(FactionTurnApp.#onToggleStealth),
+      treasure: once(FactionTurnApp.#onTreasure),
+      pickAction: once(FactionTurnApp.#onPickAction),
+      attack: once(FactionTurnApp.#onAttack),
+      contestAttack: once(FactionTurnApp.#onContestAttack),
+      contestPass: once(FactionTurnApp.#onContestPass),
+      repair: once(FactionTurnApp.#onRepair),
+      repairFaction: once(FactionTurnApp.#onRepairFaction),
+      expand: once(FactionTurnApp.#onExpand),
+      buy: once(FactionTurnApp.#onBuy),
+      hide: once(FactionTurnApp.#onHide),
+      sell: once(FactionTurnApp.#onSell),
+      goalDone: once(FactionTurnApp.#onGoalDone),
+      goalDrop: once(FactionTurnApp.#onGoalDrop),
+      goalAdopt: once(FactionTurnApp.#onGoalAdopt),
+      raise: once(FactionTurnApp.#onRaise),
       openSheet: FactionTurnApp.#onOpenSheet
     }
   };
@@ -89,16 +122,15 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async save(changes = {}) {
     Object.assign(this._turn, changes);
     await game.settings.set(SYSTEM, "factionTurn", this._turn);
-    this.render();
+    await this.render();
   }
 
-  log(lines) {
-    const name = this.faction?.name ?? "";
-    for (const text of [lines].flat().filter(Boolean)) this._turn.log.push({ faction: name, text });
+  log(lines, faction = this.faction) {
+    for (const text of [lines].flat().filter(Boolean)) this._turn.log.push({ id: faction?.id ?? "", faction: faction?.name ?? "", text });
   }
 
   async _prepareContext() {
-    this._turn ??= factionTurnState();
+    if (!working || !this._turn) this._turn = factionTurnState();
     const turn = this._turn;
     if (!turn.active) {
       return {
@@ -113,7 +145,7 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
         ...o, name: game.actors.get(o.id)?.name ?? L("turn.gone"), img: game.actors.get(o.id)?.img,
         current: i === turn.index, done: i < turn.index, canRise: i > turn.index + 1
       })),
-      log: turn.log.filter(l => l.faction === faction?.name).slice(-8)
+      log: faction ? linesOf(turn.log, faction).slice(-8) : []
     };
     if (!faction) return { ...base, missing: true };
     const progress = turn.progress;
@@ -139,11 +171,16 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
       upkeepAssets: assetsOf(faction).filter(a => a.system.upkeep > 0).map(a => ({ name: a.name, upkeep: a.system.upkeep })),
       // Shown once collected: assets over the limit that couldn't be paid for.
       mustLose: progress.mustLose ?? 0,
-      losable: (progress.mustLose ?? 0) > 0
-        ? assetsOf(faction).filter(a => FACTION_STATS.includes(a.system.category) && s.assetCounts[a.system.category] > s[a.system.category])
-          .map(a => ({ id: a.id, name: a.name, category: `WWN.Faction.category.${a.system.category}` }))
-        : []
+      losable: this._losable(faction, progress).map(a => ({ id: a.id, name: a.name, category: `WWN.Faction.category.${a.system.category}` })),
+      deserters: assetsOf(faction).filter(a => progress.unpaid?.includes(a.id)).map(a => ({ id: a.id, name: a.name }))
     };
+  }
+
+  /** Assets to choose from while there are excess ones that couldn't be paid for. */
+  _losable(faction, progress) {
+    if (!(progress.mustLose > 0)) return [];
+    const s = faction.system;
+    return assetsOf(faction).filter(a => FACTION_STATS.includes(a.system.category) && s.assetCounts[a.system.category] > s[a.system.category]);
   }
 
   async _abilitiesContext(faction, progress) {
@@ -201,8 +238,13 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
       context.created = progress.created;
       const query = (this.picks.assetSearch ?? "").toLowerCase();
       context.assetSearch = this.picks.assetSearch ?? "";
+      const terms = this._terms();
+      Object.assign(context, {
+        adjust: terms.adjust, magicAs: terms.magic || view.magic,
+        magicRatings: Object.fromEntries(MAGIC_RATINGS.map(m => [m, `WWN.Faction.magicRating.${m}`]))
+      });
       context.catalogue = this._catalogue.filter(a => a.system.category !== "base" && a.name.toLowerCase().includes(query)).map(a => {
-        const offer = assetPurchase(a.system, view);
+        const offer = assetPurchase(a.system, { ...view, magic: context.magicAs }, terms);
         return {
           uuid: a.uuid, name: a.name, ...offer, magic: `WWN.Faction.magicRating.${a.system.magic}`, needsMagic: a.system.magic !== "none",
           rating: a.system.rating, category: `WWN.Faction.category.${a.system.category}`, hp: a.system.hp?.max,
@@ -218,11 +260,16 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
         .map(a => ({ ...a, can: !a.blocked && view.treasure >= 2 }));
     }
     if (chosen === "sell") {
-      context.assets = assets.filter(a => a.system.category !== "base").map(a => ({
+      context.assets = assets.filter(a => a.system.category !== "base" && !a.system.unsellable).map(a => ({
         id: a.id, name: a.name, value: saleValue({ cost: a.system.cost, hp: a.system.hp.value, maxHp: a.system.hp.max })
       }));
     }
     return context;
+  }
+
+  /** What other assets do to this purchase, as the GM set it. */
+  _terms() {
+    return { adjust: Math.trunc(Number(this.picks.adjust)) || 0, magic: this.picks.magicAs ?? "" };
   }
 
   _actionTaken(progress) {
@@ -293,20 +340,19 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
       el.addEventListener("change", () => { this.picks[el.dataset.choice] = el.value; this.render(); });
     }
     for (const el of this.element.querySelectorAll("[data-asset-location]")) {
-      el.addEventListener("change", () => this._moveAsset(el.dataset.assetLocation, el.value.trim()));
+      el.addEventListener("change", () => run(this, () => this._moveAsset(el.dataset.assetLocation, el.value.trim())));
     }
     for (const el of this.element.querySelectorAll("[data-goal-field]")) {
-      el.addEventListener("change", async () => {
+      el.addEventListener("change", () => run(this, async () => {
         const value = Math.max(Number(el.min) || 0, Math.floor(Number(el.value) || 0));
         await this.faction.update({ [`system.goal.${el.dataset.goalField}`]: value });
-        this.render();
-      });
+        await this.render();
+      }));
     }
   }
 
   _onClose(options) {
     super._onClose(options);
-    this._turn = null;
     this._catalogue = null;
     this._goals = null;
     this.picks = {};
@@ -329,7 +375,7 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const id of ids) {
       const roll = await new Roll("1d8").evaluate();
       rolls.push(roll);
-      entries.push({ id, initiative: roll.total });
+      entries.push({ id, initiative: roll.total, alive: game.actors.get(id).system.hp.value > 0 });
     }
     const order = turnOrder(entries);
     const number = this._turn.number + 1;
@@ -368,8 +414,27 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.save();
   }
 
-  static #onGoStep(event, target) {
-    return this.save({ step: target.dataset.step });
+  static async #onGoStep(event, target) {
+    const { step } = target.dataset;
+    if (step !== "upkeep" && this._excessUnsettled()) return;
+    if (step === "goal") await this._countPeace();
+    return this.save({ step });
+  }
+
+  /** Warn and hold the turn while unpaid excess assets are still there. */
+  _excessUnsettled() {
+    const { progress } = this._turn;
+    if (!this.faction || !this._losable(this.faction, progress).length) return false;
+    ui.notifications.warn(L("turn.mustLose", { count: progress.mustLose }));
+    return true;
+  }
+
+  /** A turn without an attack counts before the goal is checked. */
+  async _countPeace() {
+    const { progress } = this._turn;
+    if (progress.didAttack || progress.peaceCounted || !this.faction) return;
+    progress.peaceCounted = true;
+    await countGoal(this.faction, "peacefulTurns");
   }
 
   static async #onNext() {
@@ -377,13 +442,22 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const faction = this.faction;
     if (turn.step === "upkeep" && faction && !turn.progress.collected) return ui.notifications.warn(L("turn.collectFirst"));
     if (turn.progress.contests.length) return ui.notifications.warn(L("turn.settleContests"));
+    if (this._excessUnsettled()) return;
     this.picks = {};
     const i = STEPS.indexOf(turn.step);
     const next = faction?.system.paralysed && turn.step === "upkeep" ? "goal" : STEPS[i + 1];
+    if (next === "goal") await this._countPeace();
     if (faction && next) return this.save({ step: next });
     await this._endFaction(faction);
-    if (turn.index + 1 < turn.order.length) {
-      Object.assign(turn, { index: turn.index + 1, step: "upkeep", progress: freshProgress() });
+    let index = turn.index + 1;
+    // A faction brought down this turn no longer acts.
+    for (; index < turn.order.length; index++) {
+      const fallen = game.actors.get(turn.order[index].id);
+      if (!fallen || turn.order[index].alive === false || fallen.system.hp.value > 0) break;
+      this.log(L("log.fallen"), fallen);
+    }
+    if (index < turn.order.length) {
+      Object.assign(turn, { index, step: "upkeep", progress: freshProgress() });
       await this._beginFaction();
       return this.save();
     }
@@ -392,21 +466,19 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _endFaction(faction) {
     if (!faction) return;
-    const { progress, startedParalysed, number, log } = this._turn;
-    if (!progress.didAttack) await countGoal(faction, "peacefulTurns");
+    const { startedParalysed, number, log } = this._turn;
     // Paralysis from an abandoned goal costs the turn after the one it was dropped in.
     if (startedParalysed) await faction.update({ "system.paralysed": false });
-    const text = log.filter(l => l.faction === faction.name).map(l => l.text).join(" ");
+    const text = linesOf(log, faction).map(l => l.text).join(" ");
     if (text) await faction.update({ "system.history": [{ turn: number, text }, ...faction.system.toObject().history].slice(0, 30) });
   }
 
   /** Close the turn: write it up in a journal and tell anything listening. */
   async _finishTurn() {
     const { number, log, order } = this._turn;
-    const names = order.map(o => game.actors.get(o.id)?.name).filter(Boolean);
-    const html = names.map(name => {
-      const lines = log.filter(l => l.faction === name);
-      return `<h2>${escapeHtml(name)}</h2><ul>${lines.map(l => `<li>${escapeHtml(l.text)}</li>`).join("") || `<li>${L("turn.quiet")}</li>`}</ul>`;
+    const html = order.map(o => game.actors.get(o.id)).filter(Boolean).map(faction => {
+      const lines = linesOf(log, faction);
+      return `<h2>${escapeHtml(faction.name)}</h2><ul>${lines.map(l => `<li>${escapeHtml(l.text)}</li>`).join("") || `<li>${L("turn.quiet")}</li>`}</ul>`;
     }).join("");
     const title = L("turn.journal");
     const folder = await ensureFolder("JournalEntry", L("turn.folder"));
@@ -427,13 +499,15 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (progress.collected) return;
     const s = faction.system;
     const income = s.income;
-    const due = factionUpkeep(s, assetsOf(faction).map(a => a.system));
+    const assets = assetsOf(faction);
+    const due = factionUpkeep(s, assets.map(a => a.system));
+    const unpaid = unpaidAssets(s.treasure + income, assets.map(a => ({ id: a.id, upkeep: a.system.upkeep })));
     const result = payUpkeep(s.treasure + income, due);
     await faction.update({ "system.treasure": result.treasure });
     this.log(L("log.income", { income, upkeep: due.total - result.unpaidUpkeep - result.lostExcess, treasure: result.treasure }));
     if (result.unpaidUpkeep) this.log(L("log.unpaid", { amount: result.unpaidUpkeep }));
     this._turn.startedParalysed = s.paralysed;
-    Object.assign(progress, { collected: true, mustLose: result.lostExcess });
+    Object.assign(progress, { collected: true, mustLose: result.lostExcess, unpaid: unpaid.map(a => a.id) });
     await this.save();
   }
 
@@ -443,6 +517,15 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.log(L("log.lost", { asset: asset.name }));
     await asset.delete();
     this._turn.progress.mustLose -= 1;
+    await this.save();
+  }
+
+  static async #onDesert(event, target) {
+    const { progress } = this._turn;
+    const asset = this.faction.items.get(target.dataset.id);
+    if (!asset || !progress.unpaid?.includes(asset.id)) return;
+    progress.unpaid = progress.unpaid.filter(id => id !== asset.id);
+    this.log(await rollDesertion(asset));
     await this.save();
   }
 
@@ -462,13 +545,13 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onToggleStealth(event, target) {
     const asset = this.faction.items.get(target.dataset.id);
     await asset?.update({ "system.stealth": !asset.system.stealth });
-    this.render();
+    await this.render();
   }
 
   static async #onTreasure(event, target) {
     const treasure = Math.max(0, this.faction.system.treasure + Number(target.dataset.amount));
     await this.faction.update({ "system.treasure": treasure });
-    this.render();
+    await this.render();
   }
 
   static async #onPickAction(event, target) {
@@ -480,11 +563,11 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** Read the attack form shared by ordinary attacks and contested bases. */
-  async _attackFromForm(attackerFaction, reroll) {
+  async _attackFromForm(attackerFaction, reroll, attacked) {
     const value = name => this.element.querySelector(`[name=${name}]`)?.value ?? "";
     const asset = attackerFaction.items.get(value("attacker"));
     const target = await fromUuid(value("target"));
-    if (!asset || !target) {
+    if (!asset || !target || attacked.includes(asset.id)) {
       ui.notifications.warn(L("turn.pickTarget"));
       return null;
     }
@@ -498,7 +581,7 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onAttack() {
     const { progress } = this._turn;
-    const result = await this._attackFromForm(this.faction, true);
+    const result = await this._attackFromForm(this.faction, true, progress.attacked);
     if (!result) return;
     progress.attacked.push(result.assetId);
     progress.didAttack = true;
@@ -509,7 +592,8 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onContestAttack() {
     const contest = this._turn.progress.contests[0];
-    const result = await this._attackFromForm(game.actors.get(contest.factionId), false);
+    if (!contest) return;
+    const result = await this._attackFromForm(game.actors.get(contest.factionId), false, contest.attacked);
     if (!result) return;
     contest.attacked.push(result.assetId);
     this.log(result.lines);
@@ -519,8 +603,9 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onContestPass() {
     const { progress } = this._turn;
+    if (!progress.contests.length) return;
     const { baseId } = progress.contests.shift();
-    if (!progress.contests.length && this.faction.items.get(baseId)) await countGoal(this.faction, "plantBase");
+    if (!progress.contests.length && this.faction.items.get(baseId)) await countBase(this.faction, { contested: true });
     this.picks = {};
     await this.save();
   }
@@ -561,8 +646,9 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onBuy(event, target) {
     if (this._turn.progress.created) return;
     const location = this.element.querySelector("[name=buyLocation]")?.value ?? "";
-    const line = await buyAsset(this.faction, target.dataset.uuid, location);
+    const line = await buyAsset(this.faction, target.dataset.uuid, location, this._terms());
     if (!line) return;
+    this.picks = {};
     this._turn.progress.created = true;
     this.log(line);
     await this.save();
@@ -579,26 +665,30 @@ export class FactionTurnApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onSell(event, target) {
     const asset = this.faction.items.get(target.dataset.id);
-    if (!asset) return;
-    this.log(await sellAsset(asset));
+    const line = asset && await sellAsset(asset);
+    if (!line) return;
+    this.log(line);
     this._turn.progress.acted = true;
     await this.save();
   }
 
   static async #onGoalDone() {
+    if (!this.faction.system.goal.name) return;
     this.log(await completeGoal(this.faction));
     await this.save();
   }
 
   static async #onGoalDrop() {
+    const { name, freeDrop } = this.faction.system.goal;
+    if (!name) return;
     this.log(await abandonGoal(this.faction));
-    this._turn.startedParalysed = false;
+    if (!freeDrop) this._turn.startedParalysed = false;
     await this.save();
   }
 
   static async #onGoalAdopt() {
     const uuid = this.element.querySelector("[name=newGoal]")?.value;
-    if (!uuid) return;
+    if (!uuid || this.faction.system.goal.name) return;
     this.log(await adoptGoal(this.faction, uuid));
     await this.save();
   }

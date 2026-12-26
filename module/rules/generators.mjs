@@ -5,7 +5,7 @@
 
 /** The kinds the Generators tab offers. Monster and treasure tables feed the other tabs. */
 export const SANDBOX_KINDS = ["ruin", "court", "settlement", "npc", "iterum"];
-export const TAG_PARTS = ["enemies", "friends", "complications", "things", "places"];
+const TAG_PARTS = ["enemies", "friends", "complications", "things", "places"];
 
 const order = (a, b) => ((a.flag.order ?? 0) - (b.flag.order ?? 0)) || String(a.flag.label ?? a.name).localeCompare(String(b.flag.label ?? b.name));
 

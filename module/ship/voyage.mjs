@@ -5,6 +5,8 @@ import {
 } from "./common.mjs";
 import { harmShip } from "./battle.mjs";
 import { advance } from "../time/clock.mjs";
+import { addStrain } from "../time/travel.mjs";
+import { privation } from "../rules/travel.mjs";
 
 const roll = async (formula, data) => new Roll(formula, data).evaluate();
 const money = n => Math.round(n).toLocaleString(game.i18n.lang ?? "en");
@@ -15,6 +17,24 @@ async function eat(ship, days, keys = ["food", "water"]) {
   const short = keys.filter(k => ship.system.supplies[k] < need);
   await ship.update(Object.fromEntries(keys.map(k => [`system.supplies.${k}`, Math.max(0, ship.system.supplies[k] - need)])));
   return short;
+}
+
+/** People of note go short only once the crew has, and suffer for it as they would on land. */
+async function heroesGoShort(ship, before, lines) {
+  const { all } = shipState(ship).heads;
+  const people = ship.system.people;
+  if (!people.length) return;
+  const goes = (key, i) => i >= people.length - Math.max(0, all - before[key] - (all - people.length));
+  const roster = ship.system.toObject().roster;
+  for (const [i, person] of people.entries()) {
+    const entry = roster.find(r => r.uuid === person.uuid);
+    const p = privation({ food: entry.food ?? 0, water: entry.water ?? 0 }, { hungry: goes("food", i), thirsty: goes("water", i) });
+    Object.assign(entry, { food: p.food, water: p.water });
+    if (!p.strain || person.type !== "character") continue;
+    lines.push(F("WWN.Ship.log.strain", { name: esc(person.name), strain: p.strain }));
+    await addStrain(person, p.strain, lines);
+  }
+  await ship.update({ "system.roster": roster });
 }
 
 /** Wounded crew are back on duty after a day. */
@@ -35,6 +55,8 @@ async function resolveEvent(ship, event, rolls) {
   if (spec.effect === "lost") {
     const r = await roll("1d4");
     rolls.push(r);
+    // With no destination there is no distance to add to.
+    if (!ship.system.voyage.distance) return [F("WWN.Ship.log.offCourseLost", { miles: r.total * 50 })];
     await ship.update({ "system.voyage.distance": ship.system.voyage.distance + r.total * 50 });
     return [F("WWN.Ship.log.offCourse", { miles: r.total * 50 })];
   }
@@ -88,7 +110,9 @@ export async function sailDay(ship) {
     } else lines.push(L("WWN.Ship.log.event"));
   } else lines.push(L("WWN.Ship.log.quietDay"));
 
+  const before = { food: ship.system.supplies.food, water: ship.system.supplies.water };
   const short = await eat(ship, 1);
+  await heroesGoShort(ship, before, lines);
   if (short.length) {
     lines.push(F("WWN.Ship.log.short", { what: short.map(k => L(`WWN.Ship.supply.${k}`)).join(", ") }));
     const morale = await checkMorale(ship, L("WWN.Ship.log.reason.hungry"));
@@ -181,6 +205,8 @@ export async function portDays(ship, { days = 7, job = "rest", buy = true, fresh
   Object.assign(change, {
     "system.funds": ship.system.funds - cost, "system.voyage.unrest": 0,
     "system.voyage.careened": job === "careen" ? 0 : careened + days, "system.voyage.refitted": job === "refit" ? 0 : refitted + days,
+    // Everyone eats and drinks ashore.
+    "system.roster": ship.system.toObject().roster.map(r => ({ ...r, food: 0, water: 0 })),
     ...recovery(ship)
   });
   await ship.update(change);

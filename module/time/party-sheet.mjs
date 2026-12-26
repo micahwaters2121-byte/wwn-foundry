@@ -110,6 +110,7 @@ export class WwnPartySheet extends WwnActorSheet {
         daysToGo: t.distance && c.mph ? Math.ceil((t.distance - t.miles) / (c.mph * t.hours)) : null,
         danger: c.danger ? `1d${c.danger}` : L("WWN.Travel.noChecks"),
         goLabel: `WWN.Travel.go.${t.activity}`,
+        atSea: t.terrain === "sea",
         foraging: t.activity.startsWith("forage"),
         travelling: t.activity === "travel",
         scouting: t.activity === "scout",
@@ -176,7 +177,7 @@ export class WwnPartySheet extends WwnActorSheet {
     const before = regionById(this.document.system.travel.region)?.climate ?? setting("climate");
     const region = regionById(id);
     await this.document.update({
-      "system.travel.region": id, "system.travel.scouted": 0, "system.travel.streak": 0,
+      "system.travel.region": id, "system.travel.scouted": 0, "system.travel.streak": 0, "system.travel.foraged": false,
       ...(region ? { "system.travel.terrain": region.terrain } : {})
     });
     if (game.user.isGM && setting("rollWeather") && activeParty() === this.document && (region?.climate ?? setting("climate")) !== before) await rerollWeather();

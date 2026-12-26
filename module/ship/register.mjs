@@ -48,6 +48,16 @@ function carryOut({ ship: uuid, kind, data = {}, user: userId }) {
   return next;
 }
 
+/**
+ * An order from another client. Foundry says who sent it where it can; the
+ * payload's own word is never taken for a GM's.
+ */
+function onQuery(order, { user = null } = {}) {
+  const sender = user?.id ?? (typeof user === "string" ? user : null);
+  if (!sender && game.users.get(order?.user)?.isGM) return { error: L("WWN.Ship.warn.notYours") };
+  return carryOut({ ...order, user: sender ?? order?.user });
+}
+
 /** Give an order: do it here for a GM, or ask the GM's client. */
 export async function command(ship, kind, data = {}) {
   const order = { ship: ship?.uuid ?? "", kind, data, user: game.user.id };
@@ -71,7 +81,7 @@ export function registerShips() {
   foundry.applications.apps.DocumentSheetConfig.registerSheet(Actor, SYSTEM, WwnShipSheet, {
     types: ["ship"], makeDefault: true, label: "WWN.Sheet.ship"
   });
-  if (CONFIG.queries) CONFIG.queries[`${SYSTEM}.ship`] = carryOut;
+  if (CONFIG.queries) CONFIG.queries[`${SYSTEM}.ship`] = onQuery;
 
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const data = message.getFlag(SYSTEM, "gunnery");

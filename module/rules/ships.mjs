@@ -32,8 +32,8 @@ export const SUPPLIES = {
   stores: { load: 30, tons: { small: 1, medium: 2, large: 4 }, cost: { small: 50, medium: 250, large: 1000 } }
 };
 export const REPAIR_COST = 40;
-export const CAREEN_DAYS = 90;
-export const REFIT_DAYS = 180;
+const CAREEN_DAYS = 90;
+const REFIT_DAYS = 180;
 
 const bySize = (value, size) => (typeof value === "object" ? value[size] : value);
 export const loadCost = (key, size) => bySize(SUPPLIES[key].cost, size);
@@ -47,7 +47,7 @@ export function partTons(part, hull) {
   return Math.ceil((part.tons || 0) + (hull.cargo * (part.tonsPercent || 0)) / 100);
 }
 
-export function partCost(part, hull) {
+function partCost(part, hull) {
   return (part.cost || 0) + (hull.price * (part.costPercent || 0)) / 100;
 }
 
