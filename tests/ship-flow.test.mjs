@@ -10,7 +10,7 @@ CONFIG.Actor.documentClass = (await import("../module/documents/actor.mjs")).Wwn
 const { registerClock } = await import("../module/time/clock.mjs");
 const { registerWeather } = await import("../module/time/weather.mjs");
 const { registerShips, command } = await import("../module/ship/register.mjs");
-const { shipState } = await import("../module/ship/common.mjs");
+const { shipCheck, shipState } = await import("../module/ship/common.mjs");
 registerClock();
 registerWeather();
 registerShips();
@@ -194,6 +194,32 @@ describe("a battle between ships", () => {
     expect(await ask("end", {})).toHaveProperty("error");
     game.users.get = get;
   });
+
+  it("does not believe an order that only claims to come from the GM", async () => {
+    const [us] = await fight();
+    const order = { ship: us.uuid, kind: "endTurn", data: {}, user: "gm" };
+    expect(await CONFIG.queries["wwn-auto.ship"](order)).toHaveProperty("error");
+    expect(b(us).acting).toBe(true);
+    expect(await CONFIG.queries["wwn-auto.ship"](order, { user: game.user })).not.toHaveProperty("error");
+    expect(b(us).acting).toBe(false);
+  });
+
+  it("only fights a boarding action once the crew has gone over the side", async () => {
+    const [us, them] = await fight("abreast");
+    expect(await command(us, "boarding", {})).toHaveProperty("error");
+    expect(them.system.casualties).toBe(0);
+  });
+
+  it("lets defenders who throw boarders back cut the grapples", async () => {
+    const [us, them] = await fight("abreast");
+    dice.push(9, 5);
+    await act(us, action("grapple", "bosun", 2), {}, "office:bosun");
+    await act(us, action("engage", "arms", 1), {}, "office:arms");
+    dice.push(5, 11, 4);
+    await command(us, "endTurn", { distracted: 0 });
+    expect(b(them).won).toBe(true);
+    expect(b(us).won).toBe(false);
+  });
 });
 
 describe("a voyage", () => {
@@ -219,6 +245,37 @@ describe("a voyage", () => {
     await command(us, "sail");
     expect(us.system.hp.value).toBe(16);
     expect(text()).toContain("Squall");
+  });
+
+  it("turns to another skill when the ship is too neglected to answer to Sail", async () => {
+    const us = ship("Heron", { crew: { seamen: 10, marines: 0 }, voyage: { careened: 400, refitted: 400 } });
+    expect(shipState(us).failsSail).toBe(true);
+    dice.push(9);
+    expect((await shipCheck(us, { actor: null, attributes: ["int"], skills: ["Sail", "Craft"] })).total).toBeGreaterThan(-Infinity);
+    dice.push(9);
+    expect((await shipCheck(us, { actor: null, attributes: ["int"], skills: ["Sail"] })).total).toBe(-Infinity);
+  });
+
+  it("drifts off course without inventing a destination", async () => {
+    table("events", "shipEvent", [{ name: "Fog", value: { attributes: ["int"], skill: "Sail", difficulty: 15, effect: "lost" } }]);
+    const us = ship("Heron");
+    dice.push(1, 1, 2);
+    await command(us, "sail");
+    expect(us.system.voyage.distance).toBe(0);
+    expect(text()).toContain("100 miles from where you thought");
+  });
+
+  it("starves people of note only once the crew has gone short", async () => {
+    const mira = addActor({ type: "character", name: "Mira", system: { level: 2, strain: { value: 0 } } });
+    const us = ship("Heron", { roster: [{ uuid: mira.uuid }], supplies: { food: 100, water: 0, stores: 30 } });
+    dice.push(5);
+    await command(us, "sail");
+    expect(us.system.roster[0]).toMatchObject({ food: 0, water: 1 });
+    expect(mira.system.strain.value).toBeGreaterThan(0);
+    const fed = ship("Gull", { roster: [{ uuid: mira.uuid }], supplies: { food: 100, water: 20, stores: 30 } });
+    dice.push(5);
+    await command(fed, "sail");
+    expect(fed.system.roster[0].water).toBe(0);
   });
 
   it("tests a hungry crew's nerve", async () => {
