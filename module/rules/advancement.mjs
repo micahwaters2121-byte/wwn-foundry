@@ -9,7 +9,6 @@ export const XP_TABLES = {
   slow: [null, 0, 6, 15, 24, 36, 51, 69, 87, 105, 139]
 };
 
-export const MAX_LEVEL = 10;
 export const SKILL_POINTS_PER_LEVEL = 3;
 export const FOCUS_LEVELS = [2, 5, 7, 10];
 export const MAX_SKILL = 4;

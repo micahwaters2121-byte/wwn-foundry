@@ -172,7 +172,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.castPips = context.system.casting ? pips(context.system.casting.left, context.system.casting.max) : null;
     const adv = context.system.advancement;
     context.canLevelUp = canLevelUp(context.system.level, context.system.xp, xpTrack());
-    context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;
+    context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks + adv.spellPicks
+      + Object.values(adv.artPicks ?? {}).reduce((n, v) => n + v, 0) > 0;
     context.enrichedBiography = await this._enrich(context.system.details.biography);
     Object.assign(context, effectContext(this.document));
     // Combat tab: Readied weapons to act with, and the actions grouped by type.

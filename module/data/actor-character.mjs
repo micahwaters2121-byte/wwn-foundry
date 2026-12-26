@@ -6,7 +6,7 @@ import { focusLevels, focusSaveBonuses, naturalArmor } from "../rules/foci.mjs";
 import {
   activeRules, armorRuleBonus, effectiveSkill, gearStrength, isWeightless, ruleTotal, saveRuleBonuses
 } from "../rules/effects.mjs";
-import { castingLimits, castingTable } from "../rules/spellcasting.mjs";
+import { characterCasting } from "../rules/spellcasting.mjs";
 import {
   ATTRIBUTE_KEYS, armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance,
   encumbrance, itemEncumbrance, savingThrows, systemStrainMax
@@ -55,7 +55,9 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         focusPicks: int(0, { min: 0 }),
         spellPicks: int(0, { min: 0 }),
         // Art picks owed, per art list.
-        artPicks: new ObjectField()
+        artPicks: new ObjectField(),
+        // Spell picks tied to one class's lists, per art list: two partial Mages learn from one a level.
+        spellClasses: new ObjectField()
       }),
       bonuses: new SchemaField({
         ac: int(0),
@@ -129,6 +131,11 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
         })
       };
     });
+    // A tradition learned from a focus: maximum Effort is the Magic skill, at least 1.
+    for (const { system } of ofType("focus")) {
+      if (!system.grantsTradition || !system.tradition) continue;
+      sources.push({ key: effortPoolKey(system.tradition), label: system.tradition, max: Math.max(1, skillLevel("Magic")) });
+    }
     if (this.legate.active) sources.push({ key: "legate", label: "Legate", max: this.legate.effort });
     this.effort.auto = sources.length > 0;
     if (sources.length) {
@@ -145,8 +152,10 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
       }] : [];
     }
 
-    // Spell slots from the Mage spellcasting tables.
-    const casting = castingLimits(castingTable(ofType("class").map(c => c.system), { heroicMage: this.heroic?.kind === "mage" }), this.level, this.spellsCast);
+    // Casts per day from the Mage spellcasting tables, or spell points.
+    const casting = characterCasting(ofType("class").map(c => c.system), {
+      level: this.level, used: this.spellsCast, intMod: mods.int, heroicMage: this.heroic?.kind === "mage"
+    });
     this.casting = casting && { ...casting, preparedCount: ofType("spell").filter(s => s.system.prepared).length };
 
     // Armor Class from the best Readied armor and shield.
