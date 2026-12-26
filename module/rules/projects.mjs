@@ -37,13 +37,13 @@ const plan = p => ({
   skill: "Craft", attributes: ["int", "dex"], components: false, rushDifficulty: null, ...p
 });
 
-/** Making ordinary or masterwork gear. */
-export function planMundane({ price = 0, quantity = 1, size = "crafted", masterwork = false, bundled = false, unusual = null, rushed = false, assistant = false }) {
+/** Making ordinary or masterwork gear. An Artisan works in any trade, and never fails at masterwork from level 2 (p.22). */
+export function planMundane({ price = 0, quantity = 1, size = "crafted", masterwork = false, bundled = false, unusual = null, rushed = false, assistant = false, artisan = 0 }) {
   const batches = size === "simple" && bundled ? Math.ceil(quantity / 6) : quantity;
   return plan({
     days: CRAFT_SIZES[size] * batches * (masterwork ? 2 : 1),
     materials: price * quantity * (masterwork ? 10 : 0.5),
-    difficulty: masterwork ? 10 : (unusual || null),
+    difficulty: masterwork ? (artisan >= 2 ? null : 10) : (artisan ? null : unusual || null),
     rushDifficulty: rushed ? (assistant ? 7 : 9) : null
   });
 }
@@ -76,12 +76,33 @@ export function planLearn({ level = 1, magicSkill = 0 }) {
   return plan({ days: Math.max(1, (level - Math.max(0, magicSkill)) * WEEK), skill: "Magic", attributes: ["int"] });
 }
 
-/** Installing an equipment modification. */
-export function planModification({ craft = 1, salvage = 0, cost = 0, assistant = false, fullTime = false }) {
+/** Craft level for making and maintaining modifications: an Artisan counts one higher, up to 5. */
+export function modificationCraft(craft, artisan = 0) {
+  return artisan && craft >= 0 ? Math.min(5, craft + 1) : craft;
+}
+
+/**
+ * Installing an equipment modification. An Artisan saves a unit of salvage, down to
+ * one; at level 2 an item's first modification costs half the silver, and once a
+ * month another unit can be saved, down to none.
+ * @param {object} opts
+ * @param {number} [opts.artisan]  level of the Artisan focus
+ * @param {boolean} [opts.first]  the item has no modifications yet
+ * @param {boolean} [opts.saveSalvage]  use the once a month saving
+ */
+export function planModification({ craft = 1, salvage = 0, cost = 0, assistant = false, fullTime = false, artisan = 0, first = false, saveSalvage = false }) {
+  let units = Number(salvage) || 0;
+  if (artisan && units > 1) units -= 1;
+  if (artisan >= 2 && saveSalvage && units > 0) units -= 1;
   return plan({
     days: craft * WEEK / (assistant ? 2 : 1) / (fullTime ? 2 : 1),
-    materials: cost, salvage: Number(salvage) || 0
+    materials: artisan >= 2 && first ? cost / 2 : cost, salvage: units
   });
+}
+
+/** How much of a modification's Armor Class counts when magic and other modifications together stop at +3. */
+export function armorBonusLeft(already, extra) {
+  return extra > 0 ? Math.max(0, Math.min(extra, 3 - already)) : extra;
 }
 
 /** Any other long project: the GM sets the time and, if wanted, a check. */
@@ -120,10 +141,15 @@ export function modificationFits(mod, item) {
   return applies.some(a => kinds.includes(a));
 }
 
-/** Modifications a crafter can keep working. */
-export function maintenanceScore({ craft = -1, intMod = 0, conMod = 0, expert = false }) {
-  if (!expert || craft < 0) return 0;
-  return Math.max(0, intMod + conMod + 3 * craft);
+/** Modifications a crafter can keep working. Needs an Expert, or the Artisan focus. */
+export function maintenanceScore({ craft = -1, intMod = 0, conMod = 0, expert = false, artisan = 0 }) {
+  if (!(expert || artisan) || craft < 0) return 0;
+  return Math.max(0, intMod + conMod + 3 * modificationCraft(craft, artisan));
+}
+
+/** Modifications on a list that need maintaining; some are fitted so well that they never do. */
+export function maintenanceUsed(modifications = []) {
+  return Array.from(modifications).filter(m => !m.noMaintenance).length;
 }
 
 /** Progress of a project as a whole percentage. */
@@ -175,13 +201,21 @@ export function acceptFlaw(project, roll) {
     ...project, state: "active", daysDone: 0, daysNeeded: project.baseDays / 2,
     retryBonus: effect.resetBonus ? 0 : (project.retryBonus ?? 0) + 1
   };
-  if (effect.raiseLevel) next.data = { ...project.data, level: Math.min(6, (project.data?.level ?? 1) + 1) };
+  if (effect.raiseLevel) {
+    const level = project.data?.level ?? 1;
+    next.data = { ...project.data, level: Math.min(6, level + 1), firstLevel: project.data?.firstLevel ?? level };
+  }
   return next;
 }
 
-/** Start again after a failure: full time, and the money is spent anew. Fetched parts are kept. */
+/**
+ * Start again after a failure: full time, and the money is spent anew. Fetched parts
+ * are kept. Flaws go, and so does a spell level that one of them raised.
+ */
 export function startOver(project) {
-  return { ...project, state: "active", daysDone: 0, daysNeeded: project.baseDays, retryBonus: 0, flaws: [] };
+  const next = { ...project, state: "active", daysDone: 0, daysNeeded: project.baseDays, retryBonus: 0, flaws: [] };
+  if (project.data?.firstLevel) next.data = { ...project.data, level: project.data.firstLevel };
+  return next;
 }
 
 /** "3 days", "2 weeks", "8 hours": the largest unit that divides evenly enough to read. */

@@ -51,4 +51,8 @@ describe("crafting guesses", () => {
     expect(crafting.guessMagicType({ category: "weapon", creation: { cost: 50000 } })).toBe("significant");
     expect(crafting.guessMagicType(undefined)).toBe("minor");
   });
+  it("knows an hour's work from a week's", () => {
+    const size = (name, cost) => crafting.guessSize({ type: "weapon", name, system: { cost } });
+    expect([size("Spear, Heavy", 10), size("Dagger", 3), size("Mace", 15), size("Great Sword", 250)]).toEqual(["simple", "simple", "crafted", "major"]);
+  });
 });

@@ -7,7 +7,7 @@
       <label><span>{{localize "WWN.Craft.item"}}</span><select name="sourceUuid">{{#each goods}}<optgroup label="{{localize label}}">{{selectOptions items selected=@root.f.sourceUuid}}</optgroup>{{/each}}</select></label>
       <label><span>{{localize "WWN.Quantity"}}</span><select name="quantity">{{selectOptions quantities selected=f.quantity}}</select></label>
       <label><span>{{localize "WWN.Craft.work"}}</span><select name="size">{{selectOptions sizes selected=f.size localize=true}}</select></label>
-      <label><span>{{localize "WWN.Craft.trade"}}</span><select name="unusual" {{#if f.masterwork}}disabled{{/if}}>{{selectOptions unusuals selected=f.unusual}}</select></label>
+      {{#unless artisan}}<label><span>{{localize "WWN.Craft.trade"}}</span><select name="unusual" {{#if f.masterwork}}disabled{{/if}}>{{selectOptions unusuals selected=f.unusual}}</select></label>{{/unless}}
       <label class="check"><input type="checkbox" name="masterwork" {{checked f.masterwork}}> {{localize "WWN.Craft.masterwork"}}</label>
       <label class="check"><input type="checkbox" name="rushed" {{checked f.rushed}}> {{localize "WWN.Craft.rush"}}</label>
       <label class="check"><input type="checkbox" name="assistant" {{checked f.assistant}}> {{localize "WWN.Craft.assistant"}}</label>
@@ -41,7 +41,8 @@
       {{/if}}
       <label class="check"><input type="checkbox" name="modAssistant" {{checked f.modAssistant}}> {{localize "WWN.Craft.modAssistant"}}</label>
       <label class="check"><input type="checkbox" name="fullTime" {{checked f.fullTime}}> {{localize "WWN.Craft.fullTime"}}</label>
-      <p class="hint">{{localize "WWN.Craft.maintenance" used=maintenance.used score=maintenance.score}}</p>
+      {{#if canSaveSalvage}}<label class="check"><input type="checkbox" name="saveSalvage" {{checked f.saveSalvage}}> {{localize "WWN.Craft.saveSalvage"}}</label>{{/if}}
+      <p class="hint">{{localize "WWN.Craft.maintenance" used=maintenance.used score=maintenance.score}} {{localize "WWN.Craft.maintenanceHint"}}</p>
     {{/if}}
     {{#if is.learn}}
       <label><span>{{localize "TYPES.Item.spell"}}</span><select name="spellUuid">{{selectOptions learnable selected=f.spellUuid}}</select></label>

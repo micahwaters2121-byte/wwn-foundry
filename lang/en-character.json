@@ -251,6 +251,8 @@
   "WWN.Craft.modAssistant": "Someone with Craft skill is helping (half the time)",
   "WWN.Craft.fullTime": "Working on it full time (half the time)",
   "WWN.Craft.maintenance": "Maintenance used: {used} of {score}",
+  "WWN.Craft.maintenanceHint": "A modification stops working after a day without maintenance, and after a week the item can't be used. An hour of a crafter's work puts it right.",
+  "WWN.Craft.saveSalvage": "Save one more unit of salvage (Artisan, once a month)",
   "WWN.Craft.learnHint": "Learning a spell needs a teacher or a grimoire that holds it. No check is needed.",
   "WWN.Craft.spellDoes": "What the spell does",
   "WWN.Craft.hasLab": "A laboratory for this spell level is already built",
