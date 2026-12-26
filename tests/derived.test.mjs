@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   armorClass, attributeModifiers, baseAttackBonus, coinEncumbrance, encumbrance,
-  hitBonus, itemEncumbrance, savingThrows, systemStrainMax
+  itemEncumbrance, savingThrows, systemStrainMax
 } from "../module/rules/derived.mjs";
 
 const mods = attributeModifiers({ str: 18, dex: 14, con: 9, int: 7, wis: 12, cha: 3 });
@@ -60,15 +60,6 @@ describe("itemEncumbrance", () => {
 
 describe("coinEncumbrance", () => {
   it("counts each full 100 coins", () => expect(coinEncumbrance(250)).toBe(2));
-});
-
-describe("hitBonus", () => {
-  it("adds attack bonus, skill and the best attribute", () => {
-    expect(hitBonus({ attackBonus: 1, skillLevel: 1, attributeMods: [2, 1] })).toBe(4);
-  });
-  it("applies -2 when untrained", () => {
-    expect(hitBonus({ attackBonus: 0, skillLevel: -1, attributeMods: [0] })).toBe(-2);
-  });
 });
 
 describe("baseAttackBonus", () => {

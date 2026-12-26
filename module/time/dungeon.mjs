@@ -15,7 +15,7 @@ export const updateDungeon = change => saveSetting("dungeon", { ...dungeon(), ..
 export const turnsUntilCheck = (d = dungeon()) => turnsToCheck(d.turn, Number(d.interval));
 
 export const enterSite = () => updateDungeon({ active: true, turn: 0, log: [] });
-export const leaveSite = () => updateDungeon({ active: false });
+const leaveSite = () => updateDungeon({ active: false });
 
 /** Characters the tracker shows: the party, or every player character without one. */
 export function explorers() {
@@ -61,7 +61,7 @@ async function endSceneFor(actors) {
   for (const actor of actors) {
     if (actor.type !== "character") continue;
     const used = actor.system.effort.scene || actor.system.heroicDetermination
-      || actor.getFlag(SYSTEM, "veteransLuck") || actor.getFlag(SYSTEM, "masterfulExpertise");
+      || ["veteransLuck", "masterfulExpertise", "whirlwind", "legendaryExpertise"].some(k => actor.getFlag(SYSTEM, k));
     if (used) await actor.endScene({ silent: true });
   }
 }

@@ -147,6 +147,10 @@
           <label class="modifier-pick{{#if ../pending}} pending{{/if}}">{{label}}
             <select name="focusMod.{{../index}}.{{entry}}">{{#each choices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
           {{/each}}
+          {{#if traditionChoices}}
+          <label class="modifier-pick{{#unless tradition}} pending{{/unless}}">{{localize "WWN.Tradition"}}
+            <select name="focusTradition.{{index}}"><option value="">{{localize "WWN.Focus.modUnpicked"}}</option>{{#each traditionChoices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+          {{/if}}
           <a class="info" data-action="showInfo" data-uuid="{{uuid}}"><i class="fa-solid fa-circle-info"></i></a>
           <a data-action="removeFocus" data-index="{{index}}"><i class="fa-solid fa-xmark"></i></a>
         </li>
@@ -171,7 +175,11 @@
       <label class="wide" data-tooltip="{{localize 'WWN.Heroic.skillHint'}}">{{localize "WWN.Heroic.skill"}}
         <select name="heroicSkill"><option value=""></option>{{#each heroicSkillChoices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       {{/if}}
-      {{#each pendingSkills}}
+      {{#if heroicSwapChoices.length}}
+      <label class="wide" data-tooltip="{{localize 'WWN.Heroic.swapHint'}}">{{localize "WWN.Heroic.swap"}}
+        <select name="heroicSwap"><option value="">{{localize "WWN.Heroic.noSwap"}}</option>{{#each heroicSwapChoices}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{key}}</option>{{/each}}</select></label>
+      {{/if}}
+      {{#each skillPicks}}
       <label class="wide">{{label}}
         <select name="skill.{{id}}">
           <option value=""></option>

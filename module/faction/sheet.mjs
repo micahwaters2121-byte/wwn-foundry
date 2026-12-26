@@ -119,7 +119,7 @@ export class WwnFactionSheet extends WwnActorSheet {
 }
 
 /** Give a faction starting attributes, its headquarters base and random assets it qualifies for. */
-export async function setUpFaction(faction, { size, best, second, assets = true }) {
+async function setUpFaction(faction, { size, best, second, assets = true }) {
   const plan = FACTION_SIZES[size];
   const worst = FACTION_STATS.find(k => k !== best && k !== second);
   const stats = { [best]: plan.best, [second]: plan.second, [worst]: plan.worst };

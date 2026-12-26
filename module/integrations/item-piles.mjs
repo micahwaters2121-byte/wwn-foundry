@@ -5,7 +5,7 @@
 const MODULE_ID = "item-piles";
 
 /** Raise this when the profile changes, so Item Piles applies the new one in existing worlds. */
-const PROFILE_VERSION = "1.1.0";
+const PROFILE_VERSION = "1.2.0";
 
 /**
  * Natural attacks are weapon items on creatures but can't be looted. Item Piles
@@ -18,7 +18,7 @@ const NATURAL_WEAPONS = [
 ];
 
 /** Item types that are part of a character rather than something they carry. */
-const NOT_LOOT = ["skill", "focus", "class", "spell", "art", "feature", "background", "package"];
+const NOT_LOOT = ["skill", "focus", "class", "spell", "art", "feature", "background", "package", "heroic"];
 
 const coin = (key, img, exchangeRate, primary = false) => ({
   type: "attribute",

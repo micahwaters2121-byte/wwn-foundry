@@ -7,7 +7,7 @@
     {{#if onSpells}}
       {{#if casting}}
         <span class="pill {{#if over}}over{{/if}}">{{localize "WWN.Spell.prepared"}} <strong>{{casting.preparedCount}} / {{casting.prepared}}</strong></span>
-        <span class="pill">{{localize "WWN.Spell.casts"}} <strong>{{casting.left}} / {{casting.max}}</strong></span>
+        <span class="pill">{{#if casting.points}}{{localize "WWN.Spell.points"}}{{else}}{{localize "WWN.Spell.casts"}}{{/if}} <strong>{{casting.left}} / {{casting.max}}</strong></span>
         <span class="pill">{{localize "WWN.Spell.maxLevel"}} <strong>{{casting.maxLevel}}</strong></span>
         {{#if editable}}{{#if casting.preparedCount}}<button type="button" class="quiet" data-action="clearPrepared">{{localize "WWN.Book.clear"}}</button>{{/if}}{{/if}}
       {{else}}<span class="hint">{{localize "WWN.Book.noCasting"}}</span>{{/if}}

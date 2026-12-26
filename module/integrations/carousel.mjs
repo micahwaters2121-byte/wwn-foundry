@@ -45,7 +45,7 @@ export function wwnPortrait(Base) {
     }
 
     getDescription() {
-      return describeActor(this.actor);
+      return isHidden(this.combatant) ? null : describeActor(this.actor);
     }
 
     /** A d8, without the hundredths that only break ties. */

@@ -9,6 +9,7 @@
       <label class="check"><input type="checkbox" name="system.travel.deepSnow" {{checked system.travel.deepSnow}}> {{localize "WWN.Travel.deepSnow"}}</label>
       <label class="check"><input type="checkbox" name="system.travel.shelter" {{checked system.travel.shelter}}> {{localize "WWN.Travel.shelter"}}</label>
     </div>
+    {{#if travel.atSea}}<p class="hint">{{localize "WWN.Travel.seaHint"}}</p>{{/if}}
     <dl class="travel-stats">
       <div><dt>{{localize "WWN.Travel.pace"}}</dt><dd>{{travel.mph}} {{localize "WWN.Travel.mph"}}</dd></div>
       <div><dt>{{localize "WWN.Travel.dayMiles"}}</dt><dd>{{travel.dayMiles}} {{localize "WWN.Travel.mi"}}</dd></div>

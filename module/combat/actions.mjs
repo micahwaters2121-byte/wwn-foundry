@@ -3,10 +3,12 @@
  * shown on the character sheet's Combat tab and what each one does.
  */
 import { postNotice } from "./check-card.mjs";
-import { TOTAL_DEFENSE } from "./attack-card.mjs";
 import { isLeadGM } from "../lead-window.mjs";
-import { isRangedWeapon } from "../rules/attack.mjs";
-import { executionAdjustments, screenAdjustments } from "../rules/foci.mjs";
+import { isRangedWeapon, TOTAL_DEFENSE } from "../rules/attack.mjs";
+import { effectiveSkill } from "../rules/effects.mjs";
+import { canDualWield, executionAdjustments, hasTrait, meleeRangePenalty, screenAdjustments } from "../rules/foci.mjs";
+import { tendAlly } from "../character/healing.mjs";
+import { isUntrained } from "../character/untrained.mjs";
 
 const SYSTEM = "wwn-auto";
 
@@ -26,6 +28,7 @@ export const COMBAT_ACTIONS = [
   { id: "charge", type: "special", run: "charge" },
   { id: "execution", type: "main", run: "execution" },
   { id: "shatter", type: "main", run: "attack", hitMod: 0, noDamage: true, note: "WWN.Combat.shatter.note" },
+  { id: "tend", type: "special", run: "tend" },
   { id: "castSpell", type: "main", run: "magic" },
   { id: "totalDefense", type: "instant", run: "totalDefense" },
   { id: "screen", type: "move", run: "screen" },
@@ -46,7 +49,7 @@ export const COMBAT_ACTIONS = [
 export const COMBAT_ICONS = {
   melee: "icons/svg/sword.svg", ranged: "icons/svg/target.svg", snap: "icons/svg/lightning.svg",
   swarm: "icons/svg/combat.svg", charge: "icons/svg/wingfoot.svg", execution: "icons/svg/skull.svg",
-  shatter: "icons/svg/hazard.svg", castSpell: "icons/svg/book.svg", totalDefense: "icons/svg/shield.svg",
+  shatter: "icons/svg/hazard.svg", tend: "icons/svg/heal.svg", castSpell: "icons/svg/book.svg", totalDefense: "icons/svg/shield.svg",
   screen: "icons/svg/shield.svg", withdraw: "icons/svg/door-exit.svg", run: "icons/svg/wingfoot.svg",
   useSkill: "icons/svg/dice-target.svg", readyStow: "icons/svg/item-bag.svg", reload: "icons/svg/upgrade.svg",
   drop: "icons/svg/falling.svg", pickUp: "icons/svg/item-bag.svg", prone: "icons/svg/falling.svg",
@@ -92,15 +95,16 @@ export function registerCombatActionExpiry() {
 
 async function addEffect(actor, { name, img, changes = [], statuses = [], expires }) {
   return actor.createEmbeddedDocuments("ActiveEffect", [{
-    name, img, changes, statuses,
+    name, img, statuses,
+    system: { changes },
     origin: actor.uuid,
-    duration: { rounds: 1 },
+    duration: { value: 1, units: "rounds" },
     flags: { [SYSTEM]: { expires } }
   }]);
 }
 
 function addAc(value) {
-  return { key: "system.bonuses.ac", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: String(value) };
+  return { key: "system.bonuses.ac", type: "add", value };
 }
 
 /** Ask how many other attackers are swarming the target. */
@@ -115,16 +119,68 @@ async function promptSwarm() {
   });
 }
 
+/** Whether a weapon can be thrown as well as used in the hand. */
+const canThrow = weapon => !isRangedWeapon(weapon.system) && hasTrait(weapon, "T");
+
+/** Ask whether a throwable weapon is thrown. True, false, or null when cancelled. */
+async function promptThrow(weapon) {
+  const answer = await foundry.applications.api.DialogV2.prompt({
+    window: { title: weapon.name },
+    content: `<div class="wwn-auto wwn-dialog"><label>${game.i18n.localize("WWN.Combat.how")} <select name="how">
+      <option value="melee">${game.i18n.localize("WWN.Combat.melee.name")}</option>
+      <option value="thrown">${game.i18n.localize("WWN.Combat.thrown")}</option></select></label></div>`,
+    ok: { callback: (event, button) => button.form.elements.how.value },
+    rejectClose: false
+  });
+  return answer ? answer === "thrown" : null;
+}
+
+/** A character's level in a skill, -1 when they lack it. */
+function skillLevel(actor, name) {
+  const skill = actor.items.find(i => i.type === "skill" && i.name.toLowerCase() === name);
+  return effectiveSkill(actor.system.rules, name, skill?.system.level ?? -1);
+}
+
+/**
+ * How an attack action is made: thrown or not, the penalty for shooting with a
+ * foe in reach, and dual wielding. Null when it can't be made or was cancelled.
+ */
+async function attackMode(actor, weapon, action, { inMelee, dualWield }) {
+  const shoots = isRangedWeapon(weapon.system);
+  let thrown = !!action.ranged && !shoots;
+  if (["snap", "swarm", "charge"].includes(action.id) && canThrow(weapon)) thrown = await promptThrow(weapon);
+  if (thrown === null) return null;
+  const notes = [];
+  let hitMod = 0;
+  if (inMelee) {
+    const hurled = thrown || (shoots && hasTrait(weapon, "T"));
+    const penalty = meleeRangePenalty(actor.system.foci, {
+      ranged: shoots && !hurled, thrown: hurled, twoHanded: hasTrait(weapon, "2H"), small: hasTrait(weapon, "S")
+    });
+    if (penalty === null) {
+      ui.notifications.warn(game.i18n.format("WWN.Combat.tooClose", { weapon: weapon.name }));
+      return null;
+    }
+    hitMod = penalty;
+    if (penalty) notes.push(game.i18n.localize("WWN.Combat.inMeleePenalty"));
+  }
+  const dual = !!dualWield && canDualWield(skillLevel(actor, "stab"), weapon);
+  if (dual) notes.push(game.i18n.localize("WWN.Combat.dualWieldNote"));
+  else if (dualWield) ui.notifications.warn(game.i18n.localize("WWN.Combat.dualWieldNeeds"));
+  return { ranged: thrown, hitMod, notes, dualWield: dual };
+}
+
 /**
  * Run a combat action for a character.
  * @param {Actor} actor
  * @param {string} id               action id
  * @param {object} opts
  * @param {Item|null} opts.weapon   the weapon chosen on the Combat tab
- * @param {boolean} opts.inMelee    a melee enemy is adjacent (ranged attacks take -4)
+ * @param {boolean} opts.inMelee    a melee enemy is adjacent (hinders ranged and thrown attacks)
+ * @param {boolean} opts.dualWield  a weapon in each hand
  * @param {Function} [opts.showMagic]
  */
-export async function runCombatAction(actor, id, { weapon = null, inMelee = false, showMagic } = {}) {
+export async function runCombatAction(actor, id, { weapon = null, inMelee = false, dualWield = false, showMagic } = {}) {
   const action = COMBAT_ACTIONS.find(a => a.id === id);
   if (!action) return null;
   const name = game.i18n.localize(`WWN.Combat.${id}.name`);
@@ -136,46 +192,55 @@ export async function runCombatAction(actor, id, { weapon = null, inMelee = fals
   switch (action.run) {
     case "attack": {
       if (!needWeapon()) return null;
-      let hitMod = action.hitMod ?? 0;
-      const notes = [name];
-      if (action.ranged && inMelee) {
-        hitMod -= 4;
-        notes.push(game.i18n.localize("WWN.Combat.inMeleePenalty"));
-      }
+      const mode = await attackMode(actor, weapon, action, { inMelee, dualWield });
+      if (!mode) return null;
+      const notes = [name, ...mode.notes];
       if (action.note) notes.push(game.i18n.localize(action.note));
       return actor.rollAttack(weapon.id, {
-        hitMod, note: notes.join(" · "), ranged: !!action.ranged,
+        hitMod: (action.hitMod ?? 0) + mode.hitMod, note: notes.join(" · "), ranged: mode.ranged, dualWield: mode.dualWield,
         noDamage: !!action.noDamage
       });
     }
     case "swarm": {
       if (!needWeapon()) return null;
+      const mode = await attackMode(actor, weapon, action, { inMelee, dualWield });
+      if (!mode) return null;
       const others = await promptSwarm();
       if (others === null || others === undefined) return null;
       const bonus = swarmBonus(others);
       return actor.rollAttack(weapon.id, {
-        hitMod: bonus.hit, damageBonus: bonus.damage, shockAnyAC: true, capDamage: true,
-        note: game.i18n.format("WWN.Combat.swarm.note", { hit: bonus.hit, damage: bonus.damage })
+        hitMod: bonus.hit + mode.hitMod, damageBonus: bonus.damage, swarm: true, capDamage: true, ranged: mode.ranged, dualWield: mode.dualWield,
+        note: [game.i18n.format("WWN.Combat.swarm.note", { hit: bonus.hit, damage: bonus.damage }), ...mode.notes].join(" · ")
       });
     }
     case "charge": {
       if (!needWeapon()) return null;
+      const mode = await attackMode(actor, weapon, action, { inMelee, dualWield });
+      if (!mode) return null;
       await addEffect(actor, {
         name, img: "icons/svg/wingfoot.svg", changes: [addAc(-2)], expires: "endOfRound"
       });
-      return actor.rollAttack(weapon.id, { hitMod: 2, note: game.i18n.localize("WWN.Combat.charge.note") });
+      return actor.rollAttack(weapon.id, {
+        hitMod: 2 + mode.hitMod, ranged: mode.ranged, dualWield: mode.dualWield,
+        note: [game.i18n.localize("WWN.Combat.charge.note"), ...mode.notes].join(" · ")
+      });
     }
     case "execution": {
       if (!needWeapon()) return null;
-      const skill = actor.items.find(i => i.type === "skill" && i.name.toLowerCase() === weapon.system.skill);
-      const level = Math.max(0, skill?.system.level ?? 0);
       // Sniper's Eye covers bows, hurlants and thrown weapons.
-      const ranged = isRangedWeapon(weapon.system) || (weapon.system.range?.max ?? 0) > 0;
+      const thrown = canThrow(weapon) ? await promptThrow(weapon) : false;
+      if (thrown === null) return null;
+      const ranged = thrown || isRangedWeapon(weapon.system);
+      const check = thrown ? "shoot" : weapon.system.skill;
+      const skill = actor.items.find(i => i.type === "skill" && i.name.toLowerCase() === check) ?? actor.items.find(isUntrained);
+      const level = Math.max(0, skillLevel(actor, weapon.system.skill), thrown ? skillLevel(actor, "shoot") : 0);
+      // Precisely Murderous: -1 more on the save, and double damage even if it succeeds (p.37).
+      const murderous = hasTrait(weapon, "PM");
       const foci = actor.system.foci ?? {};
       const sniper = executionAdjustments(foci, ranged);
       const lines = [
         game.i18n.localize(sniper.autoHit ? "WWN.Combat.execution.sure" : ranged ? "WWN.Combat.execution.ranged" : "WWN.Combat.execution.melee"),
-        game.i18n.format(sniper.doubleOnSave ? "WWN.Combat.execution.saveDouble" : "WWN.Combat.execution.save", { penalty: level + sniper.savePenalty })
+        game.i18n.format(sniper.doubleOnSave || murderous ? "WWN.Combat.execution.saveDouble" : "WWN.Combat.execution.save", { penalty: level + sniper.savePenalty + (murderous ? 1 : 0) })
       ];
       if ((foci.assassin ?? 0) >= 2) lines.push(game.i18n.localize("WWN.Combat.execution.assassin"));
       await postNotice({ actor, label: `${name}: ${weapon.name}`, lines, hook: "wwn.combatAction", data: { action: id, item: weapon } });
@@ -205,6 +270,8 @@ export async function runCombatAction(actor, id, { weapon = null, inMelee = fals
     case "standUp":
       await actor.toggleStatusEffect("prone", { active: false });
       return postNotice({ actor, label: name, lines: [], hook: "wwn.combatAction", data: { action: id } });
+    case "tend":
+      return tendAlly(actor);
     case "magic":
       return showMagic?.();
     default:

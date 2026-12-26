@@ -137,6 +137,17 @@ export class FocusData extends BaseItemData {
       skill: str(),
       // Only characters with this archetype may take it ("warrior", "expert", "mage"; blank for anyone).
       requires: str(),
+      // Characters with this archetype can't take it.
+      excludes: str(),
+      // Only for classes with one of these words in their name (blank for any).
+      requiresClass: str(),
+      // Needs an attribute modifier of this or lower (null for no such rule).
+      maxMod: new NumberField({ required: true, nullable: true, integer: true, initial: null }),
+      // May be taken more than once, for a different skill or attribute each time.
+      repeatable: new BooleanField({ initial: false }),
+      // Teaches a second tradition of spells and arts; tradition is the owner's pick.
+      grantsTradition: new BooleanField({ initial: false }),
+      tradition: str(),
       // Only one focus of the same optional rule may be taken.
       exclusive: new BooleanField({ initial: false }),
       levels: new SchemaField({
@@ -177,6 +188,15 @@ export class ClassData extends BaseItemData {
       // A skill its foci may use in place of Stab or Shoot.
       combatSkill: str(),
       hitDie: str("1d6"),
+      // Hit dice when classes mix: never worse than a plain 1d6, or a partial Warrior adds no bonus.
+      hitDieFloor: new BooleanField({ initial: false }),
+      plainHitDie: new BooleanField({ initial: false }),
+      // Effort follows the skill picked as this class's bonus skill.
+      effortFromBonus: new BooleanField({ initial: false }),
+      // "points": casting spends the spell's level from a daily total. castingTable holds points and
+      // prepared spells for levels 1 to 10, before the Intelligence modifier. "" is casts per day.
+      casting: new StringField({ required: true, blank: true, initial: "", choices: ["", "points"] }),
+      castingTable: new ArrayField(new SchemaField({ points: int(0, { min: 0 }), prepared: int(0, { min: 0 }) })),
       progression: new ArrayField(new SchemaField({
         level: int(1, { min: 1, max: 10 }),
         attackBonus: int(0),
@@ -216,7 +236,21 @@ export class ArtData extends BaseItemData {
       // Group within the art list, for classes that pick from one group at a time.
       group: str(),
       // May be taken more than once.
-      repeatable: new BooleanField({ initial: false })
+      repeatable: new BooleanField({ initial: false }),
+      // The character level it opens at, and an art that must be known first.
+      minLevel: int(1, { min: 1, max: 10 }),
+      requiresArt: str(),
+      // Automation, as for spells. The formula may use @level, @half (half level, rounded up),
+      // @skill (the art's Effort skill), @heal and @mod (the best Effort attribute's modifier).
+      damage: str(),
+      save: new StringField({
+        required: true, blank: true, initial: "",
+        choices: { "": "WWN.Spell.noSave", physical: "WWN.Save.physical", evasion: "WWN.Save.evasion", mental: "WWN.Save.mental", luck: "WWN.Save.luck" }
+      }),
+      onSave: choice({ none: "WWN.Spell.onSave.none", half: "WWN.Spell.onSave.half", negate: "WWN.Spell.onSave.negate" }, "none"),
+      // The formula heals instead of harming; strain is the System Strain each target gains.
+      healing: new BooleanField({ initial: false }),
+      strain: int(0, { min: 0 })
     };
   }
 }

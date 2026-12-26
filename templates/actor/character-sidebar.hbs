@@ -13,7 +13,7 @@
     {{#if effortPips}}<span class="pips" aria-hidden="true">{{#each effortPips}}<i class="pip{{#if this}} on{{/if}}"></i>{{/each}}</span>{{/if}}
     <span class="side-values"><b>{{system.effort.available}}</b>/{{#if system.effort.auto}}<b>{{system.effort.max}}</b>{{else}}<input type="number" name="system.effort.max" value="{{system.effort.max}}" aria-label="{{localize 'WWN.Effort.label'}}">{{/if}}</span></div>
   {{#if system.casting}}
-  <div class="side-line pips-line" data-tooltip="{{localize 'WWN.Spell.castsToday'}}"><span>{{localize "WWN.Section.spells"}}</span>
+  <div class="side-line pips-line" data-tooltip="{{#if system.casting.points}}{{localize 'WWN.Spell.pointsToday'}}{{else}}{{localize 'WWN.Spell.castsToday'}}{{/if}}"><span>{{localize "WWN.Section.spells"}}</span>
     {{#if castPips}}<span class="pips" aria-hidden="true">{{#each castPips}}<i class="pip{{#if this}} on{{/if}}"></i>{{/each}}</span>{{/if}}
     <span class="side-values"><b>{{system.casting.left}}</b>/<b>{{system.casting.max}}</b></span></div>
   {{/if}}

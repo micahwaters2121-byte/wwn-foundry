@@ -19,6 +19,8 @@
     <label><input type="checkbox" name="system.startsStealthed" {{checked system.startsStealthed}}> {{localize "WWN.Faction.startsStealthed"}}</label>
     <label><input type="checkbox" name="system.action" {{checked system.action}}> {{localize "WWN.Faction.hasAbility"}}</label>
     <label><input type="checkbox" name="system.attack.special" {{checked system.attack.special}}> {{localize "WWN.Faction.specialAttack"}}</label>
+    <label><input type="checkbox" name="system.attack.noCounter" {{checked system.attack.noCounter}}> {{localize "WWN.Faction.noCounterattack"}}</label>
+    <label><input type="checkbox" name="system.unsellable" {{checked system.unsellable}}> {{localize "WWN.Faction.unsellable"}}</label>
     <label><input type="checkbox" name="system.disabled" {{checked system.disabled}}> {{localize "WWN.Faction.disabled"}}</label>
     {{#if (eq system.category "base")}}<label><input type="checkbox" name="system.primary" {{checked system.primary}}> {{localize "WWN.Faction.primary"}}</label>{{/if}}
   </fieldset>
@@ -31,5 +33,6 @@
   <label>{{localize "WWN.Faction.counts"}} <select name="system.metric">{{selectOptions faction.metrics selected=system.metric localize=true}}</select></label>
   <label>{{localize "WWN.Faction.difficulty"}} <input type="text" name="system.difficulty" value="{{system.difficulty}}"></label>
   <label>{{localize "WWN.Faction.target"}} <input type="text" name="system.target" value="{{system.target}}"></label>
+  <label class="check"><input type="checkbox" name="system.freeDrop" {{checked system.freeDrop}}> {{localize "WWN.Faction.freeDrop"}}</label>
   <p class="hint wide">{{localize "WWN.Faction.formulaHint"}}</p>
 {{/if}}

@@ -172,7 +172,8 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.castPips = context.system.casting ? pips(context.system.casting.left, context.system.casting.max) : null;
     const adv = context.system.advancement;
     context.canLevelUp = canLevelUp(context.system.level, context.system.xp, xpTrack());
-    context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks > 0;
+    context.hasPoints = adv.skillPoints + adv.expertPoints + adv.focusPicks + adv.spellPicks
+      + Object.values(adv.artPicks ?? {}).reduce((n, v) => n + v, 0) > 0;
     context.enrichedBiography = await this._enrich(context.system.details.biography);
     Object.assign(context, effectContext(this.document));
     // Combat tab: Readied weapons to act with, and the actions grouped by type.
@@ -187,6 +188,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
         selected: this._combatWeaponId === UNARMED_ID || !usable.length });
     }
     context.combatInMelee = !!this._combatInMelee;
+    context.combatDualWield = !!this._combatDualWield;
     context.combatGroups = ACTION_TYPES.map(type => ({
       label: `WWN.Combat.type.${type}`,
       actions: COMBAT_ACTIONS.filter(a => a.type === type).map(a => ({
@@ -240,6 +242,11 @@ export class WwnCharacterSheet extends WwnActorSheet {
       event.stopPropagation();
       this._combatInMelee = melee.checked;
     });
+    const dual = this.element.querySelector(".combat-dual-wield");
+    dual?.addEventListener("change", event => {
+      event.stopPropagation();
+      this._combatDualWield = dual.checked;
+    });
   }
 
   /** A creature dropped on the sheet joins as a hireling. */
@@ -258,7 +265,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
   static async #onCombatAction(event, target) {
     const weapon = await this._combatWeapon();
     return runCombatAction(this.document, target.dataset.combat, {
-      weapon, inMelee: !!this._combatInMelee,
+      weapon, inMelee: !!this._combatInMelee, dualWield: !!this._combatDualWield,
       showMagic: () => this.hasMagic && this.changeTab("magic", "primary")
     });
   }

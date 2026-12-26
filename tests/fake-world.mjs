@@ -41,7 +41,9 @@ class TypeDataModel {
 const setPath = (object, path, value) => {
   const keys = path.split(".");
   const last = keys.pop();
-  keys.reduce((o, k) => (o[k] ??= {}), object)[last] = value;
+  const parent = keys.reduce((o, k) => (o[k] ??= {}), object);
+  if (last.startsWith("-=")) delete parent[last.slice(2)];
+  else parent[last] = value;
 };
 
 class Doc {
@@ -52,12 +54,14 @@ class Doc {
   }
   getFlag(scope, key) { return this.flags[scope]?.[key]; }
   async setFlag(scope, key, value) { return this.update({ [`flags.${scope}.${key}`]: value }); }
-  async update(changes) {
+  async update(changes, options = {}) {
+    changes = { ...changes };
+    Hooks.callAll(`preUpdate${this.documentName}`, this, changes, options);
     const source = { system: this.system?.toObject?.() ?? this.system, flags: this.flags };
     for (const [path, value] of Object.entries(changes)) setPath(path.includes(".") ? source : this, path, clone(value));
     this.flags = source.flags;
     this.prepare(source.system);
-    Hooks.callAll(`update${this.documentName}`, this, changes);
+    Hooks.callAll(`update${this.documentName}`, this, changes, options, game.user.id);
     return this;
   }
   prepare(system) { this.system = system; }
@@ -214,6 +218,7 @@ globalThis.foundry = {
   utils: {
     escapeHTML: s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`),
     getProperty: (o, path) => (path in o ? o[path] : path.split(".").reduce((v, k) => v?.[k], o)),
+    setProperty: (o, path, value) => { o[path] = value; return true; },
     randomID: () => `r${++hookId}${Math.random().toString(36).slice(2, 8)}`,
     debounce: fn => fn, deepClone: clone
   },

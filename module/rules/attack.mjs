@@ -11,6 +11,9 @@
 
 import { shockAfterResistance } from "./effects.mjs";
 
+/** Status set by the Total Defense combat action. */
+export const TOTAL_DEFENSE = "wwn-total-defense";
+
 /**
  * Parse an NPC Shock entry such as "2/13", "2/AC 13", "1/-" or "-".
  * A dash after the slash means the Shock applies against any AC (ac: null).

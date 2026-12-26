@@ -4,7 +4,7 @@
   {{#if damage}}
   <div class="card-rolls">
     <div class="card-roll" data-tooltip="{{damage.formula}}">
-      <span class="roll-label">{{localize "WWN.Attack.damage"}}</span>
+      <span class="roll-label">{{#if healing}}{{localize "WWN.Heal.healing"}}{{else}}{{localize "WWN.Attack.damage"}}{{/if}}</span>
       <span class="roll-total">{{damage.total}}</span>
     </div>
     {{#if save}}
@@ -22,16 +22,16 @@
     {{#each rows}}
     <li class="card-target {{#if saved}}outcome-miss{{else}}outcome-hit{{/if}}">
       <span class="target-name">{{name}}</span>
-      <span class="target-outcome">{{saveLabel}}{{#if ../damage}}{{#if saveLabel}} · {{/if}}{{damage}}{{/if}}</span>
+      <span class="target-outcome">{{saveLabel}}{{#if ../damage}}{{#if saveLabel}} · {{/if}}{{damage}}{{/if}}{{#if applied.lucky}} ({{localize "WWN.Attack.lucky"}}){{/if}}</span>
       <span class="target-buttons">
         {{#if ../save}}{{#unless saveLabel}}<button type="button" data-wwn-spell="save" data-index="{{index}}" data-tooltip="{{localize 'WWN.Spell.rollSave'}}"><i class="fa-solid fa-shield"></i></button>{{/unless}}{{/if}}
         <span class="gm-only">
         {{#if ../damage}}
           {{#if applied}}
-            <span class="applied">{{localize "WWN.Attack.applied" amount=applied.amount}}</span>
+            <span class="applied">{{#if ../healing}}{{localize "WWN.Heal.applied" amount=applied.gained}}{{else}}{{localize "WWN.Attack.applied" amount=applied.amount}}{{/if}}</span>
             <button type="button" data-wwn-spell="undo" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.undo'}}"><i class="fa-solid fa-rotate-left"></i></button>
           {{else}}
-            <button type="button" data-wwn-spell="apply" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.apply'}}"><i class="fa-solid fa-heart-crack"></i></button>
+            <button type="button" data-wwn-spell="apply" data-index="{{index}}" data-tooltip="{{#if ../healing}}{{localize 'WWN.Heal.apply'}}{{else}}{{localize 'WWN.Attack.apply'}}{{/if}}"><i class="fa-solid {{#if ../healing}}fa-heart-pulse{{else}}fa-heart-crack{{/if}}"></i></button>
           {{/if}}
         {{/if}}
         {{#if ../hasEffects}}{{#unless effectsApplied}}<button type="button" data-wwn-spell="effects" data-index="{{index}}" data-tooltip="{{localize 'WWN.Spell.applyEffects'}}"><i class="fa-solid fa-bolt"></i></button>{{/unless}}{{/if}}

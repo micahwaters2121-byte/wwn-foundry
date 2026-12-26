@@ -53,16 +53,23 @@ async function drawEncounter(uuid) {
  * from the table when there is one.
  * @returns {Promise<boolean>} whether there is an encounter
  */
-export async function encounterCheck({ die, table = "", title, when = "", actor = null }) {
+export async function encounterCheck({ die, table = "", title, when = "", actor = null, outdoors = false }) {
   if (!die) return false;
   const roll = await new Roll(`1d${die}`).evaluate();
   const hit = roll.total === 1;
+  const rolls = [roll];
   const lines = [F(hit ? "WWN.Encounter.yes" : "WWN.Encounter.no", { roll: roll.total, die })];
   if (hit) {
     if (when) lines.push(when);
     lines.push((await drawEncounter(table)) || L("WWN.Encounter.pick"));
+    if (outdoors) lines.push(L("WWN.Encounter.outdoors"));
+    else {
+      const [near, far] = [await new Roll("1d8").evaluate(), await new Roll("2d6").evaluate()];
+      rolls.push(near, far);
+      lines.push(F("WWN.Encounter.indoors", { near: near.total * 10, far: far.total * 10 }), L("WWN.Encounter.surprise"));
+    }
   }
-  await postTimeCard({ title: esc(title), lines, secret: true, actor, rolls: [roll] });
+  await postTimeCard({ title: esc(title), lines, secret: true, actor, rolls });
   Hooks.callAll("wwn.encounterCheck", { hit, roll, table });
   return hit;
 }

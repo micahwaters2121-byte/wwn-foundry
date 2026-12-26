@@ -22,7 +22,8 @@ export class FactionData extends foundry.abstract.TypeDataModel {
         metric: choice(labels("metric", GOAL_METRICS), "manual"),
         difficulty: int(1, { min: 0 }),
         target: int(1, { min: 1 }),
-        progress: int(0, { min: 0 })
+        progress: int(0, { min: 0 }),
+        freeDrop: new BooleanField({ initial: false })
       }),
       // Set when a goal is abandoned: the next turn has no action or asset abilities.
       paralysed: new BooleanField({ initial: false }),

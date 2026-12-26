@@ -28,7 +28,8 @@ export class ShipData extends foundry.abstract.TypeDataModel {
         ...Object.fromEntries(Object.keys(CREW).map(k => [k, int(0, { min: 0 })])),
         extra: int(0, { min: 0 }), officerPay: num(0, { min: 0 })
       }),
-      roster: new ArrayField(new SchemaField({ uuid: str() })),
+      // food and water: days this person has gone without.
+      roster: new ArrayField(new SchemaField({ uuid: str(), food: int(0, { min: 0 }), water: int(0, { min: 0 }) })),
       officers: new SchemaField(Object.fromEntries(OFFICES.map(k => [k, str()]))),
       casualties: int(0, { min: 0 }),
       supplies: new SchemaField(Object.fromEntries(Object.keys(SUPPLIES).map(k => [k, int(0, { min: 0 })]))),

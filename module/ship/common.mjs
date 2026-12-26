@@ -51,7 +51,7 @@ export function bestPair(actor, attributes, skills) {
     const item = skillItem(actor, name);
     const level = polymathLevel(foci, effectiveSkill(rules, name, item?.system.level ?? -1), ["punch", "stab", "shoot"].includes(skillKey(name)));
     return attributes.map(a => ({
-      level, dice: skillDice(foci, name, specialties), bonus: level + (scores[a]?.mod ?? 0) + checkBonus(rules, name),
+      skill: name, level, dice: skillDice(foci, name, specialties), bonus: level + (scores[a]?.mod ?? 0) + checkBonus(rules, name),
       label: `${L(`WWN.AttributeAbbr.${a}`)}/${name}-${level}`
     }));
   });
@@ -81,9 +81,15 @@ export function bestLevel(ship, skill) {
  */
 export async function shipCheck(ship, { actor, attributes, skills, handling = false, bonus = 0 }) {
   const state = shipState(ship);
-  const pair = bestPair(actor, attributes, skills)
+  const isSail = name => skillKey(name) === "sail";
+  const others = skills.filter(s => !isSail(s));
+  // With the ship failing them, a crew leans on any other skill that will do. On a tie the earlier skill wins.
+  let usable = skills;
+  if (others.length && state.failsSail) usable = others;
+  else if (others.length && state.crisis.rollTwice) usable = [...others, ...skills.filter(isSail)];
+  const pair = bestPair(actor, attributes, usable)
     ?? { bonus: ship.system.skill, level: ship.system.skill, dice: "2d6", label: L("WWN.Ship.crewSkill") };
-  const sailing = skills.some(s => skillKey(s) === "sail");
+  const sailing = isSail(pair.skill ?? usable[0]);
   const total = pair.bonus + bonus + state.checks + (handling ? state.grace : 0);
   const roll = await new Roll(`${pair.dice} + @bonus`, { bonus: total }).evaluate();
   const rolls = [roll];

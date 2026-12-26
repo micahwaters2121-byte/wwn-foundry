@@ -83,10 +83,11 @@ function firstFile(file) {
   return "";
 }
 
-/** Every registered Sequencer path, split into visual effects and sounds. Built once. */
+/** Every registered Sequencer path, split into visual effects and sounds. Built again when another pack registers. */
 export function databaseIndex() {
-  if (indexCache) return indexCache;
   const db = globalThis.Sequencer?.Database;
+  const packs = Object.keys(db?.entries ?? {}).length;
+  if (indexCache?.packs === packs) return indexCache;
   const effects = [];
   const sounds = [];
   // Each entry is { path, file, isAudio }; ranged effects end in a distance ("05ft")
@@ -100,8 +101,9 @@ export function databaseIndex() {
     files.set(path, firstFile(entry.file));
     (entry.isAudio || isSoundEntry(entry.file) ? sounds : effects).push(path);
   }
-  indexCache = { effects, sounds, files };
-  return indexCache;
+  const index = { effects, sounds, files, packs };
+  if (files.size) indexCache = index;
+  return index;
 }
 
 /** An effect for a category: JB2A's list, and other packs (BLFX and the rest) found by name. */
@@ -150,7 +152,7 @@ async function attackSequence({ actor, item, melee, targets }) {
   for (const t of targets) {
     const target = (await fromUuid(t.tokenUuid))?.object;
     if (!target) continue;
-    const miss = t.outcome === "miss";
+    const miss = !t.hit && !t.shock && !t.missHit;
     if (miss && !showMiss) continue;
     sequence.effect().file(file).atLocation(source).stretchTo(target).missed(miss);
   }

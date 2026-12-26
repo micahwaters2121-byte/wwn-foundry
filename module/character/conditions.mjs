@@ -2,11 +2,12 @@
  * Conditions: a status icon for each WWN condition, applied and removed from
  * chat cards. Also keeps Frail and Mortally Wounded in step with the sheet.
  */
-import { TOTAL_DEFENSE } from "../combat/attack-card.mjs";
+import { TOTAL_DEFENSE } from "../rules/attack.mjs";
 import { postNotice } from "../combat/check-card.mjs";
 import { isLeadGM } from "../lead-window.mjs";
-import { rollMaiming, rollSlowHealing, stabilizesAlone } from "./gritty.mjs";
-import { findHealer, rollHeal } from "./healing.mjs";
+import { stabilizesAlone } from "../combat/damage.mjs";
+import { rollMaiming, rollSlowHealing } from "./gritty.mjs";
+import { findHealer, recordFrailty, rollHeal } from "./healing.mjs";
 
 const SYSTEM = "wwn-auto";
 const { DialogV2 } = foundry.applications.api;
@@ -240,12 +241,15 @@ export function registerConditions() {
   Hooks.on("createChatMessage", message => {
     const check = message.getFlag(SYSTEM, "check");
     if (check?.stabilizes && isLeadGM()) recordStabilized(check);
+    if (check?.treatsFrailty && isLeadGM()) recordFrailty(check);
   });
 
   Hooks.on("updateActor", async (actor, change) => {
     if (!isLeadGM() || actor.type !== "character") return;
     const frail = foundry.utils.getProperty(change, "system.frail");
     if (frail !== undefined) await setCondition(actor, "frail", frail);
+    // A new Frailty may be treated again.
+    if (frail === false && actor.getFlag(SYSTEM, "frailTreated")) await actor.unsetFlag(SYSTEM, "frailTreated");
     const hp = foundry.utils.getProperty(change, "system.hp.value");
     if (hp === undefined) return;
     const down = actor.statuses.has("mortallyWounded") || actor.statuses.has("dead");

@@ -114,10 +114,6 @@ function titleCase(name) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/**
- * Archetypes (warrior / expert / mage) present in the chosen classes, and how
- * many are partial. Each class is {archetype, partial, spellcaster}.
- */
 /** "A, B, C" to ["A", "B", "C"]. */
 export function splitList(text) {
   return String(text ?? "").split(",").map(t => t.trim()).filter(Boolean);
@@ -125,7 +121,37 @@ export function splitList(text) {
 
 /** The art list a class picks from: its Art list field, or its name without "Partial". */
 export function artList(c) {
-  return String(c.artTradition || String(c.name ?? "").replace(/^Partial\s+/i, "")).trim().toLowerCase();
+  return traditionName(c).toLowerCase();
+}
+
+/** The class fields the rules read, from a class item or index entry. */
+const CLASS_FIELDS = [
+  "partial", "archetype", "spellcaster", "tradition", "bonusSkill", "artTradition", "grantedArts", "artPicks", "artSchedule",
+  "spellsPerLevel", "artLevels", "perks", "excludes", "combatSkill", "hitDieFloor", "plainHitDie", "effortFromBonus", "casting", "castingTable"
+];
+export function classInfo({ uuid, name, system }) {
+  return { uuid, name, ...Object.fromEntries(CLASS_FIELDS.map(k => [k, system[k]])) };
+}
+
+/** A class's tradition as shown to players: its Art list, or its name without "Partial". */
+export function traditionName(c) {
+  return String(c.artTradition || String(c.name ?? "").replace(/^Partial\s+/i, "")).trim();
+}
+
+/**
+ * Traditions a focus can teach: spellcasting classes of the same size as the
+ * character's own (full or partial), apart from what they have already.
+ * @param {Array<object>} all  class info of every class there is
+ * @param {Array<object>} own  the character's classes
+ */
+export function trainingChoices(all, own) {
+  const partial = !own.some(c => c.spellcaster && !c.partial);
+  const seen = new Set(own.map(artList));
+  return all.filter(c => {
+    if (!c.spellcaster || c.casting === "points" || !!c.partial !== partial || seen.has(artList(c))) return false;
+    seen.add(artList(c));
+    return true;
+  });
 }
 
 /** An art's name without a "(Tradition)" suffix, lower-cased: "Healing Touch (Healer)" → "healing touch". */
@@ -153,6 +179,18 @@ export function artFitsPick(art, key) {
   if (String(art.system?.tradition ?? "").trim().toLowerCase() !== list) return false;
   const wanted = splitList(options);
   return !wanted.length || wanted.includes(baseArtName(art.name)) || wanted.includes(`@${String(art.system.group ?? "").toLowerCase()}`);
+}
+
+/**
+ * Whether an art is open to a character: some need a character level, and some
+ * need other arts first (names separated by commas).
+ * @param {{system:object}} art
+ * @param {{level:number, known:string[]}} character  known: names of the arts they have
+ */
+export function artOpen(art, { level = 1, known = [] } = {}) {
+  if ((Number(art.system?.minLevel) || 1) > level) return false;
+  const have = new Set(known.map(baseArtName));
+  return splitList(art.system?.requiresArt).every(n => have.has(baseArtName(n)));
 }
 
 /** A class's scheduled arts at a level: names it simply gains, and picks to make. */
@@ -187,6 +225,10 @@ export function artPicksByList(classes) {
 /** Whether a class brings its archetype's extras: bonus Focus, Expert skill point, Warrior hit points. */
 const hasPerks = c => c.perks !== false;
 
+/**
+ * Archetypes (warrior / expert / mage) present in the chosen classes, and how
+ * many are partial. Each class is {archetype, partial, spellcaster}.
+ */
 export function classSummary(classes) {
   const has = a => classes.some(c => c.archetype === a);
   const mages = classes.filter(c => c.archetype === "mage");
@@ -208,11 +250,16 @@ export function classSummary(classes) {
   };
 }
 
-/** Bonus added to each hit die: Warriors (full or partial) +2, pure Mages -1. */
+/**
+ * Bonus added to each hit die: Warriors (full or partial) +2, pure Mages -1.
+ * Some partial classes keep a plain 1d6 beside a Partial Warrior, and some are
+ * never worse than 1d6.
+ */
 export function hitDieBonus(classes) {
   const s = classSummary(classes);
-  if (s.warriorPerks) return 2;
-  if (s.mageOnly) return -1;
+  const fullWarrior = classes.some(c => c.archetype === "warrior" && !c.partial);
+  if (s.warriorPerks) return !fullWarrior && classes.some(c => c.plainHitDie) ? 0 : 2;
+  if (s.mageOnly) return classes.some(c => c.hitDieFloor) ? 0 : -1;
   return 0;
 }
 
@@ -300,6 +347,15 @@ export function cartTotal(cart = []) {
 export function silverAfterShopping(silver, cart = []) {
   const left = Math.round(((Number(silver) || 0) - cartTotal(cart)) * 100) / 100;
   return { total: cartTotal(cart), left, affordable: left >= 0 };
+}
+
+/**
+ * Casters who learn from one class at a time, a new choice each level (p.55): the
+ * classes to choose between, or an empty list when there is nothing to choose.
+ */
+export function spellClassChoices(classes) {
+  const casters = classes.filter(c => c.spellcaster && Number(c.spellsPerLevel) > 0);
+  return casters.length > 1 && casters.every(c => c.partial) ? casters : [];
 }
 
 /**

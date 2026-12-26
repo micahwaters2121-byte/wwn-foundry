@@ -10,9 +10,9 @@ export function skillCheckSucceeds(total, difficulty) {
   return difficulty == null ? null : total >= difficulty;
 }
 
-/** Saves succeed on a d20 equal to or above the save target. */
-export function saveSucceeds(roll, target) {
-  return roll >= target;
+/** Saves succeed on a d20 equal to or above the save target. A natural 1 always fails. */
+export function saveSucceeds(roll, target, natural = roll) {
+  return natural !== 1 && roll >= target;
 }
 
 /** A Morale check fails (the creature breaks) when 2d6 rolls over Morale. */

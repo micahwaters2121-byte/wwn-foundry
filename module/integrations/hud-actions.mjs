@@ -3,6 +3,8 @@
  * apart from the Token Action HUD classes, which only exist once that module loads.
  */
 import { ACTION_TYPES, COMBAT_ACTIONS, COMBAT_ICONS, runCombatAction } from "../combat/actions.mjs";
+import { isRangedWeapon } from "../rules/attack.mjs";
+import { canDualWield, hasTrait } from "../rules/foci.mjs";
 import { rollReaction } from "../combat/reaction.mjs";
 
 const t = key => game.i18n.localize(key);
@@ -103,7 +105,8 @@ function npcActions(actor, ofType, itemButton) {
     info1: { text: signed(sys.attackBonus), title: t("WWN.AttackBonus") }, info2: { text: w.system.damage }
   }));
   // Same rule as the sheet: a stat line that only says "use the weapon" is dropped when there are weapons.
-  if (!(weapons.length && /wpn/i.test(String(sys.damage)))) {
+  // No attacks means no attack line.
+  if (sys.attacks !== 0 && !(weapons.length && /wpn/i.test(String(sys.damage)))) {
     attacks.unshift(button("weapon", "", t("WWN.NPC.statAttack"), {
       id: "weapon-statline", img: "icons/svg/combat.svg",
       info1: { text: signed(sys.attackBonus), title: t("WWN.AttackBonus") }, info2: { text: sys.damage }
@@ -223,28 +226,32 @@ async function runCombat(actor, id) {
   if (!action) return;
   if (!WEAPON_RUNS.includes(action.run)) return runCombatAction(actor, id);
   const weapons = actor.items.filter(i => i.type === "weapon" && i.system.location === "readied");
-  if (!weapons.length || (weapons.length === 1 && !action.ranged)) {
+  // A foe in reach hinders anything shot or thrown.
+  const shoots = action.ranged || (["snap", "swarm", "charge"].includes(id) && weapons.some(w => isRangedWeapon(w.system) || hasTrait(w, "T")));
+  if (!weapons.length || (weapons.length === 1 && !shoots)) {
     return runCombatAction(actor, id, { weapon: weapons[0] ?? null });
   }
-  const choice = await promptWeapon(weapons, action);
+  const choice = await promptWeapon(weapons, action, shoots);
   if (choice) return runCombatAction(actor, id, choice);
 }
 
-/** Ask which Readied weapon to use and, for a ranged attack, whether an enemy is in melee. */
-function promptWeapon(weapons, action) {
+/** Ask which Readied weapon to use, whether there is one in each hand and, for a ranged attack, whether an enemy is in melee. */
+function promptWeapon(weapons, action, shoots) {
+  const pair = action.run !== "execution" && weapons.filter(w => canDualWield(1, w)).length > 1;
   const options = weapons.map(w => `<option value="${w.id}">${Handlebars.escapeExpression(w.name)}</option>`).join("");
   return foundry.applications.api.DialogV2.prompt({
     window: { title: t(`WWN.Combat.${action.id}.name`) },
     content: `<div class="wwn-auto wwn-dialog">
       <label>${t("TYPES.Item.weapon")} <select name="weapon">${options}</select></label>
-      ${action.ranged ? `<label>${t("WWN.Hud.inMelee")} <input type="checkbox" name="inMelee"></label>` : ""}
+      ${shoots ? `<label>${t("WWN.Hud.inMelee")} <input type="checkbox" name="inMelee"></label>` : ""}
+      ${pair ? `<label>${t("WWN.Combat.dualWield")} <input type="checkbox" name="dualWield"></label>` : ""}
     </div>`,
     rejectClose: false,
     ok: {
       label: t("WWN.Check.roll"),
       callback: (event, dialogButton) => {
-        const { weapon, inMelee } = dialogButton.form.elements;
-        return { weapon: weapons.find(w => w.id === weapon.value), inMelee: !!inMelee?.checked };
+        const { weapon, inMelee, dualWield } = dialogButton.form.elements;
+        return { weapon: weapons.find(w => w.id === weapon.value), inMelee: !!inMelee?.checked, dualWield: !!dualWield?.checked };
       }
     }
   });

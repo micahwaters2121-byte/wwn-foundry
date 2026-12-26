@@ -52,7 +52,7 @@ export class WwnNpcSheet extends WwnActorSheet {
     context.abilities = context.items.filter(i => !PHYSICAL.includes(i.type));
     context.physical = context.items.filter(i => PHYSICAL.includes(i.type));
     // The stat line's own attack stays unless it only says "use the weapon" and weapons exist.
-    context.showStatAttack = !(weapons.length && /wpn/i.test(String(context.system.damage)));
+    context.showStatAttack = context.system.attacks !== 0 && !(weapons.length && /wpn/i.test(String(context.system.damage)));
     context.attackCount = weapons.length + (context.showStatAttack ? 1 : 0);
     context.summaries = {};
     for (const item of context.items) context.summaries[item.id] = await this._enrich(item.system.description || `<p>${game.i18n.localize("WWN.NoDescription")}</p>`);

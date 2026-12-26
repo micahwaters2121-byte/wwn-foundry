@@ -6,7 +6,7 @@ An unofficial, fan-made system for playing *Worlds Without Number* in Foundry VT
 
 The system contains code only, with no rules text from the books. Rules content (classes, foci, spells, gear, creatures) comes from separate private content modules that are not distributed here.
 
-> Status: early development (phase 3, sheets). Not yet ready for play.
+> Status: alpha. Playable and tried out in a live V14 world, but expect fixes and changes between releases. Back up your world before you update.
 
 ## Install
 

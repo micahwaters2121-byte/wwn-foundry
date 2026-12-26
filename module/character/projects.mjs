@@ -1,9 +1,10 @@
 /** Running projects: starting, passing time, the finishing check, flaws and results. */
 import { postCheck, postNotice } from "../combat/check-card.mjs";
-import { acceptFlaw, advanceProjects, FLAW_DICE, isReady, payFromPurse, progressPct, startOver, timeParts } from "../rules/projects.mjs";
+import { acceptFlaw, advanceProjects, armorBonusLeft, FLAW_DICE, isReady, payFromPurse, progressPct, startOver, timeParts } from "../rules/projects.mjs";
 import { accrueWages } from "../rules/hirelings.mjs";
 import { addEntry, getList, setList, updateEntry } from "./data.mjs";
 import { rollToolTable } from "./tables.mjs";
+import { focusLevels } from "../rules/foci.mjs";
 import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
@@ -37,6 +38,9 @@ export async function spend(actor, cost) {
   await actor.update({ "system.currency": purse });
   return true;
 }
+
+/** Level of the Artisan focus, 0 without it. */
+export const artisanLevel = actor => focusLevels(actor.items.filter(i => i.type === "focus")).artisan ?? 0;
 
 function skillParts(actor, project) {
   const level = actor.items.find(i => i.type === "skill" && i.name.toLowerCase() === project.skill.toLowerCase())?.system.level ?? -1;
@@ -87,7 +91,7 @@ export async function startProject(actor, { name, kind, plan, data = {}, pay = t
   }
   await addEntry(actor, "projects", project);
   lines.unshift(game.i18n.format("WWN.Project.started", { time: timeText(project.daysNeeded), cost: silver(project.cost) }));
-  await postNotice({ actor, label: escape(name), lines, hook: "wwn.project", data: { project } });
+  await postNotice({ actor, label: name, lines, hook: "wwn.project", data: { project } });
   return true;
 }
 
@@ -102,7 +106,9 @@ export async function finishProject(actor, id) {
   const project = getList(actor, "projects").find(p => p.id === id);
   if (!project || !isReady(project)) return null;
   let success = true;
-  if (project.difficulty) success = await rollCheck(actor, project, project.difficulty, project.name);
+  // An Artisan at level 2 never fails at masterwork, even work begun before.
+  const sure = project.kind === "mundane" && project.data.masterwork && artisanLevel(actor) >= 2;
+  if (project.difficulty && !sure) success = await rollCheck(actor, project, project.difficulty, project.name);
   // A failed masterwork is still an ordinary item.
   if (!success && !(project.kind === "mundane" && project.data.masterwork)) {
     return updateEntry(actor, "projects", id, { state: "failed" });
@@ -110,7 +116,7 @@ export async function finishProject(actor, id) {
   await deliver(actor, project, success);
   await updateEntry(actor, "projects", id, { state: "done" });
   return postNotice({
-    actor, label: escape(project.name),
+    actor, label: project.name,
     lines: [game.i18n.localize(success ? "WWN.Project.finished" : "WWN.Project.ordinary")],
     hook: "wwn.projectDone", data: { project, success }
   });
@@ -131,7 +137,7 @@ export async function takeFlaw(actor, id) {
   if (cannotCast) next.state = "lost";
   await updateEntry(actor, "projects", id, next);
   return postNotice({
-    actor, label: game.i18n.format("WWN.Project.flawTitle", { name: escape(project.name) }),
+    actor, label: game.i18n.format("WWN.Project.flawTitle", { name: project.name }),
     lines: [text, next.state === "lost" ? game.i18n.localize("WWN.Project.allLost")
       : game.i18n.format("WWN.Project.flawTime", { time: timeText(next.daysNeeded), bonus: next.retryBonus })]
   });
@@ -148,11 +154,11 @@ export async function pushReaction(actor, id) {
   if (await rollCheck(actor, project, project.difficulty, label)) {
     await deliver(actor, project, true);
     await updateEntry(actor, "projects", id, { state: "done" });
-    return postNotice({ actor, label: escape(project.name), lines: [game.i18n.localize("WWN.Project.finished")], hook: "wwn.projectDone", data: { project, success: true } });
+    return postNotice({ actor, label: project.name, lines: [game.i18n.localize("WWN.Project.finished")], hook: "wwn.projectDone", data: { project, success: true } });
   }
   const accident = await rollToolTable("alchemyAccident");
   await updateEntry(actor, "projects", id, { state: "lost" });
-  return postNotice({ actor, label: escape(project.name), lines: [game.i18n.localize("WWN.Project.accident"), ...(accident?.text ? [accident.text] : [])] });
+  return postNotice({ actor, label: project.name, lines: [game.i18n.localize("WWN.Project.accident"), ...(accident?.text ? [accident.text] : [])] });
 }
 
 /** After a failure: pay again and begin again. */
@@ -197,7 +203,8 @@ async function deliver(actor, project, success) {
   const d = project.data;
   if (project.kind === "mundane") {
     const item = await sourceData(d.sourceUuid) ?? { name: project.name, type: "gear", system: {} };
-    item.system.quantity = d.quantity ?? 1;
+    // "Arrows, 20" holds 20 arrows, so making it once gives 20.
+    item.system.quantity = (item.system.quantity || 1) * (d.quantity ?? 1);
     if (d.masterwork && success) {
       item.name = game.i18n.format("WWN.Project.masterworkName", { name: item.name });
       addFlag(item, "masterwork", true);
@@ -213,7 +220,10 @@ async function deliver(actor, project, success) {
     item.system.quantity = d.doses ?? 1;
     if (d.magicBonus) {
       if (item.type === "weapon") item.system.magicBonus = d.magicBonus;
-      if (item.type === "armor") item.system.ac += d.magicBonus;
+      if (item.type === "armor") {
+        item.system.ac += d.magicBonus;
+        addFlag(item, "acBonus", d.magicBonus);
+      }
     }
     addFlag(item, "crafted", true);
     return actor.createEmbeddedDocuments("Item", [item]);
@@ -236,12 +246,18 @@ async function deliver(actor, project, success) {
     const mod = d.modUuid ? await fromUuid(d.modUuid) : null;
     const info = mod?.getFlag(SYSTEM, "modification") ?? {};
     const mods = target.getFlag(SYSTEM, "modifications") ?? [];
-    const update = { [`flags.${SYSTEM}.modifications`]: [...mods, { name: d.modName, uuid: d.modUuid ?? "" }] };
+    const update = { [`flags.${SYSTEM}.modifications`]: [...mods, { name: d.modName, uuid: d.modUuid ?? "", noMaintenance: !!d.noMaintenance }] };
     for (const key of ["hitBonus", "damageBonus"]) {
       if (info[key] && target.type === "weapon") update[`flags.${SYSTEM}.${key}`] = capped(target, key, Number(info[key]));
     }
     if (info.encumbrance) update["system.encumbrance"] = Math.max(0, target.system.encumbrance + Number(info.encumbrance));
-    if (info.ac && target.type === "armor") update["system.ac"] = target.system.ac + Number(info.ac);
+    if (info.ac && target.type === "armor") {
+      // What magic and earlier modifications gave: noted on the item, or a "+1" in its name.
+      const already = Number(target.getFlag(SYSTEM, "acBonus") ?? /\+(\d)/.exec(target.name)?.[1] ?? 0);
+      const gain = armorBonusLeft(already, Number(info.ac));
+      update["system.ac"] = target.system.ac + gain;
+      update[`flags.${SYSTEM}.acBonus`] = already + gain;
+    }
     await target.update(update);
     if (mod?.effects.size) await target.createEmbeddedDocuments("ActiveEffect", mod.effects.map(e => ({ ...e.toObject(), _id: undefined, transfer: true })));
   }
@@ -251,7 +267,6 @@ async function deliver(actor, project, success) {
 /* ---------- Time ---------- */
 
 async function passTime(days) {
-  if (!days || !isLeadGM()) return;
   for (const actor of game.actors.filter(a => a.type === "character")) {
     const projects = getList(actor, "projects");
     const hirelings = getList(actor, "hirelings");
@@ -272,16 +287,22 @@ async function passTime(days) {
     if (unpaid.length) await postNotice({ actor, label: game.i18n.localize("WWN.Hire.loyalty"), lines: unpaid });
     for (const p of finished) {
       const waiting = p.needsParts && !p.hasParts;
-      await postNotice({ actor, label: escape(p.name), lines: [game.i18n.localize(waiting ? "WWN.Project.readyParts" : "WWN.Project.ready")] });
+      await postNotice({ actor, label: p.name, lines: [game.i18n.localize(waiting ? "WWN.Project.readyParts" : "WWN.Project.ready")] });
     }
   }
 }
 
 export function registerProjectTime() {
+  // One batch at a time, so quick clicks can't work from a stale list.
+  let queue = Promise.resolve();
+  const pass = days => {
+    if (!days || !isLeadGM()) return;
+    queue = queue.then(() => passTime(days)).catch(err => console.error("wwn-auto | Passing time on projects failed", err));
+  };
   // The calendar's hook skips date corrections; core world time stands in when the calendar is absent.
-  Hooks.on("wwn.timePassed", ({ seconds }) => passTime(seconds / 86400));
+  Hooks.on("wwn.timePassed", ({ seconds }) => pass(seconds / 86400));
   Hooks.on("updateWorldTime", (time, delta, options) => {
-    if (!game.wwn?.time && !options?.wwnSetDate) passTime(delta / 86400);
+    if (!game.wwn?.time && !options?.wwnSetDate) pass(delta / 86400);
   });
 }
 

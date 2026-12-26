@@ -82,7 +82,6 @@ export function determinationFormula(level) {
 
 /* ---------------- Legates ---------------- */
 
-export const WRIT_CATEGORIES = ["martial", "skillful", "sorcerous", "universal"];
 const WRIT_ARCHETYPE = { martial: "warrior", skillful: "expert", sorcerous: "mage" };
 
 /** Starting Legate Effort, and the Writs every Legate gains. */

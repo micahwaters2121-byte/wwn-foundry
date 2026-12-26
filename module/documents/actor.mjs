@@ -2,15 +2,17 @@ import { rollAttack } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { isSecretCreature } from "../secrecy.mjs";
 import { isUntrained, untrainedSkillData } from "../character/untrained.mjs";
-import { castBlocker } from "../rules/spellcasting.mjs";
+import { castBlocker, castCost } from "../rules/spellcasting.mjs";
 import { HEROIC_INITIATIVE } from "../rules/heroic.mjs";
-import { attackAdjustments, initiativeAdjustments, magicSaveBonus, polymathLevel, skillDice, unarmedMissDamage } from "../rules/foci.mjs";
-import { armorAllowsMagic } from "../character/foci-actions.mjs";
+import {
+  DUAL_WIELD, attackAdjustments, hasTrait, initiativeAdjustments, magicSaveBonus, polymathLevel, skillDice, specialistSkills, unarmedMissDamage, unarmedRules
+} from "../rules/foci.mjs";
+import { armorAllowsMagic, nullifierNear, readiedArmor } from "../character/foci-actions.mjs";
 import { npcWeaponParts } from "../rules/npc.mjs";
 import { postSpellCard } from "../combat/spell-card.mjs";
 import { isRangedWeapon, parseShock, resolveWeaponShock, weaponBonuses, weaponItemShock } from "../rules/attack.mjs";
-import { attackAttributes, casterDamage, checkBonus, effectiveSkill, weaponRules } from "../rules/effects.mjs";
-import { afterSave, restRecovery } from "../character/gritty.mjs";
+import { armorCheckPenalty, attackAttributes, casterDamage, checkBonus, classAttackBonus, effectiveSkill, weaponRules } from "../rules/effects.mjs";
+import { afterSave, bedRestNights, restRecovery } from "../character/gritty.mjs";
 import {
   commitEffort, effortPoolKey, endScene, instinctTriggers, moraleHolds, nightsRest, poolForTradition, reclaimEffort,
   saveSucceeds, skillCheckSucceeds
@@ -48,11 +50,14 @@ export class WwnActor extends Actor {
       // (individual initiative) or adds +1 to the side, and at level 2 acts first.
       const alert = initiativeAdjustments(this.system.foci);
       data.initiativeMod = (this.system.attributes?.dex?.mod ?? 0) + (this.system.heroic ? HEROIC_INITIATIVE : 0) + alert.first;
+      // Alert 2 puts only its owner first, so side initiative leaves this out of the side's roll.
+      data.initiativeFirst = alert.first;
       data.initiativeDie = alert.die;
       data.initiativeSideBonus = alert.sideBonus;
       data.tieBreak = 0.01;
     } else {
       data.initiativeMod = this.system.initiativeBonus ?? 0;
+      data.initiativeFirst = 0;
       data.initiativeDie = "1d8";
       data.initiativeSideBonus = 0;
       data.tieBreak = 0;
@@ -62,19 +67,30 @@ export class WwnActor extends Actor {
 
   /** Roll a saving throw: d20, success on meeting or beating the target. */
   async rollSave(key, extra = {}) {
-    const target = this.type === "npc" ? this.system.save : this.system.saves?.[key];
+    let target = this.type === "npc" ? this.system.save : this.system.saves?.[key];
     if (target == null) return null;
-    // Saves against a spell card get Nullifier's or the Dwarf origin's +2 against hostile magic.
-    const magicBonus = extra.spellMessage && this.type === "character" ? magicSaveBonus(this.system.foci) : 0;
+    // Even the best fail on a 1, so no target is below 2 (p.282).
+    target = Math.max(2, target);
+    // Saves against a spell card get Nullifier's or the Dwarf origin's +2 against hostile magic,
+    // and so do allies within 20 feet of a Nullifier.
+    const foci = this.system.foci ?? {};
+    const magicBonus = extra.spellMessage ? (nullifierNear(this) ? 2 : magicSaveBonus(foci)) : 0;
     const roll = await new Roll(magicBonus ? "1d20 + @magic" : "1d20", { magic: magicBonus }).evaluate();
     const label = this.type === "npc"
       ? game.i18n.localize("WWN.Save.npcLabel")
       : game.i18n.format("WWN.Check.saveLabel", { save: game.i18n.localize(CONFIG.WWN.saves[key]) });
+    let success = saveSucceeds(roll.total, target, roll.dice[0]?.total);
+    // Nullifier: the day's first failed save against magic succeeds instead.
+    const nullified = !success && !!extra.spellMessage && !!foci.nullifier && !this.getFlag("wwn-auto", "nullifierUsed");
+    if (nullified) {
+      success = true;
+      await this.setFlag("wwn-auto", "nullifierUsed", true);
+    }
     const message = await postCheck({
       actor: this, roll,
       label,
-      target: `${target}+`,
-      success: saveSucceeds(roll.total, target),
+      target: nullified ? game.i18n.format("WWN.Focus.nullified", { target }) : `${target}+`,
+      success,
       hook: "wwn.save",
       data: { save: key, saveTarget: target, ...extra }
     });
@@ -89,27 +105,29 @@ export class WwnActor extends Actor {
   async rollSkill(itemId, { attribute, difficulty = null, modifier = 0, prompt = true, rerolled = false, dice: extraDice = null, keepBest = null } = {}) {
     const skill = this.items.get(itemId);
     if (!skill) return null;
+    // Medium and heavy armor hinders Sneak, and heavy armor Exert too. The dialog can leave it out.
+    const armorPenalty = this.type === "character" ? armorCheckPenalty(this.system.rules, skill.name, readiedArmor(this)) : 0;
     // Skills have no fixed attribute in WWN; the GM names one per check.
     // The dialog starts on the attribute last used with this skill.
     let attr = attribute ?? (skill.getFlag("wwn-auto", "lastAttribute") || skill.system.attribute || null);
     if (prompt) {
-      const choice = await promptSkillCheck(skill.name, attr);
+      const choice = await promptSkillCheck(skill.name, attr, { armorPenalty });
       if (!choice) return null;
       ({ attribute: attr, difficulty, modifier } = choice);
+      if (choice.armor) modifier += armorPenalty;
       if (skill.isOwner) await skill.setFlag("wwn-auto", "lastAttribute", attr ?? "");
     }
     const mod = attr ? (this.system.attributes?.[attr]?.mod ?? 0) : 0;
     // Polymath raises untrained non-combat skills; Specialist and Gifted Chirurgeon roll extra dice.
     const foci = this.system.foci ?? {};
     const level = polymathLevel(foci, effectiveSkill(this.system.rules, skill.name, skill.system.level), skill.system.combat);
-    const specialties = this.items.filter(i => i.type === "focus" && i.system.skill).map(i => i.system.skill);
     // Extra dice from the situation (Sniper's Eye) count unless a focus already gives more.
-    const focusDice = skillDice(foci, skill.name, specialties);
+    const focusDice = skillDice(foci, skill.name, specialistSkills(this.items));
     const dice = extraDice && focusDice === "2d6" ? extraDice : focusDice;
     const bonus = modifier + checkBonus(this.system.rules, skill.name);
     const roll = await new Roll(`${dice} + @level + @mod + @bonus`, { level, mod, bonus }).evaluate();
     const attrLabel = attr ? `${game.i18n.localize(CONFIG.WWN.attributes[attr])}/` : "";
-    // Legendary Expertise's reroll keeps the better of the two rolls.
+    // Masterful and Legendary Expertise's rerolls keep the better of the two rolls.
     const total = keepBest === null ? roll.total : Math.max(roll.total, keepBest);
     const again = { itemId, attribute: attr ?? null, difficulty, modifier };
     const nonCombat = !skill.system.combat && !isUntrained(skill);
@@ -120,8 +138,9 @@ export class WwnActor extends Actor {
       success: skillCheckSucceeds(total, difficulty),
       hook: "wwn.skillCheck",
       data: { skill: skill.name, attribute: attr, difficulty, rerolled },
-      // Masterful Expertise: full Experts may reroll one skill check a scene.
-      reroll: this.system.fullExpert && nonCombat && !rerolled && !this.getFlag("wwn-auto", "masterfulExpertise") ? again : null,
+      // Masterful Expertise: full Experts may reroll one skill check a scene. Heroic Experts
+      // have Legendary Expertise in its place.
+      reroll: this.system.fullExpert && this.system.heroic?.kind !== "expert" && nonCombat && !rerolled && !this.getFlag("wwn-auto", "masterfulExpertise") ? again : null,
       // Legendary Expertise: Heroic Experts, once a scene, on non-combat checks.
       legendary: this.system.heroic?.kind === "expert" && nonCombat && !rerolled && !this.getFlag("wwn-auto", "legendaryExpertise") ? again : null
     });
@@ -145,25 +164,24 @@ export class WwnActor extends Actor {
   /**
    * Attack with a weapon against the user's targeted tokens.
    * @param {string} itemId
-   * @param {object} [mods]  from combat actions: hit and damage modifiers, Shock that ignores AC, a note for the card
-   */
-  /**
-   * @param {string} itemId
    * @param {object} [opts]
    * @param {boolean} [opts.ranged]     a ranged attack; a melee weapon used this way is thrown and does no Shock
    * @param {boolean} [opts.noDamage]   e.g. Shatter a Shield
+   * @param {boolean} [opts.dualWield]  a weapon in each hand: -1 to hit, +2 damage but not Shock (p.43)
+   * @param {boolean} [opts.swarm]      a Swarm Attack: AC, shields and foci don't stop its Shock
    * @param {boolean} [opts.capDamage]  bonus damage can't exceed the weapon's normal maximum (Swarm Attack)
    */
   async rollAttack(itemId, {
     hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "", ranged = false, noDamage = false, capDamage = false,
-    autoHit = false, shockOnly = false, targetTokens = null
+    autoHit = false, dualWield = false, swarm = false, shockOnly = false, targetTokens = null
   } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
     const shoots = isRangedWeapon(weapon.system);
     const thrown = ranged && !shoots;
     const parts = this.attackParts(weapon, { thrown });
-    const { hit, damage } = parts;
+    const hit = parts.hit + (dualWield ? DUAL_WIELD.hit : 0);
+    const damage = dualWield ? `${parts.damage} + ${DUAL_WIELD.damage}` : parts.damage;
     let shock = thrown ? null : weaponItemShock(weapon.system.shock);
     if (!thrown && parts.unarmedShock && (!shock || shock.value < parts.unarmedShock.value)) shock = parts.unarmedShock;
     const damageCap = capDamage && damageBonus
@@ -175,8 +193,8 @@ export class WwnActor extends Actor {
       melee: !shoots && !thrown,
       casterBonus: casterDamage(this.system.rules, this.system.level, this.system.fullWarrior),
       autoHitHd: this.system.heroic?.kind === "warrior" ? this.system.level : null,
-      autoHit, shockOnly, targetTokens,
-      missDamage: thrown ? null : unarmedMissDamage(this.system.foci ?? {}, weapon.system.skill)
+      autoHit, swarm, shockOnly, targetTokens,
+      missDamage: thrown ? null : unarmedMissDamage(this.system.foci ?? {}, weapon.system.skill, unarmedRules(this.system.rules))
     });
   }
 
@@ -189,16 +207,22 @@ export class WwnActor extends Actor {
     const mods = attackAttributes(rules, [...w.attributes]).map(a => sys.attributes?.[a]?.mod ?? 0);
     const attrMod = mods.length ? Math.max(...mods) : 0;
     const level = name => effectiveSkill(rules, name, this.items.find(i => i.type === "skill" && i.name.toLowerCase() === name)?.system.level ?? -1);
-    const skillLevel = level(w.skill);
+    // Thrown weapons, including those only good for throwing, use the better of Stab and Shoot (p.36).
+    const hurled = thrown || (ranged && hasTrait(weapon, "T"));
+    const skillLevel = hurled && ["stab", "shoot"].includes(w.skill) ? Math.max(level("stab"), level("shoot")) : level(w.skill);
     // Killing Blow and combat foci (Armsmaster, Deadeye, Shocking Assault, Unarmed Combatant...).
     const adj = attackAdjustments({
-      foci: sys.foci ?? {}, skill: w.skill, ranged, thrown, level: sys.level ?? 1, fullWarrior: !!sys.fullWarrior,
-      skills: { punch: level("punch"), stab: level("stab"), shoot: level("shoot"), magic: level("magic") }
+      foci: sys.foci ?? {}, skill: w.skill, ranged, thrown: hurled, level: sys.level ?? 1, fullWarrior: !!sys.fullWarrior,
+      skills: { punch: level("punch"), stab: level("stab"), shoot: level("shoot"), magic: level("magic") },
+      unarmed: unarmedRules(rules)
     });
     // Enchantment, masterwork and modifications together, each total capped at +3.
     const bonus = weaponBonuses(weapon);
     const change = weaponRules(rules, weapon.name, { ranged: ranged || thrown });
-    const hit = (sys.attackBonus ?? 0) + (skillLevel >= 0 ? skillLevel : -2) + attrMod + adj.hit + bonus.hit + change.hit;
+    const attackBonus = classAttackBonus(rules, w.skill, { attackBonus: sys.attackBonus ?? 0, level: sys.level ?? 1, bonus: sys.bonuses?.attack ?? 0 });
+    // Crossbows are simple enough to use untrained (p.36).
+    const untrained = ranged && /crossbow|arbalest/i.test(weapon.name ?? "") ? 0 : -2;
+    const hit = attackBonus + (skillLevel >= 0 ? skillLevel : untrained) + attrMod + adj.hit + bonus.hit + change.hit;
     let damage = `${adj.die ?? w.damage} + ${attrMod}`;
     if ((w.skill === "punch" || w.addSkill) && skillLevel > 0) damage += ` + ${skillLevel}`;
     if (adj.damage) damage += ` + ${adj.damage}`;
@@ -207,10 +231,9 @@ export class WwnActor extends Actor {
     return { hit, damage, die: adj.die ?? w.damage, attrMod, skillLevel, shockBonus: attrMod + adj.shock + bonus.damage, shockAnyAC: adj.shockAnyAC, unarmedShock: adj.unarmedShock, notes: adj.notes };
   }
 
-  /** NPC attack using the stat line; its Shock already includes modifiers. */
   /**
    * A creature's attack: with one of its weapon items when given, otherwise its
-   * stat line's attack.
+   * stat line's attack, whose Shock already includes modifiers.
    * @param {string} [itemId]
    */
   async rollNpcAttack(itemId) {
@@ -304,6 +327,19 @@ export class WwnActor extends Actor {
     return this.system.effort;
   }
 
+  /** Values an art's formula may use: @half (rounded up), @skill (its Effort skill), @heal and @mod (best Effort attribute). */
+  #artRollData(art) {
+    const sys = this.system;
+    const level = name => Math.max(0, effectiveSkill(sys.rules, name, this.items.find(i => i.type === "skill" && i.name.toLowerCase() === name.toLowerCase())?.system.level ?? -1));
+    const key = effortPoolKey(art.system.tradition);
+    const cls = this.items.find(i => i.type === "class" && effortPoolKey(i.system.artTradition || i.name.replace(/^Partial\s+/i, "")) === key);
+    const attributes = String(cls?.system.effortAttributes ?? "").split(",").map(a => sys.attributes?.[a.trim().toLowerCase()]?.mod).filter(m => m !== undefined);
+    return {
+      level: sys.level ?? 1, half: Math.ceil((sys.level ?? 1) / 2), heal: level("heal"),
+      skill: cls?.system.effortSkill ? level(cls.system.effortSkill) : 0, mod: attributes.length ? Math.max(...attributes) : 0
+    };
+  }
+
   /** Use an art: Commit Effort from its tradition's pool for its duration and announce it. */
   async useArt(itemId, { duration, pool, prompt = true } = {}) {
     const art = this.items.get(itemId);
@@ -331,17 +367,22 @@ export class WwnActor extends Actor {
       await this.update({ [`${path}.${duration}`]: next[duration] });
     }
     const lines = [];
+    const data = { item: art, duration, pool, targets: [...game.user.targets ?? []] };
+    // Arts that harm, heal or call for a save get a card like a spell's.
+    const post = () => (art.system.damage || art.system.save
+      ? postSpellCard(this, art, lines, { rollData: this.#artRollData(art), hook: "wwn.art", hookData: data })
+      : postNotice({ actor: this, label: art.name, lines, hook: "wwn.art", data }));
     // Some traditions have no Effort at all, so there is nothing to report.
-    if (duration === "none" && !hasPool) return postNotice({ actor: this, label: art.name, hook: "wwn.art", data: { item: art, duration, pool } });
+    if (duration === "none" && !hasPool) return post();
     if (duration !== "none") lines.push(game.i18n.format("WWN.Effort.committed", { duration: game.i18n.localize(CONFIG.WWN.effortCosts[duration]) }));
     const label = poolLabel(pool);
     lines.push(label
       ? game.i18n.format("WWN.Effort.remainingPool", { value: available(pool), pool: label })
       : game.i18n.format("WWN.Effort.remaining", { value: available(pool) }));
-    return postNotice({ actor: this, label: art.name, lines, hook: "wwn.art", data: { item: art, duration, pool } });
+    return post();
   }
 
-  /** Cast a prepared spell: use one of today's casts and post the spell to chat. */
+  /** Cast a prepared spell: use one of today's casts, or spell points, and post the spell to chat. */
   async castSpell(itemId) {
     const spell = this.items.get(itemId);
     if (spell?.type !== "spell") return null;
@@ -351,10 +392,10 @@ export class WwnActor extends Actor {
       return null;
     }
     if (!(await armorAllowsMagic(this, spell))) return null;
-    await this.update({ "system.spellsCast": this.system.spellsCast + 1 });
+    await this.update({ "system.spellsCast": this.system.spellsCast + castCost(spell.system, this.system.casting) });
     const lines = [
       game.i18n.format("WWN.Spell.castLine", { level: spell.system.level }),
-      game.i18n.format("WWN.Spell.castsLeft", { value: this.system.casting.left, max: this.system.casting.max })
+      game.i18n.format(this.system.casting.points ? "WWN.Spell.pointsLeft" : "WWN.Spell.castsLeft", { value: this.system.casting.left, max: this.system.casting.max })
     ];
     return postSpellCard(this, spell, lines);
   }
@@ -377,16 +418,16 @@ export class WwnActor extends Actor {
     return update;
   }
 
-  /** End the scene: Effort Committed for the scene returns, and Heroic Determination is ready again. `silent` posts no card. */
-  async endScene({ silent = false } = {}) {
-    const update = this.#effortUpdate(endScene);
+  /** Once-per-scene abilities, ready again: Heroic Determination, Veteran's Luck, the Expertises and Whirlwind Assault. */
+  #sceneUses() {
+    const update = Object.fromEntries(["veteransLuck", "masterfulExpertise", "whirlwind", "legendaryExpertise"].map(k => [`flags.wwn-auto.-=${k}`, null]));
     if (this.type === "character") update["system.heroicDetermination"] = false;
-    // Veteran's Luck and Masterful Expertise are once per scene.
-    update["flags.wwn-auto.-=veteransLuck"] = null;
-    update["flags.wwn-auto.-=masterfulExpertise"] = null;
-    update["flags.wwn-auto.-=whirlwind"] = null;
-    update["flags.wwn-auto.-=legendaryExpertise"] = null;
-    await this.update(update);
+    return update;
+  }
+
+  /** End the scene: Effort Committed for the scene returns, and once-per-scene abilities are ready again. `silent` posts no card. */
+  async endScene({ silent = false } = {}) {
+    await this.update({ ...this.#effortUpdate(endScene), ...this.#sceneUses() });
     if (silent) return null;
     return postNotice({ actor: this, label: game.i18n.localize("WWN.Rest.endScene"), lines: [game.i18n.localize("WWN.Rest.sceneEffort")] });
   }
@@ -401,17 +442,22 @@ export class WwnActor extends Actor {
     const before = { hp: this.system.hp.value, strain: this.system.strain.value };
     let result = { strain: before.strain, hp: before.hp };
     for (let i = 0; i < nights; i++) {
+      // A week in bed ends Frailty (p.48).
+      const frail = this.system.frail && i < bedRestNights();
       result = nightsRest({
         effort: this.system.effort, strain: result.strain,
-        hp: { value: result.hp, max: this.system.hp.max }, level: this.system.level, frail: this.system.frail,
+        hp: { value: result.hp, max: this.system.hp.max }, level: this.system.level, frail,
         permanent: this.system.strain.permanent ?? 0,
-        ...restRecovery(this)
+        ...restRecovery(this, frail)
       });
     }
-    const update = { ...this.#effortUpdate(e => ({ ...e, scene: 0, day: 0 })), "system.strain.value": result.strain, "system.hp.value": result.hp };
+    const update = { ...this.#sceneUses(), ...this.#effortUpdate(e => ({ ...e, scene: 0, day: 0 })), "system.strain.value": result.strain, "system.hp.value": result.hp };
     if (this.type === "character") update["system.spellsCast"] = result.spellsCast;
-    // Unbroken is once per day.
-    if (this.getFlag("wwn-auto", "unbrokenUsed")) update["flags.wwn-auto.-=unbrokenUsed"] = null;
+    if (this.system.frail && nights >= bedRestNights()) update["system.frail"] = false;
+    // Once-a-day abilities.
+    for (const k of ["unbrokenUsed", "dieHardUsed", "nullifierUsed", "imperviousUsed"]) {
+      if (this.getFlag("wwn-auto", k)) update[`flags.wwn-auto.-=${k}`] = null;
+    }
     await this.update(update);
     if (silent) {
       Hooks.callAll("wwn.rest", { actor: this, party: true, nights });
@@ -430,10 +476,7 @@ export class WwnActor extends Actor {
   }
 }
 
-/**
- * Ask for the attribute, difficulty and modifier of a skill check.
- * @returns {Promise<{attribute:string|null, difficulty:number|null, modifier:number}|null>}
- */
+/** Show an art and ask how long its Effort is Committed. Returns the duration, or null if cancelled. */
 async function promptArtUse(art, duration, available, poolLabel = "", showEffort = true) {
   const options = Object.entries(CONFIG.WWN.effortCosts)
     .map(([k, label]) => `<option value="${k}"${k === duration ? " selected" : ""}>${game.i18n.localize(label)}</option>`).join("");
@@ -497,7 +540,11 @@ async function promptFormula(title, hint, value) {
   });
 }
 
-async function promptSkillCheck(title, attribute, { attributes = true } = {}) {
+/**
+ * Ask for the attribute, difficulty and modifier of a skill check, and whether armor hinders it.
+ * @returns {Promise<{attribute:string|null, difficulty:number|null, modifier:number, armor:boolean}|null>}
+ */
+async function promptSkillCheck(title, attribute, { attributes = true, armorPenalty = 0 } = {}) {
   const opt = (value, label, selected) =>
     `<option value="${value}"${selected ? " selected" : ""}>${game.i18n.localize(label)}</option>`;
   const attrOptions = Object.entries(CONFIG.WWN.skillAttributes)
@@ -508,6 +555,7 @@ async function promptSkillCheck(title, attribute, { attributes = true } = {}) {
     ${attributes ? `<label>${game.i18n.localize("WWN.Check.attribute")} <select name="attribute">${attrOptions}</select></label>` : ""}
     <label>${game.i18n.localize("WWN.Check.difficultyLabel")} <select name="difficulty">${diffOptions}</select></label>
     <label>${game.i18n.localize("WWN.Check.modifier")} <input type="number" name="modifier" value="0"></label>
+    ${armorPenalty ? `<label>${game.i18n.format("WWN.Check.armorPenalty", { value: armorPenalty })} <input type="checkbox" name="armor" checked></label>` : ""}
   </div>`;
   return foundry.applications.api.DialogV2.prompt({
     window: { title },
@@ -520,7 +568,8 @@ async function promptSkillCheck(title, attribute, { attributes = true } = {}) {
         return {
           attribute: form.elements.attribute?.value || null,
           difficulty: form.elements.difficulty.value ? Number(form.elements.difficulty.value) : null,
-          modifier: Number(form.elements.modifier.value) || 0
+          modifier: Number(form.elements.modifier.value) || 0,
+          armor: !!form.elements.armor?.checked
         };
       }
     }

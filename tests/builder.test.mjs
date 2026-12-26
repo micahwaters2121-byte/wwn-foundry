@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  addSkillPick, allocationFromPicks, allocationPoints, artPicksByList, bonusSkillOptions, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
+  addSkillPick, allocationFromPicks, artOpen, spellClassChoices, trainingChoices, allocationPoints, artPicksByList, bonusSkillOptions, applyStatBonus, classSummary, hitDieBonus, hitPointFormula, levelUpHp,
   parseTableEntry, startingFocusPicks, startingHp, validFocusPicks, validStatAllocation
 } from "../module/rules/builder.mjs";
 import {
-  activeSteps, baseAttributes, finalAttributes, initialState, resolveSkills, stepErrors, validClassChoice
+  activeSteps, applyHeroicSkill, artClasses, baseAttributes, finalAttributes, heroicSwapOptions, initialState, pickedEffortSkill, pruneArts,
+  removeFocus, resolveSkills, stepErrors, takenAttributes, validClassChoice
 } from "../module/builder/state.mjs";
 
 const SKILLS = ["Administer", "Connect", "Exert", "Notice", "Punch", "Shoot", "Sneak", "Stab", "Survive"];
@@ -285,5 +286,130 @@ describe("heroic builds and origin modifiers", async () => {
     s.attributes = { method: "array", assign: { str: 14, dex: 12, con: 11, int: 10, wis: 9, cha: 7 } };
     s.foci = [focus];
     expect(finalModifiers(s)).toMatchObject({ str: 1, con: 1, cha: -2 });
+  });
+});
+
+describe("classes with their own hit dice and casting", () => {
+  it("keeps a plain 1d6 beside a Partial Warrior, or a floor of 1d6 beside a Mage", () => {
+    expect(hitDieBonus([pWarrior, { ...pMage, plainHitDie: true }])).toBe(0);
+    expect(hitDieBonus([warrior, { ...pMage, plainHitDie: true }])).toBe(2);
+    expect(hitDieBonus([pMage, { ...pHealer, plainHitDie: true }])).toBe(-1);
+    expect(hitDieBonus([pMage, { ...pHealer, hitDieFloor: true }])).toBe(0);
+    expect(hitDieBonus([pWarrior, { ...pHealer, hitDieFloor: true }])).toBe(2);
+  });
+  it("never pairs spell points with another caster", () => {
+    const points = { ...pMage2, casting: "points" };
+    expect(validClassChoice([points, pMage])).toBe(false);
+    expect(validClassChoice([points, pHealer])).toBe(true);
+    expect(validClassChoice([points, pWarrior])).toBe(true);
+  });
+  it("sets Effort by the skill picked, even when that pick is swapped for another", () => {
+    const s = initialState();
+    s.classes = [{ ...pHealer, bonusSkill: "Exert or Know", effortFromBonus: true }, pWarrior];
+    s.skillChoices = { class0: "Know", "class0:sub": "Sneak" };
+    expect(pickedEffortSkill(s, 0)).toBe("Know");
+    expect(pickedEffortSkill(s, 1)).toBe("");
+  });
+  it("asks two partial Mages which class to learn from", () => {
+    const a = { ...pMage, spellsPerLevel: 2 };
+    expect(spellClassChoices([a, { ...pMage2, spellsPerLevel: 1 }])).toHaveLength(2);
+    expect(spellClassChoices([a, pHealer])).toEqual([]);
+    expect(spellClassChoices([{ ...mage, spellsPerLevel: 2 }, a])).toEqual([]);
+  });
+});
+
+describe("skill choices", () => {
+  it("stay on show with what was picked", () => {
+    const s = initialState();
+    s.skillChoices = { hobby: "Stab" };
+    expect(resolveSkills(s, SKILLS)).toMatchObject({ pending: [], choices: [{ id: "hobby", chosen: "Stab" }] });
+  });
+  it("never swap a focus's skill for Magic", () => {
+    const s = initialState();
+    s.background = { ...background, quickSkills: ["Survive"] };
+    s.foci = [{ uuid: "f", levels: 1, bonusSkill: "Survive" }];
+    const [sub, hobby] = resolveSkills(s, [...SKILLS, "Magic"]).choices;
+    expect(sub.id).toBe("focus0:sub");
+    expect(sub.options).not.toContain("Magic");
+    expect(hobby.options).toContain("Magic");
+  });
+  it("move levels out of the heroic skill when asked", () => {
+    const skills = [{ name: "Sneak", level: 1 }, { name: "Stab", level: 0 }];
+    const all = [...SKILLS, "Magic"];
+    const options = heroicSwapOptions(skills, "Sneak", all);
+    expect(options).toContain("Connect");
+    for (const no of ["Sneak", "Stab", "Punch", "Magic"]) expect(options).not.toContain(no);
+    expect(heroicSwapOptions(skills, "Connect", all)).toEqual([]);
+    expect(applyHeroicSkill(skills, { heroicSkill: "Sneak", heroicSwap: "Connect" }, all))
+      .toEqual([{ name: "Stab", level: 0 }, { name: "Connect", level: 1 }, { name: "Sneak", level: 4 }]);
+    expect(applyHeroicSkill(skills, { heroicSkill: "Sneak", heroicSwap: "" }, all)).toEqual([{ name: "Stab", level: 0 }, { name: "Sneak", level: 4 }]);
+  });
+});
+
+describe("foci taken more than once", () => {
+  const spec = { uuid: "sp", name: "Specialist", bonusSkill: "Any Non-combat", levels: 1, repeatable: true };
+  it("need another skill each time", () => {
+    const s = initialState();
+    s.foci = [{ ...spec }, { ...spec }];
+    s.skillChoices = { focus0: "Notice", focus1: "Notice" };
+    expect(resolveSkills(s, SKILLS).pending.map(p => p.id)).toEqual(["focus1", "hobby"]);
+  });
+  it("need another attribute each time", () => {
+    const s = initialState();
+    s.attributes = { method: "array", assign: { str: 14, dex: 12, con: 11, int: 10, wis: 9, cha: 7 } };
+    s.classes = [warrior];
+    const f = { uuid: "d", levels: 1, repeatable: true, modifiers: [{ options: "any", value: 1, limit: 3 }] };
+    s.foci = [{ ...f, modChoices: ["str"] }, { ...f, modChoices: ["str"] }];
+    expect(takenAttributes(s, 1)).toEqual(["str"]);
+    expect(stepErrors("foci", s)).toContain("WWN.Builder.error.focusModifier");
+    s.foci[1].modChoices = ["dex"];
+    expect(stepErrors("foci", s)).not.toContain("WWN.Builder.error.focusModifier");
+  });
+  it("keep their own picks when one is removed", () => {
+    const s = initialState();
+    s.foci = [{ ...spec }, { ...spec }];
+    s.skillChoices = { focus0: "Notice", "focus0:sub": "Stab", focus1: "Sneak", hobby: "Exert" };
+    removeFocus(s, 0);
+    expect(s.skillChoices).toEqual({ focus0: "Sneak", hobby: "Exert" });
+  });
+});
+
+describe("arts", () => {
+  it("wait for their level and the arts they build on", () => {
+    const art = { system: { minLevel: 3, requiresArt: "Spark, Flame" } };
+    expect(artOpen(art, { level: 3, known: ["Spark (Elementalist)", "Flame"] })).toBe(true);
+    expect(artOpen(art, { level: 2, known: ["Spark", "Flame"] })).toBe(false);
+    expect(artOpen(art, { level: 3, known: ["Spark"] })).toBe(false);
+    expect(artOpen({ system: {} })).toBe(true);
+  });
+  it("go when the art they build on is unpicked", () => {
+    const s = initialState();
+    s.arts = [{ name: "Flame", requiresArt: "Spark" }, { name: "Blaze", requiresArt: "Flame" }, { name: "Mist" }];
+    pruneArts(s);
+    expect(s.arts.map(a => a.name)).toEqual(["Mist"]);
+  });
+});
+
+describe("a tradition learned from a focus", () => {
+  const all = [
+    { uuid: "1", name: "High Mage", spellcaster: true, partial: false }, { uuid: "2", name: "Partial High Mage", spellcaster: true, partial: true },
+    { uuid: "3", name: "Partial Necromancer", spellcaster: true, partial: true, artPicks: 1 }, { uuid: "4", name: "Partial Healer", partial: true }
+  ];
+  it("matches the size of the character's own class", () => {
+    expect(trainingChoices(all, [{ name: "Partial Channeler", spellcaster: true, partial: true, casting: "points" }]).map(c => c.uuid)).toEqual(["2", "3"]);
+    expect(trainingChoices(all, [{ name: "Channeler", spellcaster: true, partial: false }]).map(c => c.uuid)).toEqual(["1"]);
+    expect(trainingChoices(all, [all[1]]).map(c => c.uuid)).toEqual(["3"]);
+  });
+  it("brings its first-level arts, but no extra spells", () => {
+    const s = initialState();
+    s.classes = [{ ...mage, spellcaster: true }];
+    s.foci = [{ uuid: "f", levels: 1, grantsTradition: true, training: null }];
+    expect(stepErrors("foci", s)).toContain("WWN.Builder.error.focusTradition");
+    s.foci[0].training = all[2];
+    expect(artPicksByList(artClasses(s))).toEqual({ necromancer: 1 });
+    s.spells = Array(4).fill({});
+    expect(stepErrors("magic", s)).toEqual(["WWN.Builder.error.arts"]);
+    s.arts = [{ uuid: "n", list: "necromancer" }];
+    expect(stepErrors("magic", s)).toEqual([]);
   });
 });

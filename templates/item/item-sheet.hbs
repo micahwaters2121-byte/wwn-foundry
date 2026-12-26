@@ -36,6 +36,16 @@
         <label>{{localize "WWN.Level"}} <input type="number" name="system.level" value="{{system.level}}" min="1" max="2"></label>
         <label class="check"><input type="checkbox" name="system.combat" {{checked system.combat}}> {{localize "WWN.Focus.combat"}}</label>
         <label class="wide">{{localize "WWN.Focus.bonusSkill"}} <input type="text" name="system.bonusSkill" value="{{system.bonusSkill}}"></label>
+        <label>{{localize "WWN.Focus.requires"}}
+          <select name="system.requires">{{selectOptions archetypeLimits selected=system.requires localize=true}}</select></label>
+        <label>{{localize "WWN.Focus.excludes"}}
+          <select name="system.excludes">{{selectOptions archetypeLimits selected=system.excludes localize=true}}</select></label>
+        <label data-tooltip="{{localize 'WWN.Focus.requiresClassHint'}}">{{localize "WWN.Focus.requiresClass"}} <input type="text" name="system.requiresClass" value="{{system.requiresClass}}"></label>
+        <label data-tooltip="{{localize 'WWN.Focus.maxModHint'}}">{{localize "WWN.Focus.maxMod"}} <input type="number" name="system.maxMod" value="{{system.maxMod}}"></label>
+        <label class="check" data-tooltip="{{localize 'WWN.Focus.repeatableHint'}}"><input type="checkbox" name="system.repeatable" {{checked system.repeatable}}> {{localize "WWN.Item.repeatable"}}</label>
+        <label class="check" data-tooltip="{{localize 'WWN.Focus.grantsTraditionHint'}}"><input type="checkbox" name="system.grantsTradition" {{checked system.grantsTradition}}> {{localize "WWN.Focus.grantsTradition"}}</label>
+        {{#if system.repeatable}}<label>{{localize "WWN.Focus.pickedSkill"}} <input type="text" name="system.skill" value="{{system.skill}}"></label>{{/if}}
+        {{#if system.grantsTradition}}<label>{{localize "WWN.Tradition"}} <input type="text" name="system.tradition" value="{{system.tradition}}"></label>{{/if}}
         <fieldset class="wide focus-modifiers"><legend>{{localize "WWN.Focus.modifiers"}}
           <a class="add" data-action="addModifier" data-tooltip="{{localize 'WWN.Focus.addModifier'}}"><i class="fa-solid fa-plus"></i></a></legend>
           {{#each modifierRows}}
@@ -72,6 +82,18 @@
         <label>{{localize "WWN.Class.artTradition"}} <input type="text" name="system.artTradition" value="{{system.artTradition}}"></label>
         <label class="wide" data-tooltip="{{localize 'WWN.Class.grantedArtsHint'}}">{{localize "WWN.Class.grantedArts"}} <input type="text" name="system.grantedArts" value="{{system.grantedArts}}"></label>
         <label>{{localize "WWN.Class.artPicks"}} <input type="number" name="system.artPicks" value="{{system.artPicks}}" min="0"></label>
+        <label class="check" data-tooltip="{{localize 'WWN.Class.effortFromBonusHint'}}"><input type="checkbox" name="system.effortFromBonus" {{checked system.effortFromBonus}}> {{localize "WWN.Class.effortFromBonus"}}</label>
+        <label class="check" data-tooltip="{{localize 'WWN.Class.hitDieFloorHint'}}"><input type="checkbox" name="system.hitDieFloor" {{checked system.hitDieFloor}}> {{localize "WWN.Class.hitDieFloor"}}</label>
+        <label class="check" data-tooltip="{{localize 'WWN.Class.plainHitDieHint'}}"><input type="checkbox" name="system.plainHitDie" {{checked system.plainHitDie}}> {{localize "WWN.Class.plainHitDie"}}</label>
+        {{#if system.spellcaster}}
+        <label>{{localize "WWN.Class.casting"}}
+          <select name="system.casting">{{selectOptions castingKinds selected=system.casting localize=true}}</select></label>
+        {{/if}}
+        {{#if castingRows}}
+        <fieldset class="wide table-entries"><legend data-tooltip="{{localize 'WWN.Class.castingTableHint'}}">{{localize "WWN.Class.castingTable"}}</legend>
+          {{#each castingRows}}<label><span>{{level}}</span><input type="number" name="system.castingTable.{{index}}.points" value="{{points}}" min="0"><input type="number" name="system.castingTable.{{index}}.prepared" value="{{prepared}}" min="0"></label>{{/each}}
+        </fieldset>
+        {{/if}}
       {{/if}}
       {{#if isType.background}}
         <label class="wide">{{localize "WWN.Background.freeSkill"}} <input type="text" name="system.freeSkill" value="{{system.freeSkill}}"></label>
@@ -102,6 +124,16 @@
           <select name="system.effort">{{selectOptions config.effortCosts selected=system.effort localize=true}}</select></label>
         <label data-tooltip="{{localize 'WWN.Legate.categoryHint'}}">{{localize "WWN.Legate.categoryLabel"}}
           <select name="system.category">{{selectOptions writCategories selected=system.category localize=true}}</select></label>
+        <label>{{localize "WWN.Art.minLevel"}} <input type="number" name="system.minLevel" value="{{system.minLevel}}" min="1" max="10"></label>
+        <label data-tooltip="{{localize 'WWN.Art.requiresArtHint'}}">{{localize "WWN.Art.requiresArt"}} <input type="text" name="system.requiresArt" value="{{system.requiresArt}}"></label>
+        <label class="check"><input type="checkbox" name="system.repeatable" {{checked system.repeatable}}> {{localize "WWN.Item.repeatable"}}</label>
+        <label data-tooltip="{{localize 'WWN.Art.damageHint'}}">{{localize "WWN.Art.damage"}} <input type="text" name="system.damage" value="{{system.damage}}" placeholder="{{localize 'WWN.Spell.noDamage'}}"></label>
+        <label class="check"><input type="checkbox" name="system.healing" {{checked system.healing}}> {{localize "WWN.Art.healing"}}</label>
+        <label data-tooltip="{{localize 'WWN.Art.strainHint'}}">{{localize "WWN.Art.strain"}} <input type="number" name="system.strain" value="{{system.strain}}" min="0"></label>
+        <label>{{localize "WWN.Spell.save"}}
+          <select name="system.save">{{selectOptions spellSaves selected=system.save localize=true}}</select></label>
+        <label>{{localize "WWN.Spell.onSaveLabel"}}
+          <select name="system.onSave">{{selectOptions spellOnSave selected=system.onSave localize=true}}</select></label>
       {{/if}}
       {{#if animatable}}
         <fieldset class="wide animation-fields"><legend><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "WWN.Animation.label"}}</legend>

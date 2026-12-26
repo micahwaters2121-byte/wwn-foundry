@@ -13,7 +13,6 @@ import { isLeadGM } from "../lead-window.mjs";
 
 const SYSTEM = "wwn-auto";
 // Morale and Instinct are always checked automatically (Micah, 2026-12-23: no setting).
-const mode = () => "both";
 const pending = new Map();
 
 const sideFor = c => sideOf({ disposition: c.token?.disposition ?? -1, playerOwned: c.actor?.hasPlayerOwner ?? false });
@@ -90,12 +89,12 @@ async function reviewCombat(combat) {
   }
   if (!checks.length) return;
   await combat.setFlag(SYSTEM, "morale", done);
-  for (const [group, reason] of checks) await checkGroup(group, { reason, instinct: mode() === "both" });
+  for (const [group, reason] of checks) await checkGroup(group, { reason, instinct: true });
 }
 
 /** Wait a moment so a blast that drops several creatures counts once. */
 function queueReview(combat) {
-  if (!isLeadGM() || mode() === "off" || !combat?.started) return;
+  if (!isLeadGM() || !combat?.started) return;
   clearTimeout(pending.get(combat.id));
   pending.set(combat.id, setTimeout(() => {
     pending.delete(combat.id);
@@ -113,7 +112,7 @@ export function registerMorale() {
   });
   // Second round: the undisciplined may lose their heads.
   Hooks.on("updateCombat", (combat, change) => {
-    if (!isLeadGM() || mode() !== "both" || change.round !== 2 || combat.getFlag(SYSTEM, "secondRound")) return;
+    if (!isLeadGM() || change.round !== 2 || combat.getFlag(SYSTEM, "secondRound")) return;
     combat.setFlag(SYSTEM, "secondRound", true);
     checkGroup(combat.combatants.filter(c => canCheck(c) && c.actor.system.instinct >= UNDISCIPLINED), {
       instinct: true, instinctReason: "WWN.Morale.reason.secondRound"
@@ -121,7 +120,7 @@ export function registerMorale() {
   });
   // A Morale check rolled by hand from the sheet also shakes the creature's judgment.
   Hooks.on("wwn.morale", ({ actor, success }) => {
-    if (!game.user.isGM || mode() !== "both" || !success) return;
+    if (!game.user.isGM || !success) return;
     if (game.combat?.started && game.combat.combatants.some(c => c.actor === actor) && actor.system.instinct > 0) actor.rollInstinct();
   });
 

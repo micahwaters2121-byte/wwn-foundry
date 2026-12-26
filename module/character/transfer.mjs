@@ -82,7 +82,7 @@ export async function importCharacter(actor = null) {
   const file = await DialogV2.prompt({
     window: { title: game.i18n.localize("WWN.Transfer.import"), icon: "fa-solid fa-file-import" },
     content: `<div class="wwn-auto wwn-dialog"><p class="hint">${actor
-      ? game.i18n.format("WWN.Transfer.replaceHint", { name: actor.name }) : game.i18n.localize("WWN.Transfer.newHint")}</p>
+      ? game.i18n.format("WWN.Transfer.replaceHint", { name: foundry.utils.escapeHTML(actor.name) }) : game.i18n.localize("WWN.Transfer.newHint")}</p>
       <label>${game.i18n.localize("WWN.Transfer.file")} <input type="file" name="file" accept=".json,application/json"></label></div>`,
     rejectClose: false,
     ok: { label: game.i18n.localize(actor ? "WWN.Transfer.replace" : "WWN.Transfer.import"), callback: (event, button) => button.form.elements.file.files[0] ?? null }
