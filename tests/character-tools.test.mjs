@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptFlaw, advanceProjects, isReady, maintenanceScore, modificationFits, payFromPurse, planLearn, planMagic, planModification,
+  acceptFlaw, advanceProjects, armorBonusLeft, isReady, maintenanceScore, maintenanceUsed, modificationFits, payFromPurse, planLearn, planMagic, planModification,
   planMundane, planResearch, progressPct, startOver, timeParts
 } from "../module/rules/projects.mjs";
 import { accrueWages, henchmenLimit, payWages, wagesOwed } from "../module/rules/hirelings.mjs";
@@ -36,8 +36,25 @@ describe("project plans", () => {
   it("modification time halves for help and again for full-time work", () => {
     expect(planModification({ craft: 2, assistant: true, fullTime: true }).days).toBe(3.5);
   });
-  it("maintenance needs an Expert with Craft", () => {
+  it("an Artisan saves salvage, works any trade and never fails at masterwork", () => {
+    const mod = { craft: 1, salvage: 2, cost: 5000 };
+    expect(planModification({ ...mod, artisan: 1, first: true, saveSalvage: true })).toMatchObject({ salvage: 1, materials: 5000 });
+    expect(planModification({ ...mod, salvage: 1, artisan: 1 }).salvage).toBe(1);
+    expect(planModification({ ...mod, artisan: 2, first: true })).toMatchObject({ salvage: 1, materials: 2500 });
+    expect(planModification({ ...mod, artisan: 2, saveSalvage: true })).toMatchObject({ salvage: 0, materials: 5000 });
+    expect(planModification({ ...mod, salvage: 0, artisan: 2, saveSalvage: true }).salvage).toBe(0);
+    expect(planMundane({ unusual: 9, artisan: 1 }).difficulty).toBe(null);
+    expect([1, 2].map(artisan => planMundane({ masterwork: true, artisan }).difficulty)).toEqual([10, null]);
+  });
+  it("Armor Class from magic and modifications stops at +3", () => {
+    expect([[0, 1], [2, 2], [3, 1], [3, -1]].map(([a, b]) => armorBonusLeft(a, b))).toEqual([1, 1, 0, -1]);
+  });
+  it("maintenance needs an Expert or an Artisan with Craft", () => {
     expect(maintenanceScore({ craft: 0, intMod: 1, expert: true })).toBe(1);
+    expect(maintenanceScore({ craft: 1, intMod: 1, artisan: 1 })).toBe(7);
+    expect(maintenanceScore({ craft: 4, artisan: 1 })).toBe(15);
+    expect(maintenanceScore({ craft: -1, artisan: 1 })).toBe(0);
+    expect(maintenanceUsed([{ name: "a" }, { name: "b", noMaintenance: true }])).toBe(1);
     expect(maintenanceScore({ craft: 2, expert: false })).toBe(0);
   });
 });
@@ -71,7 +88,8 @@ describe("project progress", () => {
     expect(acceptFlaw(once, 8).data.level).toBe(3);
     expect(acceptFlaw(once, 10).state).toBe("lost");
     expect(acceptFlaw({ ...once, kind: "magic" }, 10).state).toBe("active");
-    expect(startOver(once)).toMatchObject({ daysNeeded: 30, retryBonus: 0 });
+    expect(startOver(once)).toMatchObject({ daysNeeded: 30, retryBonus: 0, data: { level: 2 } });
+    expect(startOver(acceptFlaw(acceptFlaw(once, 8), 8)).data.level).toBe(2);
   });
   it("describes time", () => {
     expect([1 / 24, 1, 3.5, 14, 60].map(timeParts)).toEqual([

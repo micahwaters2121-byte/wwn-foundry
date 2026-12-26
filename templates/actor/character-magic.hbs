@@ -14,13 +14,13 @@
   {{#if showLegate}}{{> "systems/wwn-auto/templates/actor/legate-panel.hbs"}}{{/if}}
   {{#if system.casting}}
   <div class="casting-panel">
-    <div class="effort-total" data-tooltip="{{localize 'WWN.Spell.castsToday'}}">
+    <div class="effort-total" data-tooltip="{{#if system.casting.points}}{{localize 'WWN.Spell.pointsToday'}}{{else}}{{localize 'WWN.Spell.castsToday'}}{{/if}}">
       <span class="big">{{system.casting.left}}</span><span class="of">/ {{system.casting.max}}</span>
-      <span class="badge-caption">{{localize "WWN.Spell.casts"}}</span>
+      <span class="badge-caption">{{#if system.casting.points}}{{localize "WWN.Spell.points"}}{{else}}{{localize "WWN.Spell.casts"}}{{/if}}</span>
     </div>
     <span class="pill">{{localize "WWN.Spell.maxLevel"}} <strong>{{system.casting.maxLevel}}</strong></span>
     <span class="pill {{#if (gt system.casting.preparedCount system.casting.prepared)}}over{{/if}}">{{localize "WWN.Spell.prepared"}} <strong>{{system.casting.preparedCount}} / {{system.casting.prepared}}</strong></span>
-    <label class="effort-slot">{{localize "WWN.Spell.castToday"}} <input type="number" name="system.spellsCast" value="{{system.spellsCast}}" min="0"></label>
+    <label class="effort-slot">{{#if system.casting.points}}{{localize "WWN.Spell.pointsSpent"}}{{else}}{{localize "WWN.Spell.castToday"}}{{/if}} <input type="number" name="system.spellsCast" value="{{system.spellsCast}}" min="0"></label>
   </div>
   {{/if}}
   <button type="button" class="open-book" data-action="openSpellBook">

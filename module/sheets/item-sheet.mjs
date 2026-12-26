@@ -57,7 +57,13 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     context.heroicKinds = { warrior: "WWN.Heroic.kind.warrior", expert: "WWN.Heroic.kind.expert", mage: "WWN.Heroic.kind.mage", adventurer: "WWN.Heroic.kind.adventurer" };
     context.heroicFrays = { "": "WWN.Heroic.noFray", warrior: "WWN.Heroic.kind.warrior", expert: "WWN.Heroic.kind.expert", mage: "WWN.Heroic.kind.mage" };
     context.writCategories = { "": "WWN.Legate.category.none", martial: "WWN.Legate.category.martial", skillful: "WWN.Legate.category.skillful", sorcerous: "WWN.Legate.category.sorcerous", universal: "WWN.Legate.category.universal" };
+    if (item.type === "class") {
+      context.castingKinds = { "": "WWN.Class.castingDaily", points: "WWN.Class.castingPoints" };
+      context.castingRows = item.system.spellcaster && item.system.casting === "points"
+        ? Array.from({ length: 10 }, (_, index) => ({ index, level: index + 1, points: 0, prepared: 0, ...item.system.castingTable[index] })) : null;
+    }
     if (item.type === "focus") {
+      context.archetypeLimits = { "": "WWN.Focus.anyClass", warrior: "WWN.Class.warrior", expert: "WWN.Class.expert", mage: "WWN.Class.mage" };
       context.modifierRows = item.system.modifiers.map((m, index) => {
         const options = modifierOptions(m.options);
         const choices = { "": m.optional ? "WWN.Focus.modSkip" : "WWN.Focus.modUnpicked" };
@@ -81,10 +87,13 @@ export class WwnItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       for (const k of Object.keys(CONFIG.WWN.attributes)) delete data[`attr-${k}`];
     }
     // Indexed fields such as system.progression.0.level arrive as an object.
-    for (const path of ["system.progression", "system.quickSkills", "system.growth", "system.learning", "system.modifiers", "system.modChoices"]) {
+    for (const path of ["system.progression", "system.castingTable", "system.quickSkills", "system.growth", "system.learning", "system.modifiers", "system.modChoices"]) {
       const rows = foundry.utils.getProperty(data, path);
+      const stored = foundry.utils.getProperty(this.document._source ?? {}, path);
       if (rows && typeof rows === "object" && !Array.isArray(rows)) {
-        foundry.utils.setProperty(data, path, Object.keys(rows).sort((a, b) => a - b).map(k => rows[k]));
+        foundry.utils.setProperty(data, path, Object.keys(rows).sort((a, b) => a - b)
+          // Keep what a row holds that the form doesn't show.
+          .map(k => (typeof rows[k] === "object" ? { ...stored?.[k], ...rows[k] } : rows[k])));
       }
     }
     return data;

@@ -4,8 +4,8 @@
  */
 import {
   ATTRIBUTE_ORDER, STANDARD_ARRAY, addSkillPick, applyStatBonus, classSummary,
-  artList, artPicksByList, bonusSkillOptions, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation,
-  silverAfterShopping
+  artList, artPicksByList, bonusSkillOptions, startingGrantedArts, splitList, parseTableEntry, skillKey, startingFocusPicks, substituteChoices, validFocusPicks, validStatAllocation,
+  baseArtName, silverAfterShopping
 } from "../rules/builder.mjs";
 import { applyModifierChanges, attributeModifier, modifierOptions, raiseScores, resolveModifierEntries } from "../rules/attributes.mjs";
 import { canTakeFocus, focusBonusSkill } from "../rules/foci.mjs";
@@ -27,6 +27,8 @@ export function initialState() {
     heroic: "",
     heroicFray: "",
     heroicSkill: "",
+    // Where the Heroic Expert's own levels in that skill go instead, if anywhere.
+    heroicSwap: "",
     foci: [],
     skillChoices: {},
     spells: [],
@@ -117,6 +119,20 @@ export function skillSlots(state) {
   return slots.filter(Boolean);
 }
 
+/** The slot of a focus's own bonus skill: "focus2" → 2, or -1 for any other slot. */
+function focusIndex(slotId) {
+  const m = /^focus(\d+)$/.exec(slotId);
+  return m ? Number(m[1]) : -1;
+}
+
+/** Skills already picked by earlier copies of a focus that may be taken more than once. */
+function repeatedSkills(state, slotId) {
+  const index = focusIndex(slotId);
+  const focus = state.foci[index];
+  if (!focus?.repeatable) return new Set();
+  return new Set(state.foci.map((f, i) => (i < index && f.uuid === focus.uuid ? skillKey(state.skillChoices[`focus${i}`]) : "")).filter(Boolean));
+}
+
 function optionsFor(slot, allSkills, combatSkills) {
   if (slot.choose === "combat") return combatSkills;
   if (slot.choose === "noncombat") {
@@ -129,31 +145,99 @@ function optionsFor(slot, allSkills, combatSkills) {
 }
 
 /**
- * Apply every slot. Returns the resulting skills and the choices still needed.
- * A pick that would raise a skill past level-1 asks for a substitute.
+ * Apply every slot. Returns the resulting skills, every choice there is to make
+ * with what was chosen, and which of those are still pending. A pick that would
+ * raise a skill past level-1 asks for a substitute.
  */
 export function resolveSkills(state, allSkills, combatSkills = ["Punch", "Shoot", "Stab"]) {
   const skills = new Map();
-  const pending = [];
+  const choices = [];
+  const chooseFrom = (choice, options) => {
+    const chosen = options.find(o => skillKey(o) === skillKey(state.skillChoices[choice.id])) ?? "";
+    choices.push({ ...choice, options, chosen });
+    return chosen;
+  };
   for (const slot of skillSlots(state)) {
     let name = slot.fixed;
     if (!name) {
-      const chosen = state.skillChoices[slot.id];
-      const options = optionsFor(slot, allSkills, combatSkills);
-      if (!chosen || !options.some(o => skillKey(o) === skillKey(chosen))) {
-        pending.push({ id: slot.id, source: slot.source, options, chosen: chosen ?? "" });
-        continue;
-      }
-      name = chosen;
+      const taken = repeatedSkills(state, slot.id);
+      name = chooseFrom({ id: slot.id, source: slot.source }, optionsFor(slot, allSkills, combatSkills).filter(o => !taken.has(skillKey(o))));
+      if (!name) continue;
     }
     if (addSkillPick(skills, name).ok) continue;
-    const subId = `${slot.id}:sub`;
-    const options = substituteChoices(skills, allSkills);
-    const chosen = state.skillChoices[subId];
-    if (chosen && options.some(o => skillKey(o) === skillKey(chosen)) && addSkillPick(skills, chosen).ok) continue;
-    pending.push({ id: subId, source: slot.source, replaces: name, options, chosen: "" });
+    // A focus's skill can be swapped for any but Magic (p.22).
+    const open = substituteChoices(skills, allSkills).filter(o => slot.source !== "focus" || skillKey(o) !== "magic");
+    const chosen = chooseFrom({ id: `${slot.id}:sub`, source: slot.source, replaces: name }, open);
+    if (chosen) addSkillPick(skills, chosen);
   }
-  return { skills: [...skills.values()], pending };
+  return { skills: [...skills.values()], choices, pending: choices.filter(c => !c.chosen) };
+}
+
+/** Non-combat skills other than Magic the character lacks: where levels in the heroic skill may move (p.356). */
+export function heroicSwapOptions(skills, heroicSkill, allSkills, combatSkills = ["Punch", "Shoot", "Stab"]) {
+  if (!heroicSkill || !skills.some(s => skillKey(s.name) === skillKey(heroicSkill))) return [];
+  const closed = new Set([...combatSkills, "Magic", ...skills.map(s => s.name)].map(skillKey));
+  return allSkills.filter(s => !closed.has(skillKey(s)));
+}
+
+/** Set the Heroic Expert's skill to level-4, moving levels they already had when they picked where. */
+export function applyHeroicSkill(skills, { heroicSkill, heroicSwap }, allSkills) {
+  if (!heroicSkill) return skills;
+  const swap = heroicSwapOptions(skills, heroicSkill, allSkills).find(o => skillKey(o) === skillKey(heroicSwap));
+  const own = skills.find(s => skillKey(s.name) === skillKey(heroicSkill));
+  const rest = skills.filter(s => s !== own);
+  return [...rest, ...(swap ? [{ name: swap, level: own.level }] : []), { name: own?.name ?? heroicSkill, level: 4 }];
+}
+
+/** The skill a class's Effort follows, when that is whichever skill was picked as its bonus skill. */
+export function pickedEffortSkill(state, index) {
+  const cls = state.classes[index];
+  if (!cls?.effortFromBonus) return "";
+  const slot = skillSlots(state).find(s => s.id === `class${index}`);
+  return slot?.fixed ?? state.skillChoices[`class${index}`] ?? "";
+}
+
+/** Drop a focus and the skills picked for it, closing the gap so other foci keep theirs. */
+export function removeFocus(state, index) {
+  state.foci.splice(index, 1);
+  const kept = {};
+  for (const [id, value] of Object.entries(state.skillChoices)) {
+    const m = /^focus(\d+)(.*)$/.exec(id);
+    const at = m ? Number(m[1]) : -1;
+    if (at === index) continue;
+    kept[at > index ? `focus${at - 1}${m[2]}` : id] = value;
+  }
+  state.skillChoices = kept;
+}
+
+/** Attributes other copies of a repeatable focus already changed. */
+export function takenAttributes(state, index) {
+  const focus = state.foci[index];
+  if (!focus?.repeatable) return [];
+  return state.foci.flatMap((f, i) => (i !== index && f.uuid === focus.uuid ? f.modChoices ?? [] : [])).filter(Boolean);
+}
+
+/**
+ * Classes whose first-level arts the character gains: their own, and the
+ * tradition learned from a focus, which counts as a class of the same size.
+ */
+export function artClasses(state) {
+  return [...state.classes, ...state.foci.filter(f => f.grantsTradition && f.training).map(f => f.training)];
+}
+
+/** Names of every art the character starts with, gained or picked. */
+export function startingArtNames(state) {
+  return [...artClasses(state).flatMap(startingGrantedArts), ...(state.arts ?? []).map(a => a.name ?? "")];
+}
+
+/** Drop picked arts whose requirement was unpicked. */
+export function pruneArts(state) {
+  for (;;) {
+    const known = new Set(startingArtNames(state).map(baseArtName));
+    const kept = state.arts.filter(a => splitList(a.requiresArt).every(n => known.has(baseArtName(n))));
+    if (kept.length === state.arts.length) return;
+    state.arts = kept;
+  }
 }
 
 /** Problems that stop the player leaving a step. Empty when the step is done. */
@@ -192,8 +276,12 @@ export function stepErrors(step, state, ctx = {}) {
       const spent = state.foci.reduce((n, f) => n + f.levels, 0);
       const total = available.any + available.combat + available.noncombat;
       if (spent !== total || !validFocusPicks(state.foci, available)) errors.push("WWN.Builder.error.foci");
-      if (state.foci.some(f => !canTakeFocus({ system: f }, { classes: state.classes, foci: state.foci.filter(o => o !== f) }))) errors.push("WWN.Builder.error.focusLimit");
-      if (state.foci.some(f => focusModifierPending(f))) errors.push("WWN.Builder.error.focusModifier");
+      const others = f => state.foci.filter(o => o !== f);
+      if (state.foci.some(f => !canTakeFocus({ system: f }, { classes: state.classes, foci: others(f), mods: finalModifiers({ ...state, foci: others(f) }) }))) {
+        errors.push("WWN.Builder.error.focusLimit");
+      }
+      if (state.foci.some((f, i) => focusModifierPending(f) || takenAttributes(state, i).some(k => f.modChoices?.includes(k)))) errors.push("WWN.Builder.error.focusModifier");
+      if (state.foci.some(f => f.grantsTradition && !f.training)) errors.push("WWN.Builder.error.focusTradition");
       break;
     }
     case "skills":
@@ -204,7 +292,7 @@ export function stepErrors(step, state, ctx = {}) {
       const need = Math.min(classSummary(state.classes).startingSpells, spellsAvailable);
       if (state.spells.length !== need) errors.push("WWN.Builder.error.spells");
       // Each class picks its own arts from its own list (artsAvailable: list → how many exist).
-      for (const [list, picks] of Object.entries(artPicksByList(state.classes))) {
+      for (const [list, picks] of Object.entries(artPicksByList(artClasses(state)))) {
         const need = Math.min(picks, artsAvailable[list] ?? Infinity);
         const have = (state.arts ?? []).filter(a => a.list === list).length;
         if (have !== need) { errors.push("WWN.Builder.error.arts"); break; }
@@ -232,6 +320,8 @@ export function validClassChoice(classes, { magicLevel = "normal" } = {}) {
   const [a, b] = classes;
   if (!a.partial || !b.partial) return false;
   if ((a.excludes && a.excludes === b.archetype) || (b.excludes && b.excludes === a.archetype)) return false;
+  // Casters with spell points can't also be another kind of spellcaster.
+  if (a.spellcaster && b.spellcaster && [a, b].some(c => c.casting === "points")) return false;
   if (a.archetype !== b.archetype) return true;
   if (a.archetype === "mage") return a.uuid !== b.uuid && magicLevel === "normal";
   return artList(a) !== artList(b) && (a.perks === false || b.perks === false);
@@ -239,8 +329,8 @@ export function validClassChoice(classes, { magicLevel = "normal" } = {}) {
 
 /** Steps that apply to this character (Magic only for spellcasters). */
 export function activeSteps(state) {
-  const summary = classSummary(state.classes);
-  const magic = summary.startingSpells > 0 || summary.startingArts > 0 || summary.grantedArts.length > 0;
+  const arts = classSummary(artClasses(state));
+  const magic = classSummary(state.classes).startingSpells > 0 || arts.startingArts > 0 || arts.grantedArts.length > 0;
   return STEPS.filter(s => s !== "magic" || magic);
 }
 

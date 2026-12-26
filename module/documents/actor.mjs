@@ -2,7 +2,7 @@ import { rollAttack } from "../combat/attack-card.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { isSecretCreature } from "../secrecy.mjs";
 import { isUntrained, untrainedSkillData } from "../character/untrained.mjs";
-import { castBlocker } from "../rules/spellcasting.mjs";
+import { castBlocker, castCost } from "../rules/spellcasting.mjs";
 import { HEROIC_INITIATIVE } from "../rules/heroic.mjs";
 import {
   DUAL_WIELD, attackAdjustments, hasTrait, initiativeAdjustments, magicSaveBonus, polymathLevel, skillDice, specialistSkills, unarmedMissDamage, unarmedRules
@@ -382,7 +382,7 @@ export class WwnActor extends Actor {
     return post();
   }
 
-  /** Cast a prepared spell: use one of today's casts and post the spell to chat. */
+  /** Cast a prepared spell: use one of today's casts, or spell points, and post the spell to chat. */
   async castSpell(itemId) {
     const spell = this.items.get(itemId);
     if (spell?.type !== "spell") return null;
@@ -392,10 +392,10 @@ export class WwnActor extends Actor {
       return null;
     }
     if (!(await armorAllowsMagic(this, spell))) return null;
-    await this.update({ "system.spellsCast": this.system.spellsCast + 1 });
+    await this.update({ "system.spellsCast": this.system.spellsCast + castCost(spell.system, this.system.casting) });
     const lines = [
       game.i18n.format("WWN.Spell.castLine", { level: spell.system.level }),
-      game.i18n.format("WWN.Spell.castsLeft", { value: this.system.casting.left, max: this.system.casting.max })
+      game.i18n.format(this.system.casting.points ? "WWN.Spell.pointsLeft" : "WWN.Spell.castsLeft", { value: this.system.casting.left, max: this.system.casting.max })
     ];
     return postSpellCard(this, spell, lines);
   }

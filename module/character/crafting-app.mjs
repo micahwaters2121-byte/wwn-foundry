@@ -4,11 +4,12 @@
  */
 import { gatherItems } from "../builder/builder-app.mjs";
 import {
-  MAGIC_TYPES, maintenanceScore, modificationFits, payFromPurse, planAlchemy, planCustom, planLearn, planMagic, planModification, planMundane,
+  MAGIC_TYPES, maintenanceScore, maintenanceUsed, modificationCraft, modificationFits, MONTH, payFromPurse, planAlchemy, planCustom, planLearn, planMagic, planModification, planMundane,
   planResearch, UNUSUAL_DIFFICULTIES
 } from "../rules/projects.mjs";
-import { PROJECT_KINDS } from "./data.mjs";
-import { silver, startProject, timeText } from "./projects.mjs";
+import { PROJECT_KINDS, getList } from "./data.mjs";
+import { spellLists } from "../rules/spellcasting.mjs";
+import { artisanLevel, silver, startProject, timeText } from "./projects.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const SYSTEM = "wwn-auto";
@@ -17,7 +18,7 @@ const DEFAULTS = {
   kind: "mundane", pay: true,
   sourceUuid: "", quantity: 1, size: "crafted", masterwork: false, unusual: "", rushed: false, assistant: false,
   magicFrom: "list", magicUuid: "", baseUuid: "", magicName: "", description: "", magicType: "single", tier: 0, doses: 1, magicBonus: 0, apprentice: false,
-  targetId: "", modUuid: null, modName: "", modCraft: 1, modSalvage: 1, modCost: 5000, modAssistant: false, fullTime: false,
+  targetId: "", modUuid: null, modName: "", modCraft: 1, modSalvage: 1, modCost: 5000, modAssistant: false, fullTime: false, saveSalvage: false,
   spellUuid: "", workUuid: "",
   researchName: "", researchLevel: 1, researchTradition: "", researchText: "", hasLab: false, doubleMaterials: false, researchApprentice: false, specialist: false,
   customName: "", customDays: 7, customSkill: "", customDifficulty: "", customUuid: ""
@@ -34,6 +35,9 @@ const loc = (key, data) => data ? game.i18n.format(key, data) : game.i18n.locali
 /** A sensible crafting time for an item, from its type and category. The player can change it. */
 export function guessSize(item) {
   if (item.type === "armor") return item.system?.category === "light" || item.system?.category === "shield" ? "crafted" : "major";
+  // Knives and spears are an hour's work, blunt weapons a day's, and large blades a week's (p.58).
+  if (item.type === "weapon" && /\b(knife|knives|daggers?|stiletto|darts?|javelins?)\b|spear/i.test(item.name ?? "")) return "simple";
+  if (item.type === "weapon" && /\b(club|mace|hammer|staff|flail|maul)\b|warhammer/i.test(item.name ?? "")) return "crafted";
   if (item.type === "weapon") return Number(item.system?.cost) >= 10 ? "major" : "crafted";
   return Number(item.system?.cost) > 5 ? "crafted" : "simple";
 }
@@ -108,6 +112,10 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
       if (!list.some(i => i[value] === f[key])) f[key] = list[0]?.[value] ?? "";
     };
     first(c.goods, "sourceUuid");
+    if (f.sourceUuid !== this._sizedFor) {
+      this._sizedFor = f.sourceUuid;
+      f.size = guessSize(c.goods.find(i => i.uuid === f.sourceUuid) ?? {});
+    }
     first(c.magic, "magicUuid");
     if (!c.magic.length) f.magicFrom = "design";
     if (f.magicFrom === "list" && f.magicUuid !== this._typedFor) {
@@ -128,8 +136,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
   get #learnable() {
     const max = this.actor.system.casting?.maxLevel ?? 0;
     const known = new Set(this.actor.items.filter(i => i.type === "spell").map(i => i.name.toLowerCase()));
-    const traditions = new Set(this.actor.items.filter(i => i.type === "class" && i.system.spellcaster)
-      .flatMap(i => i.system.tradition.split(",")).map(t => t.trim().toLowerCase()).filter(Boolean));
+    const systems = type => this.actor.items.filter(i => i.type === type).map(i => i.system);
+    const traditions = spellLists(systems("class"), systems("focus"));
     return this.content.spells.filter(s => {
       const t = String(s.system.tradition ?? "").toLowerCase();
       return Number(s.system.level) <= max && !known.has(s.name.toLowerCase()) && (!traditions.size || !t || traditions.has(t));
@@ -146,6 +154,18 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.content.mods.filter(m => !item || modificationFits(m.flags.modification, item));
   }
 
+  /** Whether an item's next modification is its first, counting one already being fitted. */
+  #isFirstMod(id) {
+    const fitted = this.actor.items.get(id)?.getFlag(SYSTEM, "modifications")?.length;
+    return !fitted && !getList(this.actor, "projects").some(p => p.kind === "modification" && p.data.targetId === id && ["active", "paused"].includes(p.state));
+  }
+
+  /** An Artisan's second level saves a unit of salvage once a month. */
+  #salvageSaverReady() {
+    const last = this.actor.getFlag(SYSTEM, "salvageSaved");
+    return artisanLevel(this.actor) >= 2 && (last == null || game.time.worldTime - last >= MONTH * 86400);
+  }
+
   /** The plan for the current form: {name, kind, plan, data} or an error to show. */
   #draft() {
     const { choices: f, content: c } = this;
@@ -156,7 +176,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
         if (!item) return { error: "WWN.Craft.error.noGoods" };
         const plan = planMundane({
           price: Number(item.system.cost) || 0, quantity: f.quantity, size: f.size, masterwork: f.masterwork,
-          bundled: Number(item.system.perItem) > 1, unusual: Number(f.unusual) || null, rushed: f.rushed, assistant: f.assistant
+          bundled: Number(item.system.perItem) > 1, unusual: Number(f.unusual) || null, rushed: f.rushed, assistant: f.assistant,
+          artisan: artisanLevel(this.actor)
         });
         return { name: f.quantity > 1 ? `${item.name} ×${f.quantity}` : item.name, plan, data: { sourceUuid: item.uuid, quantity: f.quantity, masterwork: f.masterwork } };
       }
@@ -175,11 +196,18 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
       case "modification": {
         const mod = find(c.mods, f.modUuid);
         const info = mod?.flags.modification ?? { craft: f.modCraft, salvage: f.modSalvage, cost: f.modCost };
-        const plan = planModification({ ...info, craft: Number(info.craft) || 1, cost: Number(info.cost) || 0, assistant: f.modAssistant, fullTime: f.fullTime });
+        const artisan = artisanLevel(this.actor);
+        const firstMod = this.#isFirstMod(f.targetId);
+        const saveSalvage = f.saveSalvage && this.#salvageSaverReady();
+        const plan = planModification({
+          craft: Number(info.craft) || 1, salvage: info.salvage, cost: Number(info.cost) || 0, assistant: f.modAssistant, fullTime: f.fullTime,
+          artisan, first: firstMod, saveSalvage
+        });
         const target = this.#targets.find(t => t.id === f.targetId);
         const modName = mod?.name ?? f.modName.trim();
         return {
-          name: modName ? `${modName}: ${target?.name ?? ""}` : "", plan, data: { targetId: f.targetId, modUuid: mod?.uuid ?? "", modName },
+          name: modName ? `${modName}: ${target?.name ?? ""}` : "", plan, saveSalvage,
+          data: { targetId: f.targetId, modUuid: mod?.uuid ?? "", modName, noMaintenance: artisan >= 2 && firstMod },
           error: !target ? "WWN.Craft.error.target" : (modName ? null : "WWN.Craft.error.name"), craft: Number(info.craft) || 1
         };
       }
@@ -219,7 +247,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
   #warnings(draft) {
     const { choices: f, actor } = this;
     const has = (type, test) => actor.items.some(i => i.type === type && test(i));
-    const artisan = has("focus", i => i.name.toLowerCase().startsWith("artisan"));
+    const artisan = artisanLevel(actor);
     const expert = has("class", i => i.system.archetype === "expert");
     const out = [];
     if (f.kind === "mundane" && f.masterwork && !artisan) out.push("WWN.Craft.warn.masterwork");
@@ -233,9 +261,9 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
     if (f.kind === "modification") {
       const craft = this.#skill("craft");
       if (!artisan && !(expert && craft >= 1)) out.push("WWN.Craft.warn.expert");
-      if (craft < (draft.craft ?? 1)) out.push("WWN.Craft.warn.craft");
+      if (modificationCraft(craft, artisan) < (draft.craft ?? 1)) out.push("WWN.Craft.warn.craft");
       const m = this.#maintenance();
-      if (m.used >= m.score) out.push("WWN.Craft.warn.maintenance");
+      if (m.used >= m.score && !draft.data.noMaintenance) out.push("WWN.Craft.warn.maintenance");
     }
     return out.map(k => loc(k));
   }
@@ -243,10 +271,11 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
   #maintenance() {
     const { attributes } = this.actor.system;
     return {
-      used: this.actor.items.reduce((n, i) => n + (i.getFlag(SYSTEM, "modifications")?.length ?? 0), 0),
+      used: this.actor.items.reduce((n, i) => n + maintenanceUsed(i.getFlag(SYSTEM, "modifications")), 0),
       score: maintenanceScore({
         craft: this.#skill("craft"), intMod: attributes.int.mod, conMod: attributes.con.mod,
-        expert: this.actor.items.some(i => i.type === "class" && i.system.archetype === "expert")
+        expert: this.actor.items.some(i => i.type === "class" && i.system.archetype === "expert"),
+        artisan: artisanLevel(this.actor)
       })
     };
   }
@@ -286,7 +315,7 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
       craftLevels: { 1: "Craft-1", 2: "Craft-2", 3: "Craft-3" },
       salvages: { 0: loc("WWN.Craft.noSalvage"), 1: "1", 2: "2", 3: "3" },
       modCosts: choices([1000, 2500, 4000, 5000, 10000, 20000], v => sp(Number(v))),
-      maintenance: this.#maintenance(),
+      maintenance: this.#maintenance(), artisan: artisanLevel(actor) > 0, canSaveSalvage: this.#salvageSaverReady(),
       learnable: Object.fromEntries(this.#learnable.map(s => [s.uuid, `${s.name} (${loc("WWN.Spell.levelN", { level: s.system.level })})`])),
       spellLevels: choices([1, 2, 3, 4, 5], v => loc("WWN.Spell.levelN", { level: v })),
       arts: named(c.arts), customIsArt: !!f.customUuid,
@@ -308,10 +337,8 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onChange(event, form, formData) {
     const data = { ...formData.object };
     for (const key of NUMBERS) if (key in data) data[key] = Number(data[key]) || 0;
-    const { choices: f, content: c } = this;
-    const newSource = data.sourceUuid && data.sourceUuid !== f.sourceUuid;
+    const { choices: f } = this;
     Object.assign(f, data);
-    if (newSource) f.size = guessSize(c.goods.find(i => i.uuid === f.sourceUuid) ?? {});
     if (f.customSkill && !f.customDifficulty) f.customDifficulty = "8";
     if (!f.customSkill) f.customDifficulty = "";
     this.render();
@@ -330,7 +357,9 @@ export class WwnCrafting extends HandlebarsApplicationMixin(ApplicationV2) {
       const started = await startProject(this.actor, {
         name: draft.name, kind: this.choices.kind, plan: draft.plan, data: draft.data, pay: this.choices.pay
       });
-      if (started) this.close();
+      if (!started) return;
+      if (draft.saveSalvage) await this.actor.setFlag(SYSTEM, "salvageSaved", game.time.worldTime);
+      this.close();
     } finally {
       this._starting = false;
     }
