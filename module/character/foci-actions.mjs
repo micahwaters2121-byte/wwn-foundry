@@ -1,10 +1,11 @@
 /**
  * Focus abilities the character uses from the sheet: Whirlwind Assault, Assassin's
- * concealed strike and Lucky's trust to luck, plus the armor check for casters
- * (Armored Magic).
+ * concealed strike, Impervious Defense, a Gifted Chirurgeon's healing and Lucky's
+ * trust to luck, plus the armor check for casters (Armored Magic).
  */
 import { postNotice } from "../combat/check-card.mjs";
-import { armoredCasting, trustToLuck } from "../rules/foci.mjs";
+import { ruleWords } from "../rules/effects.mjs";
+import { armoredCasting, focusKey, trustToLuck } from "../rules/foci.mjs";
 
 const SYSTEM = "wwn-auto";
 const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
@@ -15,6 +16,7 @@ export function focusActions(actor) {
   const rows = [];
   if (foci["whirlwind-assault"]) rows.push({ id: "whirlwind", img: "icons/svg/combat.svg", type: "WWN.Combat.type.onTurn", name: t("WWN.Focus.whirlwind"), desc: t("WWN.Focus.whirlwindText") });
   if (foci.assassin) rows.push({ id: "concealed", img: "icons/svg/mystery-man-black.svg", type: "WWN.Combat.type.main", name: t("WWN.Focus.concealed"), desc: t("WWN.Focus.concealedText") });
+  if ((foci["impervious-defense"] ?? 0) >= 2) rows.push({ id: "impervious", img: "icons/svg/shield.svg", type: "WWN.Combat.type.instant", name: t("WWN.Focus.impervious"), desc: t("WWN.Focus.imperviousText") });
   if ((foci.lucky ?? 0) >= 2) rows.push({ id: "trustLuck", img: "icons/svg/d20-highlight.svg", type: "WWN.Combat.type.onTurn", name: t("WWN.Focus.trustLuck"), desc: t("WWN.Focus.trustLuckText") });
   return rows;
 }
@@ -23,6 +25,7 @@ export function focusActions(actor) {
 export function runFocusAction(actor, id, weapon) {
   if (id === "whirlwind") return whirlwindAssault(actor, weapon);
   if (id === "concealed") return concealedStrike(actor, weapon);
+  if (id === "impervious") return shrugOff(actor);
   if (id === "trustLuck") return trustLuck(actor);
   return null;
 }
@@ -64,12 +67,33 @@ async function trustLuck(actor) {
   return postNotice({ actor, label: t("WWN.Focus.trustLuck"), lines: [t(`WWN.Focus.luck.${trustToLuck(roll.total)}`)] });
 }
 
+/** Nullifier (level 1): whether this creature or an ally within 20 feet has it. */
+export function nullifierNear(actor) {
+  if (actor.system.foci?.nullifier) return true;
+  const token = actor.getActiveTokens?.()[0];
+  if (!token || !globalThis.canvas?.ready) return false;
+  return canvas.tokens.placeables.some(other => other !== token && other.actor?.system.foci?.nullifier
+    && other.document.disposition === token.document.disposition
+    && canvas.grid.measurePath([token.center, other.center]).distance <= 20);
+}
+
+/** Impervious Defense 2: once a day, shrug off one weapon attack or physical trauma. */
+async function shrugOff(actor) {
+  if (actor.getFlag(SYSTEM, "imperviousUsed")) return ui.notifications.warn(t("WWN.Focus.usedToday", { name: t("WWN.Focus.impervious") }));
+  await actor.setFlag(SYSTEM, "imperviousUsed", true);
+  return postNotice({ actor, label: t("WWN.Focus.impervious"), lines: [t("WWN.Focus.imperviousLine", { name: actor.name })] });
+}
+
+/** Armor and shields the character has readied. */
+export const readiedArmor = actor => actor.items.filter(i => i.type === "armor" && i.system.location === "readied");
+
 /** Heaviest worn armor and whether a shield is readied. */
 export function wornArmor(actor) {
-  const readied = actor.items.filter(i => i.type === "armor" && i.system.location === "readied");
+  const readied = readiedArmor(actor);
   const body = readied.filter(i => i.system.category !== "shield");
   return {
     encumbrance: body.reduce((m, i) => Math.max(m, Number(i.system.encumbrance) || 0), 0),
+    worn: body.length > 0,
     shield: readied.some(i => i.system.category === "shield"),
     name: body[0]?.name ?? readied[0]?.name ?? ""
   };
@@ -77,11 +101,14 @@ export function wornArmor(actor) {
 
 /**
  * Mages can't cast or use arts in armor or with a shield unless Armored Magic allows it.
- * Asks before going ahead, since some traditions and GMs allow it. Writs are exempt.
+ * Asks before going ahead, since some traditions and GMs allow it. Writs are exempt,
+ * and so are Healers' arts (p.80) and traditions an armoredArts rule names.
  * @returns {Promise<boolean>} whether to go ahead
  */
 export async function armorAllowsMagic(actor, item) {
   if (actor.type !== "character" || item.system?.category) return true;
+  const tradition = focusKey(item.system?.tradition);
+  if (item.type === "art" && ["healer", ...ruleWords(actor.system.rules, "armoredArts").map(focusKey)].includes(tradition)) return true;
   const worn = wornArmor(actor);
   const why = armoredCasting(actor.system.foci ?? {}, worn);
   if (why === "ok") return true;

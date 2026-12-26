@@ -5,6 +5,7 @@
         {{#each combatWeapons}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} ({{damage}})</option>{{else}}<option value="">{{localize "WWN.Combat.noneReadied"}}</option>{{/each}}
       </select></label>
     <label class="check"><input type="checkbox" class="combat-in-melee" data-no-submit {{checked combatInMelee}}> {{localize "WWN.Combat.inMelee"}}</label>
+    <label class="check" data-tooltip="{{localize 'WWN.Combat.dualWieldNote'}}"><input type="checkbox" class="combat-dual-wield" data-no-submit {{checked combatDualWield}}> {{localize "WWN.Combat.dualWield"}}</label>
   </div>
   {{#if heroicActions}}
   <div class="item-section heroic-actions">

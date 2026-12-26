@@ -64,10 +64,16 @@ describe("slow healing", () => {
   it("stops Frail characters from losing Strain", async () => {
     const ada = hero([], { frail: true, strain: { value: 4 } });
     await ada.rest();
-    expect(ada.system.strain.value).toBe(3);
+    expect(ada.system.strain.value).toBe(4);
     await on("slowHealing");
-    await ada.rest();
-    expect(ada.system.strain.value).toBe(3);
+    await ada.rest({ nights: 8 });
+    expect(ada.system).toMatchObject({ strain: { value: 4 }, frail: true });
+  });
+
+  it("ends Frailty with a week in bed", async () => {
+    const ada = hero([], { frail: true, strain: { value: 4 }, hp: { value: 1, max: 6 } });
+    await ada.rest({ nights: 8 });
+    expect(ada.system).toMatchObject({ strain: { value: 3 }, hp: { value: 2 }, frail: false });
   });
 });
 
@@ -93,6 +99,15 @@ describe("maiming wounds", () => {
     await settle();
     expect(wounds(ada)).toHaveLength(0);
     expect(ada.system.attributes.con.mod).toBe(1);
+  });
+
+  it("kills at once when the result is deadly", async () => {
+    await on("maimingWounds");
+    const ada = hero();
+    draw("A mortal blow", { deadly: true, harmless: true });
+    dice.push(1);
+    await gritty.rollMaiming(ada);
+    expect(ada.statuses.has("dead")).toBe(true);
   });
 
   it("leaves nothing behind for a flesh wound", async () => {

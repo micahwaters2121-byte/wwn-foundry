@@ -61,7 +61,7 @@ async function endSceneFor(actors) {
   for (const actor of actors) {
     if (actor.type !== "character") continue;
     const used = actor.system.effort.scene || actor.system.heroicDetermination
-      || actor.getFlag(SYSTEM, "veteransLuck") || actor.getFlag(SYSTEM, "masterfulExpertise");
+      || ["veteransLuck", "masterfulExpertise", "whirlwind", "legendaryExpertise"].some(k => actor.getFlag(SYSTEM, k));
     if (used) await actor.endScene({ silent: true });
   }
 }

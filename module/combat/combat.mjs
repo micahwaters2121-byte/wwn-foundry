@@ -24,12 +24,14 @@ export class WwnCombat extends Combat {
     const updates = [];
     for (const side of sides) {
       const members = this.combatants.filter(c => sideFor(c) === side);
+      // Alert 2 lifts its owner above the side's own result, so that part is taken off and added per combatant.
+      const first = c => c.actor?.getRollData().initiativeFirst ?? 0;
       const existing = members.find(c => c.initiative != null && !ids.includes(c.id));
-      let value = existing?.initiative;
+      let value = existing ? existing.initiative - first(existing) : null;
       if (value == null) {
         // Alert adds +1 to its side's roll; several Alert heroes don't stack.
         const data = members.map(c => c.actor?.getRollData() ?? {});
-        const mod = sideModifier(data.map(d => d.initiativeMod ?? 0)) + Math.max(0, ...data.map(d => d.initiativeSideBonus ?? 0));
+        const mod = sideModifier(data.map(d => (d.initiativeMod ?? 0) - (d.initiativeFirst ?? 0))) + Math.max(0, ...data.map(d => d.initiativeSideBonus ?? 0));
         const roll = await new Roll("1d8 + @mod", { mod }).evaluate();
         value = sideInitiative(side, roll.total - mod, mod);
         await roll.toMessage({
@@ -37,7 +39,7 @@ export class WwnCombat extends Combat {
           speaker: { alias: game.i18n.localize(`WWN.Initiative.${side}`) }
         }, { rollMode: side === "party" ? "publicroll" : (hideEnemyInfo() ? "gmroll" : (options.messageOptions?.rollMode ?? game.settings.get("core", "rollMode"))) });
       }
-      for (const c of wanted.filter(m => sideFor(m) === side)) updates.push({ _id: c.id, initiative: value });
+      for (const c of wanted.filter(m => sideFor(m) === side)) updates.push({ _id: c.id, initiative: value + first(c) });
     }
     if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates);
     return this;
