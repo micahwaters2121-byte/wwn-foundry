@@ -55,7 +55,7 @@ export const dayLength = cal => cal.hoursPerDay * HOUR;
 const yearDays = cal => cal.months.reduce((n, m) => n + m.days, 0);
 const leapExtra = cal => cal.months.reduce((n, m) => n + (m.leapDays ?? m.days) - m.days, 0);
 
-export function isLeapYear(cal, year) {
+function isLeapYear(cal, year) {
   const { rule, interval, start } = cal.leap ?? {};
   if (rule === "gregorian") return mod(year, 4) === 0 && (mod(year, 100) !== 0 || mod(year, 400) === 0);
   if (rule === "interval") return mod(year - start, interval) === 0;
@@ -76,7 +76,7 @@ function daysBeforeYear(cal, year) {
   return (year - cal.yearZero) * yearDays(cal) + leapsBefore(cal, year) * leapExtra(cal);
 }
 
-export function monthLength(cal, year, month) {
+function monthLength(cal, year, month) {
   const m = cal.months[month];
   return isLeapYear(cal, year) ? (m.leapDays ?? m.days) : m.days;
 }

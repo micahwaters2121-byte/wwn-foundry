@@ -8,7 +8,7 @@ import { isLeadGM } from "../lead-window.mjs";
 const KEEP_DAYS = 400;
 const MAX_CATCH_UP = 60;
 
-export const currentClimate = () => currentRegion()?.climate || setting("climate");
+const currentClimate = () => currentRegion()?.climate || setting("climate");
 export const weatherOn = index => setting("weatherLog")[index] ?? null;
 export const weatherNow = () => weatherOn(dayIndex(calendar(), now()));
 
