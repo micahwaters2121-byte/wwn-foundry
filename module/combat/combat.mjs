@@ -35,7 +35,7 @@ export class WwnCombat extends Combat {
         await roll.toMessage({
           flavor: game.i18n.format("WWN.Initiative.side", { side: game.i18n.localize(`WWN.Initiative.${side}`) }),
           speaker: { alias: game.i18n.localize(`WWN.Initiative.${side}`) }
-        }, { rollMode: side === "party" ? "publicroll" : (hideEnemyInfo() ? "gmroll" : (options.messageOptions?.rollMode ?? game.settings.get("core", "rollMode"))) });
+        }, { messageMode: side === "party" ? "public" : (hideEnemyInfo() ? "gm" : (options.messageMode ?? game.settings.get("core", "messageMode"))) });
       }
       for (const c of wanted.filter(m => sideFor(m) === side)) updates.push({ _id: c.id, initiative: value });
     }
@@ -51,7 +51,7 @@ export class WwnCombat extends Combat {
     const hidden = ids.filter(secret);
     if (open.length) await super.rollInitiative(open, options);
     if (hidden.length) {
-      await super.rollInitiative(hidden, { ...options, messageOptions: { ...options.messageOptions, rollMode: "gmroll" } });
+      await super.rollInitiative(hidden, { ...options, messageMode: "gm" });
     }
     return this;
   }
