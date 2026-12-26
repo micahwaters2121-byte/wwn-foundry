@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assetPurchase, attackerWins, attributeCost, automaticWinner, checkDice, checkFormula, damageAsset, excessAssets,
   expansionSites, factionIncome, factionMaxHp, factionRepair, factionUpkeep, goalProgress, payUpkeep, repairStep,
-  saleValue, salvageValue, turnOrder
+  rerollCounter, saleValue, salvageValue, turnOrder, unpaidAssets
 } from "../module/rules/factions.mjs";
 
 const stats = { cunning: 2, force: 3, wealth: 5 };
@@ -38,6 +38,25 @@ describe("upkeep", () => {
   });
 });
 
+describe("unpaid troops", () => {
+  it("pays the dearest first and names the rest", () => {
+    const assets = [{ id: "a", upkeep: 1 }, { id: "b", upkeep: 2 }, { id: "c" }];
+    expect(unpaidAssets(2, assets).map(a => a.id)).toEqual(["a"]);
+    expect(unpaidAssets(0, assets).map(a => a.id)).toEqual(["b", "a"]);
+    expect(unpaidAssets(3, assets)).toEqual([]);
+  });
+});
+
+describe("a rerolled attack", () => {
+  it("risks at least 1d6 back", () => {
+    expect(rerollCounter("")).toBe("1d6");
+    expect(rerollCounter("1d4 - 1")).toBe("1d6");
+    expect(rerollCounter("1d6")).toBe("1d6");
+    expect(rerollCounter("1d4+1")).toBe("1d4+1");
+    expect(rerollCounter("2d6")).toBe("2d6");
+  });
+});
+
 describe("buying assets", () => {
   const asset = { category: "force", rating: 4, cost: 5, magic: "none" };
   const faction = { ...stats, magic: "low", treasure: 5 };
@@ -46,6 +65,11 @@ describe("buying assets", () => {
     expect(assetPurchase({ ...asset, rating: 3, magic: "medium" }, faction).reason).toBe("magic");
     expect(assetPurchase({ ...asset, rating: 3, cost: 6 }, faction).reason).toBe("treasure");
     expect(assetPurchase({ ...asset, rating: 3 }, faction)).toMatchObject({ ok: true, cost: 5 });
+  });
+  it("takes a price other assets have changed", () => {
+    expect(assetPurchase({ ...asset, rating: 3 }, faction, { adjust: -2 }).cost).toBe(3);
+    expect(assetPurchase({ ...asset, rating: 3 }, faction, { adjust: 1 }).reason).toBe("treasure");
+    expect(assetPurchase({ ...asset, rating: 3 }, faction, { adjust: -9 }).cost).toBe(0);
   });
   it("applies the cheap assets and overreach traits", () => {
     expect(assetPurchase({ ...asset, rating: 1, cost: 1 }, { ...faction, traits: ["cheapAssets"] }).cost).toBe(1);
