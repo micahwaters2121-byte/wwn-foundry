@@ -57,7 +57,6 @@ export async function heroicUnbroken(actor) {
   return postNotice({ actor, label: game.i18n.localize("WWN.Heroic.unbroken"), lines: [game.i18n.format("WWN.Heroic.unbrokenMagic", { name: actor.name })] });
 }
 
-export const heroicEnabled = () => game.settings.get(SYSTEM, "heroicClasses");
 export const legatesEnabled = () => game.settings.get(SYSTEM, "legates");
 
 /** Archetypes of a character's classes (warrior, expert, mage). */
