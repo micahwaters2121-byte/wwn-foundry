@@ -344,7 +344,8 @@ export function heroicFrayChoice(state) {
 /** Whether a picked focus still needs an attribute chosen for one of its modifier changes. */
 export function focusModifierPending(focus) {
   return (focus.modifiers ?? []).some((e, i) => {
-    if (e.optional) return false;
+    // Changes from a later focus level don't need a pick yet.
+    if (e.optional || (e.minLevel ?? 1) > (focus.levels ?? 1)) return false;
     const options = modifierOptions(e.options);
     return options.length > 1 && !options.includes(focus.modChoices?.[i]);
   });

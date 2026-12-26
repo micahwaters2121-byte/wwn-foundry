@@ -105,10 +105,10 @@ export class WwnActor extends Actor {
   async rollSkill(itemId, { attribute, difficulty = null, modifier = 0, prompt = true, rerolled = false, dice: extraDice = null, keepBest = null } = {}) {
     const skill = this.items.get(itemId);
     if (!skill) return null;
-    // Skills have no fixed attribute in WWN; the GM names one per check.
-    // The dialog starts on the attribute last used with this skill.
     // Medium and heavy armor hinders Sneak, and heavy armor Exert too. The dialog can leave it out.
     const armorPenalty = this.type === "character" ? armorCheckPenalty(this.system.rules, skill.name, readiedArmor(this)) : 0;
+    // Skills have no fixed attribute in WWN; the GM names one per check.
+    // The dialog starts on the attribute last used with this skill.
     let attr = attribute ?? (skill.getFlag("wwn-auto", "lastAttribute") || skill.system.attribute || null);
     if (prompt) {
       const choice = await promptSkillCheck(skill.name, attr, { armorPenalty });

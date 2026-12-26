@@ -146,7 +146,7 @@ export class WwnActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       img: "icons/svg/aura.svg",
       origin: this.document.uuid,
       disabled: kind === "inactive",
-      duration: kind === "temporary" ? { rounds: 1 } : {}
+      duration: kind === "temporary" ? { value: 1, units: "rounds" } : {}
     };
     const [effect] = await this.document.createEmbeddedDocuments("ActiveEffect", [data]);
     effect?.sheet.render(true);
