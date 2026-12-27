@@ -1,3 +1,4 @@
+import { ACTION_TYPES, actionsFor, runCombatAction } from "../combat/actions.mjs";
 import { WwnActorSheet, effectContext } from "./base-actor-sheet.mjs";
 
 const T = "systems/wwn-auto/templates/actor";
@@ -10,6 +11,7 @@ export class WwnNpcSheet extends WwnActorSheet {
     position: { width: 864, height: 720 },
     actions: {
       rollNpcAttack: WwnNpcSheet.#onAttack,
+      combatAction: WwnNpcSheet.#onCombatAction,
       rollMorale: WwnNpcSheet.#onMorale,
       rollInstinct: WwnNpcSheet.#onInstinct,
       rollNpcSkill: WwnNpcSheet.#onSkill
@@ -54,6 +56,8 @@ export class WwnNpcSheet extends WwnActorSheet {
     // The stat line's own attack stays unless it only says "use the weapon" and weapons exist.
     context.showStatAttack = context.system.attacks !== 0 && !(weapons.length && /wpn/i.test(String(context.system.damage)));
     context.attackCount = weapons.length + (context.showStatAttack ? 1 : 0);
+    context.grappling = ACTION_TYPES.flatMap(type => actionsFor(this.document, type)).filter(a => ["shove", "grapple", "hold"].includes(a.run))
+      .map(a => ({ id: a.id, name: `WWN.Combat.${a.id}.name`, desc: `WWN.Combat.${a.id}.desc` }));
     context.summaries = {};
     for (const item of context.items) context.summaries[item.id] = await this._enrich(item.system.description || `<p>${game.i18n.localize("WWN.NoDescription")}</p>`);
     context.expanded = Object.fromEntries([...(this._expanded ?? [])].map(id => [id, true]));
@@ -69,6 +73,10 @@ export class WwnNpcSheet extends WwnActorSheet {
 
   static #onAttack(event, target) {
     return this.document.rollNpcAttack(target.closest("[data-item-id]")?.dataset.itemId);
+  }
+
+  static #onCombatAction(event, target) {
+    return runCombatAction(this.document, target.dataset.combat);
   }
 
   static #onMorale() {

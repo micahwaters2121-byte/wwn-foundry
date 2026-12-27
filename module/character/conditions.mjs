@@ -3,6 +3,7 @@
  * chat cards. Also keeps Frail and Mortally Wounded in step with the sheet.
  */
 import { TOTAL_DEFENSE } from "../rules/attack.mjs";
+import { ROUNDS_PER_MINUTE } from "../rules/hazards.mjs";
 import { postNotice } from "../combat/check-card.mjs";
 import { isLeadGM } from "../lead-window.mjs";
 import { stabilizesAlone } from "../combat/damage.mjs";
@@ -10,7 +11,6 @@ import { rollMaiming, rollSlowHealing } from "./gritty.mjs";
 import { findHealer, recordFrailty, rollHeal } from "./healing.mjs";
 
 const SYSTEM = "wwn-auto";
-const { DialogV2 } = foundry.applications.api;
 const icon = name => `icons/svg/${name}.svg`;
 
 /** Every condition, in the order the token menu and the chat dialog list them. */
@@ -36,6 +36,9 @@ const DURATIONS = {
 /** Rounds a Mortally Wounded character survives. */
 const DEATH_ROUNDS = 6;
 
+/** Rounds until someone down dies: poison takes minutes (p.49). */
+const roundsToLive = flag => (flag?.poison ? flag.poison.minutes * ROUNDS_PER_MINUTE : DEATH_ROUNDS);
+
 export async function setCondition(actor, id, active, duration = null) {
   if (!actor || actor.statuses.has(id) === active) return null;
   if (!active) {
@@ -56,7 +59,7 @@ async function promptConditions(actor) {
     <img src="${c.img}" alt=""><span>${game.i18n.localize(c.name)}</span></label>`).join("");
   const durations = Object.keys(DURATIONS)
     .map(k => `<option value="${k}">${game.i18n.localize(`WWN.CondTime.${k || "none"}`)}</option>`).join("");
-  return DialogV2.prompt({
+  return foundry.applications.api.DialogV2.prompt({
     window: { title: game.i18n.format("WWN.CondUi.title", { name: actor.name }), icon: "fa-solid fa-person-falling-burst" },
     position: { width: 460 },
     content: `<div class="wwn-auto wwn-dialog"><div class="cond-grid">${boxes}</div>
@@ -145,7 +148,7 @@ function currentRound(actor) {
   return combat ? { combat: combat.id, round: combat.round } : null;
 }
 
-async function fallMortallyWounded(actor) {
+async function fallMortallyWounded(actor, poison = null) {
   if (actor.system.frail) {
     await setCondition(actor, "dead", true);
     return postNotice({ actor, label: game.i18n.localize("WWN.Mortal.title"), lines: [game.i18n.format("WWN.Mortal.frailDeath", { name: actor.name })] });
@@ -156,9 +159,10 @@ async function fallMortallyWounded(actor) {
   }
   const when = currentRound(actor);
   await setCondition(actor, "mortallyWounded", true);
-  await actor.setFlag(SYSTEM, "mortal", when ?? { combat: null, round: 0 });
+  await actor.setFlag(SYSTEM, "mortal", { ...(when ?? { combat: null, round: 0 }), poison });
   const lines = [game.i18n.format("WWN.Mortal.down", { name: actor.name })];
-  if (when) lines.push(game.i18n.format("WWN.Mortal.deadline", { round: when.round + DEATH_ROUNDS }));
+  if (poison) lines.push(game.i18n.format("WWN.Mortal.poisoned", poison));
+  if (when) lines.push(game.i18n.format("WWN.Mortal.deadline", { round: when.round + roundsToLive({ poison }) }));
   const message = await postNotice({ actor, label: game.i18n.localize("WWN.Mortal.title"), lines });
   await message.setFlag(SYSTEM, "mortalCard", { actorUuid: actor.uuid });
   return rollMaiming(actor);
@@ -180,7 +184,7 @@ async function stabilize(uuid) {
   if (!patient?.statuses.has("mortallyWounded")) return ui.notifications.info(game.i18n.localize("WWN.Mortal.notNeeded"));
   const healer = findHealer(patient);
   if (!healer) return null;
-  const tools = await DialogV2.prompt({
+  const tools = await foundry.applications.api.DialogV2.prompt({
     window: { title: game.i18n.format("WWN.Mortal.stabilizeName", { name: patient.name }) },
     content: `<div class="wwn-auto wwn-dialog"><p class="hint">${game.i18n.format("WWN.Mortal.healer", { name: healer.name })}</p>
       <label>${game.i18n.localize("WWN.Mortal.tools")} <input type="checkbox" name="tools" checked></label></div>`,
@@ -188,9 +192,11 @@ async function stabilize(uuid) {
     ok: { label: game.i18n.localize("WWN.Check.roll"), callback: (event, button) => ({ has: button.form.elements.tools.checked }) }
   });
   if (!tools) return null;
-  const difficulty = stabilizeDifficulty(roundsDown(patient), tools.has);
+  // A poison is as hard to counter however long it has been at work.
+  const poison = patient.getFlag(SYSTEM, "mortal")?.poison;
+  const difficulty = poison ? poison.difficulty + (tools.has ? 0 : 2) : stabilizeDifficulty(roundsDown(patient), tools.has);
   return rollHeal(healer, {
-    label: game.i18n.format("WWN.Mortal.stabilizeName", { name: patient.name }), difficulty, data: { stabilizes: patient.uuid }
+    label: game.i18n.format("WWN.Mortal.stabilizeName", { name: patient.name }), difficulty, data: { stabilizes: patient.uuid }, attributes: poison ? ["int"] : undefined
   });
 }
 
@@ -213,7 +219,7 @@ async function checkDeaths(combat) {
   for (const actor of new Set(combat.combatants.map(c => c.actor))) {
     if (!actor?.statuses.has("mortallyWounded")) continue;
     const flag = actor.getFlag(SYSTEM, "mortal");
-    if (flag?.combat !== combat.id || combat.round - flag.round <= DEATH_ROUNDS) continue;
+    if (flag?.combat !== combat.id || combat.round - flag.round <= roundsToLive(flag)) continue;
     await setCondition(actor, "mortallyWounded", false);
     await setCondition(actor, "dead", true);
     await postNotice({ actor, label: game.i18n.localize("WWN.Mortal.title"), lines: [game.i18n.format("WWN.Mortal.died", { name: actor.name })] });
@@ -244,7 +250,7 @@ export function registerConditions() {
     if (check?.treatsFrailty && isLeadGM()) recordFrailty(check);
   });
 
-  Hooks.on("updateActor", async (actor, change) => {
+  Hooks.on("updateActor", async (actor, change, options) => {
     if (!isLeadGM() || actor.type !== "character") return;
     const frail = foundry.utils.getProperty(change, "system.frail");
     if (frail !== undefined) await setCondition(actor, "frail", frail);
@@ -253,7 +259,7 @@ export function registerConditions() {
     const hp = foundry.utils.getProperty(change, "system.hp.value");
     if (hp === undefined) return;
     const down = actor.statuses.has("mortallyWounded") || actor.statuses.has("dead");
-    if (hp <= 0 && !down) await fallMortallyWounded(actor);
+    if (hp <= 0 && !down) await fallMortallyWounded(actor, options?.wwnPoison ?? null);
     else if (hp > 0 && down) {
       await setCondition(actor, "mortallyWounded", false);
       await setCondition(actor, "dead", false);

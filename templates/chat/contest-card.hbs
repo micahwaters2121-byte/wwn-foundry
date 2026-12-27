@@ -1,0 +1,19 @@
+<div class="wwn-auto wwn-card contest-card">
+  <header class="card-header"><h3>{{label}}</h3></header>
+  <div class="card-rolls">
+    {{#each sides}}
+    <div class="card-roll"{{#if formula}} data-tooltip="{{formula}}"{{/if}}>
+      <span class="roll-label">{{name}}</span>
+      <span class="roll-total">{{total}}</span>
+    </div>
+    {{/each}}
+  </div>
+  <ul class="notice-lines">{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
+  {{#if holds}}
+  <div class="card-actions">
+    <button type="button" data-wwn-hold="breakFree">{{localize "WWN.Combat.breakFree.name"}}</button>
+    <button type="button" data-wwn-hold="moveHeld">{{localize "WWN.Combat.moveHeld.name"}}</button>
+    <button type="button" data-wwn-hold="release">{{localize "WWN.Combat.release.name"}}</button>
+  </div>
+  {{/if}}
+</div>

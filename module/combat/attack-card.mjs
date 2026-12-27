@@ -30,12 +30,13 @@ const TEMPLATE = "systems/wwn-auto/templates/chat/attack-card.hbs";
  * @param {boolean} [opts.swarm]        a Swarm Attack: only Total Defense stops its Shock, not AC, shields or foci (p.44)
  * @param {boolean} [opts.shockOnly]    no attack roll: only Shock lands (Whirlwind Assault)
  * @param {string|null} [opts.missDamage] damage dealt even on a miss (Unarmed Combatant 2)
+ * @param {"shove"|"grapple"|null} [opts.maneuver] what a hit leads to instead of damage; its card offers the opposed check
  * @param {Token[]|null} [opts.targetTokens] targets other than the user's targeted tokens
  */
 export async function rollAttack({
   actor, item = null, label, hitBonus, damageFormula, shock = null, shockBonus = 0, melee = true,
   shockAnyAC = false, note = "", noDamage = false, damageCap = null, casterBonus = 0, autoHitHd = null,
-  autoHit = false, swarm = false, shockOnly = false, missDamage = null, targetTokens = null
+  autoHit = false, swarm = false, shockOnly = false, missDamage = null, maneuver = null, targetTokens = null
 }) {
   if (noDamage) casterBonus = 0;
   const hitRoll = await new Roll("1d20 + @hit", { hit: hitBonus }).evaluate();
@@ -81,7 +82,7 @@ export async function rollAttack({
     img: item?.img ?? actor.img ?? "",
     hit: shockOnly ? null : { total: hitRoll.total, formula: hitRoll.formula, natural, sure: autoHit },
     damage: { total: damageTotal, formula: damageCap !== null && damageTotal < dmgRoll.total ? `${dmgRoll.formula} (max ${damageCap})` : dmgRoll.formula },
-    shock, shockBonus, melee, note, casterBonus, round, swarm, shockOnly, missDamage: missRoll?.total ?? null,
+    shock, shockBonus, melee, note, casterBonus, round, swarm, shockOnly, missDamage: missRoll?.total ?? null, maneuver,
     targets
   };
 
@@ -149,6 +150,17 @@ async function switchCaster(message, index) {
   await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
 }
 
+/** The opposed check of a shove or grapple has been made, so the card stops offering it. */
+export function markContested(message, index) {
+  const attack = message?.getFlag(SYSTEM, "attack");
+  if (!attack?.targets[index]) return null;
+  return queueCard(message, async () => {
+    const data = foundry.utils.deepClone(message.getFlag(SYSTEM, "attack"));
+    data.targets[index].contested = true;
+    await message.update({ content: await renderCard(data), [`flags.${SYSTEM}.attack`]: data });
+  });
+}
+
 /** This round of the running fight, as "combatId.round", or null outside combat. */
 function combatRound() {
   const combat = game.combat;
@@ -182,6 +194,7 @@ async function renderCard(data) {
   const rows = data.targets.map((t, index) => ({
     ...t,
     index,
+    canContest: !!data.maneuver && t.hit && !t.contested,
     canCaster: !!data.casterBonus && !t.applied,
     // Veteran's Luck (full Warriors, once per scene): turn the Warrior's miss into a hit,
     // or an enemy's hit on the Warrior into a miss.

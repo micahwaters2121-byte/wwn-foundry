@@ -7,7 +7,7 @@ import { GmTools, registerGmScreenSetting } from "./tools-app.mjs";
 
 const T = "systems/wwn-auto/templates";
 export const GM_PARTIALS = [
-  `${T}/faction/attack-form.hbs`, `${T}/faction/expand-form.hbs`, `${T}/faction/item-fields.hbs`, `${T}/gm/sections.hbs`
+  `${T}/faction/attack-form.hbs`, `${T}/faction/expand-form.hbs`, `${T}/faction/item-fields.hbs`, `${T}/gm/sections.hbs`, `${T}/gm/hazards.hbs`
 ];
 
 /** Buttons at the top of a sidebar directory, each opening a tab. */
@@ -43,6 +43,14 @@ export function registerGmTools() {
   }, 100);
   for (const hook of ["createActor", "updateActor", "deleteActor"]) Hooks.on(hook, actor => actor.type === "faction" && refresh());
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, item => item.parent?.type === "faction" && refresh());
+
+  // The Hazards tab acts on the selected or targeted tokens.
+  const reselect = foundry.utils.debounce(() => {
+    const tools = foundry.applications.instances.get("wwn-gm-tools");
+    if (tools?.tab === "hazards") tools.render();
+  }, 100);
+  Hooks.on("controlToken", reselect);
+  Hooks.on("targetToken", reselect);
 
   Hooks.on("getSceneControlButtons", controls => {
     const tools = controls.tokens?.tools;

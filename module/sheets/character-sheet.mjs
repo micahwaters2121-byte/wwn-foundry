@@ -6,7 +6,8 @@ import { focusActions, runFocusAction } from "../character/foci-actions.mjs";
 import { bindLists } from "../character/journal.mjs";
 import { hireActor } from "../character/hirelings.mjs";
 import { TOOL_ACTIONS, TOOL_CONTROLS, TOOL_PARTS, TOOL_TABS, toolContext } from "../character/sheet.mjs";
-import { ACTION_TYPES, COMBAT_ACTIONS, COMBAT_ICONS, runCombatAction } from "../combat/actions.mjs";
+import { ACTION_TYPES, COMBAT_ICONS, actionsFor, runCombatAction } from "../combat/actions.mjs";
+import { UNARMED, unarmedWeapon } from "../combat/unarmed.mjs";
 import { modifierOptions } from "../rules/attributes.mjs";
 import { determinationFormula, frayFormula, legateCost } from "../rules/heroic.mjs";
 import { archetypesOf, becomeLegate, heroicDetermination, heroicFray, heroicUnbroken, legatePurchase, legatesEnabled } from "../heroic.mjs";
@@ -16,20 +17,7 @@ const T = "systems/wwn-auto/templates/actor";
 /** Readied weapons, and unarmed attacks wherever they are listed. */
 const combatReady = item => item.system.location === "readied" || item.system.skill === "punch";
 
-/** The book's unarmed attack, as in the equipment list: 1d2, Str or Dex, Punch skill, no Shock. */
 const UNARMED_ID = "unarmed";
-const UNARMED = {
-  type: "weapon", img: "icons/svg/combat.svg",
-  system: { damage: "1d2", attributes: ["str", "dex"], skill: "punch", shock: { value: 0, ac: 0 }, encumbrance: 0, location: "readied" }
-};
-
-/** The character's unarmed attack, made from the book's numbers the first time it's needed. */
-async function unarmedWeapon(actor) {
-  const owned = actor.items.find(i => i.type === "weapon" && i.system.skill === "punch");
-  if (owned || !actor.isOwner) return owned ?? null;
-  const [item] = await actor.createEmbeddedDocuments("Item", [{ ...UNARMED, name: game.i18n.localize("WWN.Combat.unarmed") }]);
-  return item;
-}
 
 /** Character sheet: a persistent sidebar, a banner, and tabs down the right edge. */
 export class WwnCharacterSheet extends WwnActorSheet {
@@ -191,7 +179,7 @@ export class WwnCharacterSheet extends WwnActorSheet {
     context.combatDualWield = !!this._combatDualWield;
     context.combatGroups = ACTION_TYPES.map(type => ({
       label: `WWN.Combat.type.${type}`,
-      actions: COMBAT_ACTIONS.filter(a => a.type === type).map(a => ({
+      actions: actionsFor(this.document, type).map(a => ({
         id: a.id, name: `WWN.Combat.${a.id}.name`, desc: `WWN.Combat.${a.id}.desc`,
         img: COMBAT_ICONS[a.id] ?? "icons/svg/combat.svg", open: this._expanded?.has(`combat-${a.id}`)
       }))

@@ -29,6 +29,7 @@ import { registerCharacterTools } from "./character/index.mjs";
 import { registerTime } from "./time/_module.mjs";
 import { registerShips } from "./ship/register.mjs";
 import { registerHeroicSettings, registerUnbroken } from "./heroic.mjs";
+import { registerGrappling } from "./combat/grapple.mjs";
 import { registerCheckCards } from "./combat/check-card.mjs";
 import { claimLeadWindow } from "./lead-window.mjs";
 
@@ -54,6 +55,7 @@ Hooks.once("init", async () => {
   registerDefeat();
   registerCombatActionExpiry();
   registerSpellCards();
+  registerGrappling();
   registerSplatter();
   registerReactions();
   registerTokenActionHud();

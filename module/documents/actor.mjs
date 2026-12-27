@@ -1,4 +1,5 @@
 import { rollAttack } from "../combat/attack-card.mjs";
+import { heldBy, holding } from "../combat/grapple.mjs";
 import { postCheck, postNotice } from "../combat/check-card.mjs";
 import { isSecretCreature } from "../secrecy.mjs";
 import { isUntrained, untrainedSkillData } from "../character/untrained.mjs";
@@ -74,14 +75,15 @@ export class WwnActor extends Actor {
     // Saves against a spell card get Nullifier's or the Dwarf origin's +2 against hostile magic,
     // and so do allies within 20 feet of a Nullifier.
     const foci = this.system.foci ?? {};
-    const magicBonus = extra.spellMessage ? (nullifierNear(this) ? 2 : magicSaveBonus(foci)) : 0;
+    const magical = !!extra.spellMessage && !extra.mundane;
+    const magicBonus = magical ? (nullifierNear(this) ? 2 : magicSaveBonus(foci)) : 0;
     const roll = await new Roll(magicBonus ? "1d20 + @magic" : "1d20", { magic: magicBonus }).evaluate();
     const label = this.type === "npc"
       ? game.i18n.localize("WWN.Save.npcLabel")
       : game.i18n.format("WWN.Check.saveLabel", { save: game.i18n.localize(CONFIG.WWN.saves[key]) });
     let success = saveSucceeds(roll.total, target, roll.dice[0]?.total);
     // Nullifier: the day's first failed save against magic succeeds instead.
-    const nullified = !success && !!extra.spellMessage && !!foci.nullifier && !this.getFlag("wwn-auto", "nullifierUsed");
+    const nullified = !success && magical && !!foci.nullifier && !this.getFlag("wwn-auto", "nullifierUsed");
     if (nullified) {
       success = true;
       await this.setFlag("wwn-auto", "nullifierUsed", true);
@@ -167,16 +169,21 @@ export class WwnActor extends Actor {
    * @param {object} [opts]
    * @param {boolean} [opts.ranged]     a ranged attack; a melee weapon used this way is thrown and does no Shock
    * @param {boolean} [opts.noDamage]   e.g. Shatter a Shield
+   * @param {string} [opts.maneuver]    "shove" or "grapple": the card offers the opposed check
    * @param {boolean} [opts.dualWield]  a weapon in each hand: -1 to hit, +2 damage but not Shock (p.43)
    * @param {boolean} [opts.swarm]      a Swarm Attack: AC, shields and foci don't stop its Shock
    * @param {boolean} [opts.capDamage]  bonus damage can't exceed the weapon's normal maximum (Swarm Attack)
    */
   async rollAttack(itemId, {
     hitMod = 0, damageBonus = 0, shockAnyAC = false, note = "", ranged = false, noDamage = false, capDamage = false,
-    autoHit = false, dualWield = false, swarm = false, shockOnly = false, targetTokens = null
+    autoHit = false, dualWield = false, swarm = false, shockOnly = false, maneuver = null, targetTokens = null
   } = {}) {
     const weapon = this.items.get(itemId);
     if (!weapon) return null;
+    // Nobody in a grapple can fight with more than their hands (p.43).
+    if (weapon.system.skill !== "punch" && (heldBy(this).length || holding(this))) {
+      ui.notifications.warn(game.i18n.format("WWN.Grapple.unarmedOnly", { name: this.name }));
+    }
     const shoots = isRangedWeapon(weapon.system);
     const thrown = ranged && !shoots;
     const parts = this.attackParts(weapon, { thrown });
@@ -193,7 +200,7 @@ export class WwnActor extends Actor {
       melee: !shoots && !thrown,
       casterBonus: casterDamage(this.system.rules, this.system.level, this.system.fullWarrior),
       autoHitHd: this.system.heroic?.kind === "warrior" ? this.system.level : null,
-      autoHit, swarm, shockOnly, targetTokens,
+      autoHit, swarm, shockOnly, maneuver, targetTokens,
       missDamage: thrown ? null : unarmedMissDamage(this.system.foci ?? {}, weapon.system.skill, unarmedRules(this.system.rules))
     });
   }

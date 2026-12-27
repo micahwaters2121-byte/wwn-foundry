@@ -12,6 +12,7 @@ import { ensureFolder, escapeHtml, gatherFlagged, gatherType } from "./content.m
 import {
   gatherGenerators, gatherNameTables, generate, generatorChoices, rollName, rollSection, saveJournal, writeUp
 } from "./generate.mjs";
+import { HAZARD_DEFAULTS, HAZARD_ROLLS, hazardsContext } from "./hazards.mjs";
 import { BLANK_STAT, createNpc, gatherTemplates, statFrom } from "./npc-builder.mjs";
 import { GRADES, MAGIC_CATEGORIES, gatherTreasure, generateTreasure, magicItem, placeTreasure } from "./treasure.mjs";
 
@@ -23,6 +24,7 @@ const TABS = [
   { id: "generate", icon: "fa-solid fa-map-location-dot" },
   { id: "treasure", icon: "fa-solid fa-coins" },
   { id: "npc", icon: "fa-solid fa-dragon" },
+  { id: "hazards", icon: "fa-solid fa-triangle-exclamation" },
   { id: "factions", icon: "fa-solid fa-chess-rook" }
 ];
 const PINNABLE = ["JournalEntry", "JournalEntryPage", "RollTable"];
@@ -57,6 +59,7 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
       placeTreasure: GmTools.#onPlaceTreasure,
       rollDetails: GmTools.#onRollDetails,
       createNpc: GmTools.#onCreateNpc,
+      rollHazard: GmTools.#onRollHazard,
       openTurn: GmTools.#onOpenTurn,
       newFaction: GmTools.#onNewFaction,
       openActor: GmTools.#onOpenActor
@@ -73,6 +76,8 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
   gen = { kind: "ruin", variant: "", name: "", rolledName: "", culture: "", sections: [] };
   loot = { site: "", formula: "", trove: "", count: "", share: "0.5", grade: "Minor", curses: false, category: "elixir", name: "", result: null };
   npc = { template: "", weapon: "", name: "", rollHp: true, details: "npc", variant: "", sections: [], stat: { ...BLANK_STAT } };
+
+  hazard = { ...HAZARD_DEFAULTS };
 
   /** Open the window on a tab, or switch the one already open. */
   static open(tab) {
@@ -205,6 +210,10 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
       detailKinds: Object.fromEntries(kinds.map(k => [k, `WWN.GM.kind.${k}`])), hasDetails: kinds.length > 0, variants,
       rows: this._sectionRows(this.npc.sections)
     };
+  }
+
+  _hazardsContext() {
+    return hazardsContext(this.hazard);
   }
 
   _factionsContext() {
@@ -382,6 +391,10 @@ export class GmTools extends HandlebarsApplicationMixin(ApplicationV2) {
       stat: n.stat, templateUuid: n.template, weaponUuid: n.weapon, rollHp: n.rollHp, notes: writeUp(n.sections)
     });
     actor?.sheet.render(true);
+  }
+
+  static #onRollHazard(event, target) {
+    return HAZARD_ROLLS[target.dataset.hazard](this.hazard);
   }
 
   static #onOpenTurn() {

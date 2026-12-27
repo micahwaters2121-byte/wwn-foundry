@@ -10,10 +10,12 @@
       <span class="roll-total{{#if (eq hit.natural 20)}} crit{{/if}}{{#if (eq hit.natural 1)}} fumble{{/if}}">{{#if hit.sure}}{{localize "WWN.Attack.sure"}}{{else}}{{hit.total}}{{/if}}</span>
     </div>
     {{/if}}
+    {{#unless maneuver}}
     <div class="card-roll" data-tooltip="{{damage.formula}}">
       <span class="roll-label">{{localize "WWN.Attack.damage"}}</span>
       <span class="roll-total">{{damage.total}}</span>
     </div>
+    {{/unless}}
     {{#if shock}}
     <div class="card-roll">
       <span class="roll-label">{{localize "WWN.Shock"}}</span>
@@ -42,6 +44,7 @@
           <button type="button" data-wwn-action="luck" data-index="{{index}}" data-tooltip="{{localize 'WWN.Attack.luck'}}"><i class="fa-solid fa-clover"></i></button>
         {{/if}}
       </span>
+      {{#if canContest}}<button type="button" class="card-reroll" data-wwn-contest="{{index}}">{{localize "WWN.Grapple.check"}}</button>{{/if}}
     </li>
     {{/each}}
   </ol>

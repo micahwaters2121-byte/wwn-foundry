@@ -33,10 +33,11 @@ export function spellDamageFor(total, { saved = false, halfOnSave = false, negat
  * @param {boolean} [opts.noBonus]    damage nothing adds to or halves (Heroic Fray)
  * @param {object} [opts.rollData]    extra values for the formula
  * @param {Array<{tokenUuid:string|null, name:string, actor:Actor}>} [opts.targets]  instead of the user's targets
+ * @param {{strain:number, minutes:number, difficulty:number}} [opts.poison]  the damage is poison: System Strain on a failed save, and a slower death
  * @param {string} [opts.hook]        hook fired once the card is up
  * @param {object} [opts.hookData]
  */
-export async function postSpellCard(actor, spell, lines = [], { noBonus = false, rollData: extra = {}, targets = null, hook = "wwn.spell", hookData = {} } = {}) {
+export async function postSpellCard(actor, spell, lines = [], { noBonus = false, rollData: extra = {}, targets = null, poison = null, hook = "wwn.spell", hookData = {} } = {}) {
   const s = spell.system;
   const rollData = { ...actor.getRollData(), ...extra };
   const healing = !!s.healing;
@@ -69,6 +70,7 @@ export async function postSpellCard(actor, spell, lines = [], { noBonus = false,
     healing,
     strain: Number(s.strain) || 0,
     magical: !s.mundane,
+    poison,
     hasEffects: spell.effects?.size > 0,
     targets: chosen.map(({ tokenUuid, name, actor: target }) => ({
       tokenUuid, actorUuid: target?.uuid, name,
@@ -125,7 +127,7 @@ async function rollTargetSave(message, index) {
   if (!actor || !data.save || target.saved !== null || !canSave(target)) return;
   // The save card names the spell card it answers; the GM's client records it there,
   // so a player's own save still updates the card.
-  await actor.rollSave(data.save, { spellMessage: message.id, spellTarget: index });
+  await actor.rollSave(data.save, { spellMessage: message.id, spellTarget: index, mundane: data.magical === false });
 }
 
 /** Record a save on its spell card. Runs on the active GM's client. */
@@ -157,6 +159,7 @@ export async function applyDamage(message, index, undo = false) {
       if (!target.applied) return;
       await (d.healing ? undoHeal : undoHarm)(actor, target.applied);
       // After Undo the damage may be applied for real, without Lucky stopping it again.
+      if (target.applied.poisonStrain) await addStrain(actor, -target.applied.poisonStrain);
       if (target.applied.lucky) target.luckDeclined = true;
       target.applied = null;
       return;
@@ -167,8 +170,24 @@ export async function applyDamage(message, index, undo = false) {
     });
     target.applied = d.healing
       ? await heal(actor, amount, { strain: d.strain, magical: d.magical !== false })
-      : await harm(actor, amount, { luckDeclined: !!target.luckDeclined });
+      : await harm(actor, amount, { luckDeclined: !!target.luckDeclined, poison: d.poison });
+    if (d.poison?.strain && !target.saved && !target.applied.lucky && actor.system.strain) {
+      target.applied.poisonStrain = d.poison.strain;
+      await addStrain(actor, d.poison.strain);
+    }
   });
+}
+
+/** Poison can push System Strain past its maximum, and then its victim collapses (p.49). */
+async function addStrain(actor, amount) {
+  const { value, max } = actor.system.strain;
+  await actor.update({ "system.strain.value": Math.max(0, value + amount) });
+  if (amount > 0 && value + amount > max) {
+    await postNotice({
+      actor, label: game.i18n.localize("WWN.Hazard.poison"),
+      lines: [foundry.utils.escapeHTML(game.i18n.format("WWN.Hazard.overStrained", { name: actor.name }))]
+    });
+  }
 }
 
 async function applyEffects(message, index) {

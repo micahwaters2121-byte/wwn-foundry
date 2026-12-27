@@ -1,0 +1,36 @@
+<section class="gm-main builder-step">
+  <p class="{{#if struck}}hint{{else}}notice{{/if}}">{{#if struck}}{{localize "WWN.Hazard.struck" names=struck}}{{else}}{{localize "WWN.Hazard.chooseTokens"}}{{/if}}</p>
+
+  <h3>{{localize "WWN.Hazard.fall"}}</h3>
+  <div class="choice-row">
+    <label>{{localize "WWN.Hazard.feet"}} <input type="number" min="0" step="10" data-field="hazard.feet" value="{{feet}}"></label>
+    <label>{{localize "WWN.Hazard.spikes"}} <select data-field="hazard.spikes">{{selectOptions spikeChoices selected=spikes}}</select></label>
+    <label class="check"><input type="checkbox" data-field="hazard.leap" {{checked leap}}> {{localize "WWN.Hazard.leap"}}</label>
+    <button type="button" data-action="rollHazard" data-hazard="fall" {{disabled (not struck)}}><i class="fa-solid fa-dice"></i> {{localize "WWN.Hazard.rollFall"}}</button>
+  </div>
+  <p class="hint">{{fallNote}}</p>
+
+  <h3>{{localize "WWN.Hazard.suffocation"}}</h3>
+  <div class="choice-row">
+    <label class="check"><input type="checkbox" data-field="hazard.still" {{checked still}}> {{localize "WWN.Hazard.still"}}</label>
+    <button type="button" data-action="rollHazard" data-hazard="air" {{disabled (not struck)}}>{{localize "WWN.Hazard.showAir"}}</button>
+    <button type="button" data-action="rollHazard" data-hazard="suffocate" {{disabled (not struck)}}><i class="fa-solid fa-shield"></i> {{localize "WWN.Hazard.suffocate"}}</button>
+  </div>
+
+  <h3>{{localize "WWN.Hazard.poison"}}</h3>
+  <div class="choice-row">
+    <label>{{localize "WWN.Hazard.onFail"}} <select data-field="hazard.potency">{{selectOptions potencies selected=potency}}</select></label>
+    <label>{{localize "WWN.Hazard.strain"}} <select data-field="hazard.strain">{{selectOptions strains selected=strain}}</select></label>
+    <label>{{localize "WWN.Hazard.counter"}} <select data-field="hazard.difficulty">{{selectOptions difficulties selected=difficulty}}</select></label>
+    <button type="button" data-action="rollHazard" data-hazard="poison" {{disabled (not struck)}}><i class="fa-solid fa-flask"></i> {{localize "WWN.Hazard.rollPoison"}}</button>
+  </div>
+
+  <h3>{{localize "WWN.Hazard.chase"}}</h3>
+  <p class="hint">{{#if canChase}}{{localize "WWN.Hazard.chaseSides" party=party pursuers=pursuers}}{{else}}{{localize "WWN.Hazard.noChase"}}{{/if}}</p>
+  <div class="choice-row">
+    <label>{{localize "WWN.Hazard.planLabel"}} <select data-field="hazard.plan">{{selectOptions plans selected=plan}}</select></label>
+    <label>{{localize "WWN.Hazard.slowestLabel"}} <select data-field="hazard.slowest">{{selectOptions slowestChoices selected=slowest}}</select></label>
+    {{#if inSite}}<label class="check"><input type="checkbox" data-field="hazard.useTurn" {{checked useTurn}}> {{localize "WWN.Hazard.useTurn"}}</label>{{/if}}
+    <button type="button" data-action="rollHazard" data-hazard="chase" {{disabled (not canChase)}}><i class="fa-solid fa-person-running"></i> {{localize "WWN.Hazard.rollChase"}}</button>
+  </div>
+</section>

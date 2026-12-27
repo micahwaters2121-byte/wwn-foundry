@@ -1,13 +1,12 @@
 /** What every part of the ship tools needs: the ship's state right now, crew checks, content and chat cards. */
 import { gatherFlagged, resultText } from "../gm/content.mjs";
 import { postTimeCard, esc, F, L } from "../time/chat.mjs";
-import { checkBonus, effectiveSkill } from "../rules/effects.mjs";
-import { polymathLevel, skillDice } from "../rules/foci.mjs";
+import { bestPair } from "../character/best-pair.mjs";
 import { skillKey } from "../rules/builder.mjs";
 import { moraleHolds } from "../rules/checks.mjs";
 import { crisisEffects, dailyMiles, headcount, isRowed, manning, monthsOwed, neglect, supplyTons } from "../rules/ships.mjs";
 
-export { esc, F, L };
+export { bestPair, esc, F, L };
 export const SYSTEM = "wwn-auto";
 
 export const partsOf = ship => ship.items.filter(i => i.type === "shipPart");
@@ -16,7 +15,6 @@ export const foeOf = ship => {
   const foe = ship.system.battle.foe ? fromUuidSync(ship.system.battle.foe) : null;
   return foe?.type === "ship" ? foe : null;
 };
-const skillItem = (actor, name) => actor.items.find(i => i.type === "skill" && skillKey(i.name) === skillKey(name));
 
 /** Everything about a ship that depends on its crew, its upkeep and its troubles. */
 export function shipState(ship) {
@@ -39,23 +37,6 @@ export function shipState(ship) {
     miles: dailyMiles(s.hull, s.fit.sailMiles, { byOar: s.voyage.byOar, rowing: heads.rowing, speed: upkeep.speed * hands.speed }),
     tons: holdTons + s.fit.partTons, strength: s.strength
   };
-}
-
-/** Best attribute and skill for a check, by total bonus. */
-export function bestPair(actor, attributes, skills) {
-  if (!actor) return null;
-  if (actor.type !== "character") return { bonus: actor.system.skill ?? 0, level: actor.system.skill ?? 0, dice: "2d6", label: L("WWN.NPC.skill") };
-  const { rules, foci = {}, attributes: scores = {} } = actor.system;
-  const specialties = actor.items.filter(i => i.type === "focus" && i.system.skill).map(i => i.system.skill);
-  const options = skills.flatMap(name => {
-    const item = skillItem(actor, name);
-    const level = polymathLevel(foci, effectiveSkill(rules, name, item?.system.level ?? -1), ["punch", "stab", "shoot"].includes(skillKey(name)));
-    return attributes.map(a => ({
-      skill: name, level, dice: skillDice(foci, name, specialties), bonus: level + (scores[a]?.mod ?? 0) + checkBonus(rules, name),
-      label: `${L(`WWN.AttributeAbbr.${a}`)}/${name}-${level}`
-    }));
-  });
-  return options.sort((a, b) => b.bonus - a.bonus)[0];
 }
 
 /** The actor in an office, or null when a nameless crewman holds it. */

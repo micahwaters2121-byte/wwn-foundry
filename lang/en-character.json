@@ -299,5 +299,6 @@
   "WWN.Craft.lesserWorks": "Lesser works",
   "WWN.Craft.greaterWorks": "Greater works",
   "WWN.Craft.alchemyHint": "Makes one dose. Greater works need a full laboratory, which costs 5,000 sp.",
-  "WWN.Craft.warn.maintenance": "No maintenance left for another modification."
+  "WWN.Craft.warn.maintenance": "No maintenance left for another modification.",
+  "WWN.Mortal.poisoned": "The poison takes {minutes} minutes to kill. An antidote or an Int/Heal check at difficulty {difficulty} counters it."
 }

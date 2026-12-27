@@ -2,7 +2,7 @@
  * What the token HUD offers for WWN actors and what each button does. Kept
  * apart from the Token Action HUD classes, which only exist once that module loads.
  */
-import { ACTION_TYPES, COMBAT_ACTIONS, COMBAT_ICONS, runCombatAction } from "../combat/actions.mjs";
+import { ACTION_TYPES, COMBAT_ACTIONS, COMBAT_ICONS, actionsFor, runCombatAction } from "../combat/actions.mjs";
 import { isRangedWeapon } from "../rules/attack.mjs";
 import { canDualWield, hasTrait } from "../rules/foci.mjs";
 import { rollReaction } from "../combat/reaction.mjs";
@@ -11,7 +11,10 @@ const t = key => game.i18n.localize(key);
 const signed = n => (n < 0 ? `−${-n}` : `+${n}`);
 const PHYSICAL = ["weapon", "armor", "gear"];
 /** Combat actions that swing or shoot a weapon, so may need to ask which. */
-const WEAPON_RUNS = ["attack", "swarm", "charge", "execution"];
+const WEAPON_RUNS = ["attack", "swarm", "charge", "execution", "shove"];
+
+/** Combat actions that creatures have buttons for too. */
+const CREATURE_RUNS = ["shove", "grapple", "hold"];
 
 /** Tabs across the HUD and the groups in each. "token" is Token Action HUD's own group. */
 export const HUD_LAYOUT = [
@@ -92,11 +95,12 @@ function characterActions(actor, ofType, itemButton) {
   };
   // Spells have their own tab, so the "cast a spell" action isn't repeated here.
   for (const type of ACTION_TYPES) {
-    actions[`actions-${type}`] = COMBAT_ACTIONS.filter(a => a.type === type && a.run !== "magic").map(a =>
-      button("combat", a.id, t(`WWN.Combat.${a.id}.name`), { img: COMBAT_ICONS[a.id], tooltip: t(`WWN.Combat.${a.id}.desc`) }));
+    actions[`actions-${type}`] = actionsFor(actor, type).filter(a => a.run !== "magic").map(combatButton);
   }
   return actions;
 }
+
+const combatButton = a => button("combat", a.id, t(`WWN.Combat.${a.id}.name`), { img: COMBAT_ICONS[a.id], tooltip: t(`WWN.Combat.${a.id}.desc`) });
 
 function npcActions(actor, ofType, itemButton) {
   const sys = actor.system;
@@ -112,8 +116,11 @@ function npcActions(actor, ofType, itemButton) {
       info1: { text: signed(sys.attackBonus), title: t("WWN.AttackBonus") }, info2: { text: sys.damage }
     }));
   }
+  const grappling = type => actionsFor(actor, type).filter(a => CREATURE_RUNS.includes(a.run)).map(combatButton);
   return {
     weapons: attacks,
+    "actions-main": grappling("main"),
+    "actions-onTurn": grappling("onTurn"),
     saves: [button("save", "save", t("WWN.Save.label"), { info1: { text: `${sys.save}+` } })],
     skills: [button("utility", "npcSkill", t("WWN.NPC.skill"), { info1: { text: signed(sys.skill) } })],
     reactions: creatureChecks([actor]),
@@ -224,7 +231,7 @@ function runUtility(actor, id) {
 async function runCombat(actor, id) {
   const action = COMBAT_ACTIONS.find(a => a.id === id);
   if (!action) return;
-  if (!WEAPON_RUNS.includes(action.run)) return runCombatAction(actor, id);
+  if (actor.type === "npc" || !WEAPON_RUNS.includes(action.run)) return runCombatAction(actor, id);
   const weapons = actor.items.filter(i => i.type === "weapon" && i.system.location === "readied");
   // A foe in reach hinders anything shot or thrown.
   const shoots = action.ranged || (["snap", "swarm", "charge"].includes(id) && weapons.some(w => isRangedWeapon(w.system) || hasTrait(w, "T")));

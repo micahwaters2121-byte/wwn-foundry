@@ -504,6 +504,8 @@ body.system-wwn-auto,
 .wwn-auto .table-entries label { display: flex; flex-direction: row; align-items: center; gap: 8px; width: calc(50% - 4px); }
 
 /* ---------- Creature stat line ---------- */
+.wwn-auto .maneuvers { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.wwn-auto .maneuvers button { flex: 0 0 auto; width: auto; }
 .wwn-auto .statline { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 24px; padding: 12px; border-top: 1px solid var(--wwn-row-line); }
 .wwn-auto .statline label { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--wwn-text-2); }
 .wwn-auto .statline input { width: 96px; text-align: center; }
@@ -600,6 +602,9 @@ body.system-wwn-auto .chat-message .flavor-text .flavor-lines {
 .wwn-card .card-body { margin-top: 8px; }
 .wwn-card .card-note { margin: 0 0 8px; color: var(--wwn-text-2); font-size: 13px; line-height: 16px; }
 .wwn-card .card-reroll { width: 100%; }
+.wwn-card .card-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.wwn-card .card-actions button { flex: 1 1 auto; width: auto; }
+.wwn-card .card-target .card-reroll { grid-column: 1 / -1; }
 body.system-wwn-auto .chat-message .dice-roll .dice-formula,
 body.system-wwn-auto .chat-message .dice-roll .dice-total {
   background: var(--wwn-panel-2); color: var(--wwn-text); border: none; border-radius: var(--wwn-radius-small); box-shadow: none;
