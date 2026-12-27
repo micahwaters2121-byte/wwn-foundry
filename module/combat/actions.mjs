@@ -8,6 +8,7 @@ import { isRangedWeapon, TOTAL_DEFENSE } from "../rules/attack.mjs";
 import { effectiveSkill } from "../rules/effects.mjs";
 import { canDualWield, executionAdjustments, hasTrait, meleeRangePenalty, screenAdjustments } from "../rules/foci.mjs";
 import { tendAlly } from "../character/healing.mjs";
+import { HOLD_ACTIONS, grappleAllows, startManeuver } from "./grapple.mjs";
 import { isUntrained } from "../character/untrained.mjs";
 
 const SYSTEM = "wwn-auto";
@@ -19,6 +20,7 @@ export const ACTION_TYPES = ["main", "move", "instant", "onTurn", "special"];
  * Every action: its type, and how it is automated.
  * attack: rolls the chosen weapon with modifiers; effect: adds a short-lived
  * Active Effect; status: toggles a token status; notice: posts the action to chat.
+ * when: only offered to someone "held" in a grapple, or the "holder" of one.
  */
 export const COMBAT_ACTIONS = [
   { id: "melee", type: "main", run: "attack", melee: true },
@@ -28,6 +30,10 @@ export const COMBAT_ACTIONS = [
   { id: "charge", type: "special", run: "charge" },
   { id: "execution", type: "main", run: "execution" },
   { id: "shatter", type: "main", run: "attack", hitMod: 0, noDamage: true, note: "WWN.Combat.shatter.note" },
+  { id: "shove", type: "main", run: "shove" },
+  { id: "grapple", type: "main", run: "grapple" },
+  { id: "moveHeld", type: "main", run: "hold", when: "holder" },
+  { id: "breakFree", type: "main", run: "hold", when: "held" },
   { id: "tend", type: "special", run: "tend" },
   { id: "castSpell", type: "main", run: "magic" },
   { id: "totalDefense", type: "instant", run: "totalDefense" },
@@ -40,10 +46,14 @@ export const COMBAT_ACTIONS = [
   { id: "drop", type: "instant", run: "notice" },
   { id: "pickUp", type: "move", run: "notice" },
   { id: "prone", type: "onTurn", run: "prone" },
+  { id: "release", type: "onTurn", run: "hold", when: "holder" },
   { id: "standUp", type: "move", run: "standUp" },
   { id: "hold", type: "move", run: "notice" },
   { id: "delay", type: "onTurn", run: "notice" }
 ];
+
+/** The actions an actor can take now, of one type. */
+export const actionsFor = (actor, type) => COMBAT_ACTIONS.filter(a => a.type === type && grappleAllows(actor, a.when));
 
 /** Core icons for the actions on the Combat tab and the token HUD. */
 export const COMBAT_ICONS = {
@@ -53,7 +63,8 @@ export const COMBAT_ICONS = {
   screen: "icons/svg/shield.svg", withdraw: "icons/svg/door-exit.svg", run: "icons/svg/wingfoot.svg",
   useSkill: "icons/svg/dice-target.svg", readyStow: "icons/svg/item-bag.svg", reload: "icons/svg/upgrade.svg",
   drop: "icons/svg/falling.svg", pickUp: "icons/svg/item-bag.svg", prone: "icons/svg/falling.svg",
-  standUp: "icons/svg/up.svg", hold: "icons/svg/clockwork.svg", delay: "icons/svg/clockwork.svg"
+  standUp: "icons/svg/up.svg", shove: "icons/svg/thrust.svg", grapple: "icons/svg/trap.svg", moveHeld: "icons/svg/wingfoot.svg",
+  breakFree: "icons/svg/unlocked.svg", release: "icons/svg/unlocked.svg", hold: "icons/svg/clockwork.svg", delay: "icons/svg/clockwork.svg"
 };
 
 /**
@@ -270,6 +281,11 @@ export async function runCombatAction(actor, id, { weapon = null, inMelee = fals
     case "standUp":
       await actor.toggleStatusEffect("prone", { active: false });
       return postNotice({ actor, label: name, lines: [], hook: "wwn.combatAction", data: { action: id } });
+    case "shove":
+    case "grapple":
+      return startManeuver(actor, id, { weapon });
+    case "hold":
+      return HOLD_ACTIONS[id](actor);
     case "tend":
       return tendAlly(actor);
     case "magic":

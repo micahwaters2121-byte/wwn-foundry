@@ -50,6 +50,11 @@ Hooks.on("wwn.timePassed", ({ seconds, days, from, to, reason }) => {});
 `wwn.timePassed` doesn't fire when the GM corrects the date, so use it, not
 `updateWorldTime`, to measure elapsed time.
 
+## Grappling, hazards and chases
+
+- **Shove and Grapple** are on the Combat tab, on creature sheets and in Token Action HUD. Target one foe and attack; a hit does no damage, and its card offers the opposed check. A grapple marks both sides, hurts the one held at the end of each round, and adds actions to break free, drag or throw, and let go.
+- **The Hazards tab** of the GM tools (Shift+G) rolls falls, suffocation and poison for the selected tokens, and a chase when the party runs from them. Damage lands from the chat card and can be undone.
+
 ## Ships
 
 Create an actor of type **Ship** for a vessel the party sails or fights.

@@ -15,7 +15,7 @@ const LAST_STANDS = ["unbrokenUsed", "dieHardUsed"];
  * kills a Mortally Wounded character (p.48).
  * @returns {Promise<object>} the record undoHarm needs
  */
-export async function harm(actor, amount, { luckDeclined = false } = {}) {
+export async function harm(actor, amount, { luckDeclined = false, poison = null } = {}) {
   const before = actor.system.hp.value;
   const dying = actor.type === "character" && !!actor.statuses?.has("mortallyWounded");
   const now = game.time?.worldTime ?? 0;
@@ -33,7 +33,8 @@ export async function harm(actor, amount, { luckDeclined = false } = {}) {
   const used = LAST_STANDS.filter(k => actor.getFlag(SYSTEM, k));
   const frail = !!actor.system.frail;
   const after = applyHp(actor.system.hp, amount);
-  await actor.update({ "system.hp.value": after });
+  // Poison kills more slowly than a wound: the options tell the fall what it is.
+  await actor.update({ "system.hp.value": after }, poison ? { wwnPoison: { minutes: poison.minutes, difficulty: poison.difficulty } } : {});
   // Unbroken and Die Hard stop the fall at 1 HP.
   const stand = LAST_STANDS.find(k => actor.getFlag(SYSTEM, k) && !used.includes(k)) ?? null;
   const felled = before > 0 && after <= 0 && !stand;

@@ -40,13 +40,15 @@ export async function postCheck({
   return message;
 }
 
-/** Post a plain notice card (Effort spent, rest taken, and so on). The label is plain text; lines and body are HTML. */
-export async function postNotice({ actor, label, lines = [], body = "", hook = null, data = {} }) {
+/** Post a plain notice card (Effort spent, rest taken, and so on). The label is plain text; lines and body are HTML; flags are the system's own. */
+export async function postNotice({ actor, label, lines = [], body = "", hook = null, data = {}, flags = null }) {
   const content = `<div class="wwn-auto wwn-card notice-card"><header class="card-header"><h3>${foundry.utils.escapeHTML(String(label))}</h3></header>`
     + (lines.length ? `<ul class="notice-lines">${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : "")
     + (body ? `<details class="card-body"><summary>${game.i18n.localize("WWN.Card.details")}</summary>${body}</details>` : "")
     + "</div>";
-  const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
+  const message = await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }), content, ...(flags ? { flags: { "wwn-auto": flags } } : {})
+  });
   if (hook) Hooks.callAll(hook, { message, actor, ...data });
   return message;
 }

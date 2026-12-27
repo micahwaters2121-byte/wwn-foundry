@@ -129,6 +129,8 @@
   <footer class="builder-footer"><span></span><button type="button" class="primary" data-action="createNpc"><i class="fa-solid fa-plus"></i> {{localize "WWN.GM.npc.create"}}</button></footer>
   {{/if}}
 
+  {{#if hazards}}{{> "systems/wwn-auto/templates/gm/hazards.hbs" hazards}}{{/if}}
+
   {{#if factions}}
   <section class="gm-main builder-step">
     <p class="hint">{{localize "WWN.GM.factions.hint"}}</p>

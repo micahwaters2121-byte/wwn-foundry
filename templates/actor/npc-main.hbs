@@ -28,6 +28,9 @@
       </li>
       {{/each}}
     </ol>
+    {{#if editable}}<div class="maneuvers">
+      {{#each grappling}}<button type="button" data-action="combatAction" data-combat="{{id}}" data-tooltip="{{localize desc}}">{{localize name}}</button>{{/each}}
+    </div>{{/if}}
     <div class="statline">
       <label>{{localize "WWN.NPC.damage"}} <input type="text" name="system.damage" value="{{system.damage}}"></label>
       <label>{{localize "WWN.Shock"}} <input type="text" name="system.shock" value="{{system.shock}}"></label>

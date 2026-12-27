@@ -24,13 +24,13 @@ export function healLevel(actor) {
   return effectiveSkill(actor.system.rules, "heal", skill?.system.level ?? -1);
 }
 
-/** Roll Int/Heal or Dex/Heal, whichever is better, and post it. `data` tells the GM's client what a success does. */
-export async function rollHeal(healer, { label, difficulty, data }) {
+/** Roll Int/Heal or Dex/Heal, whichever is better (or only the attributes given), and post it. `data` tells the GM's client what a success does. */
+export async function rollHeal(healer, { label, difficulty, data, attributes = ["int", "dex"] }) {
   // The same dice and level as a Heal check from the sheet.
   const foci = healer.system.foci ?? {};
   const level = polymathLevel(foci, healLevel(healer), false);
   const dice = skillDice(foci, "heal", specialistSkills(healer.items));
-  const mod = Math.max(healer.system.attributes.int.mod, healer.system.attributes.dex.mod);
+  const mod = Math.max(...attributes.map(a => healer.system.attributes[a].mod));
   const bonus = checkBonus(healer.system.rules, "heal");
   const roll = await new Roll(`${dice} + @level + @mod${bonus ? " + @bonus" : ""}`, { level, mod, bonus }).evaluate();
   return postCheck({
